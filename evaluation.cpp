@@ -19,9 +19,12 @@ int evaluate(const Game &game, int depth, bool maximizingWhite) {
             return 0;
         }
     }
-    
 
     int maxEval = maximizingWhite ? BLACK_WIN : WHITE_WIN;
+    vector<Game> nextGames;
+    for (Move move : moves) {
+        nextGames.push_back(applyMove(game, move));
+    }
 
 
 }

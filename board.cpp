@@ -1,40 +1,5 @@
 #pragma once
-#include <stdint.h>
-
-typedef uint64_t u64;
-
-const u64 FILE_A = 0x8080808080808080ULL;
-const u64 FILE_B = FILE_A >> 1;
-const u64 FILE_C = FILE_A >> 2;
-const u64 FILE_D = FILE_A >> 3;
-const u64 FILE_E = FILE_A >> 4;
-const u64 FILE_F = FILE_A >> 5;
-const u64 FILE_G = FILE_A >> 6;
-const u64 FILE_H = FILE_A >> 7;
-const u64 RANK_1 = 0xFF00000000000000ULL;
-const u64 RANK_2 = RANK_1 >> 8;
-const u64 RANK_3 = RANK_1 >> 16;
-const u64 RANK_4 = RANK_1 >> 24;
-const u64 RANK_5 = RANK_1 >> 32;
-const u64 RANK_6 = RANK_1 >> 40;
-const u64 RANK_7 = RANK_1 >> 48;
-const u64 RANK_8 = RANK_1 >> 56;
-
-const u64 FILE_GH = FILE_G | FILE_H;
-const u64 FILE_AB = FILE_A | FILE_B;
-
-
-#define set_bit(b, i) ((b) |= (0x8000000000000000ULL >> i))
-#define get_bit(b, i) ((b) & (0x8000000000000000ULL >> i))
-#define clear_bit(b, i) ((b) &= ~(0x8000000000000000ULL >> i))
-#define get_LSB(b) (__builtin_ctzll(b))
-inline int pop_LSB(u64 &b) {
-    int i = get_LSB(b);
-    b &= b - 1;
-    return i;
-}
-
-// Board representation
+#include "utils.cpp"
 
 struct Board {
     const u64 WPawn; const u64 WRook; const u64 WKnight; const u64 WBishop;
@@ -69,13 +34,21 @@ struct GameState {
     bool blackCanCastleKingside;
     bool blackCanCastleQueenside;
     int enPassantSquare;
+    int halfMoveClock;
+    int fullMoveNumber;
 };
 
 struct Move {
     int from;
     int to;
     int pieceMoved;
-    int pieceCaptured; // could combine into one int
+    int pieceCaptured;
     int promotedTo;
+    bool isEnPassant;
+
+    constexpr Move(int from, int to, int pieceMoved, int pieceCaptured, int promotedTo, bool isEnPassant) :
+        from(from), to(to), pieceMoved(pieceMoved), pieceCaptured(pieceCaptured), promotedTo(promotedTo),
+        isEnPassant(isEnPassant)
+    {}
 };
 

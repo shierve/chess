@@ -4,7 +4,21 @@
 #include "m42/m42.cpp"
 using namespace std;
 
-u64 pawnMoves(bool isWhite, int from, u64 emptySquares) {
+u64 movenumber(Move move) {
+    return (move.from << 6) | move.to;
+}
+
+u64 movenumber(int from, int to) {
+    return (from << 6) | to;
+}
+
+u64 movenumber(string from_s, string to_s) {
+    int from = fromAlgebraic(from_s);
+    int to = fromAlgebraic(to_s);
+    return (from << 6) | to;
+}
+
+u64 pawnMoves(const bool &isWhite, const int &from, const u64 &emptySquares) {
     u64 pawnBitboard = 1ULL << from;
     if (isWhite) {
         u64 singlePush = (pawnBitboard << 8) & emptySquares;
@@ -18,7 +32,8 @@ u64 pawnMoves(bool isWhite, int from, u64 emptySquares) {
     return allMoves;
 }
 
-u64 pawnEnPassant(bool isWhite, int from, int enPassantSquare) {
+u64 pawnEnPassant(const bool &isWhite, const int &from, const int &enPassantSquare) {
+    if (enPassantSquare == NO_SQUARE) return 0;
     u64 pawnBitboard = 1ULL << from;
     u64 enPassantSquareBitboard = 1ULL << enPassantSquare;
     if (isWhite) {
@@ -33,7 +48,7 @@ u64 pawnEnPassant(bool isWhite, int from, int enPassantSquare) {
     return allCaptures;
 }
 
-u64 pawnCaptures(bool isWhite, int from, u64 enemy) {
+u64 pawnCaptures(const bool &isWhite, const int &from, const u64 &enemy) {
     u64 pawnBitboard = 1ULL << from;
     if (isWhite) {
         u64 leftCapture = (pawnBitboard << 7) & ~FILE_H & enemy;
@@ -47,7 +62,7 @@ u64 pawnCaptures(bool isWhite, int from, u64 enemy) {
     return allCaptures;
 }
 
-u64 pawnSees(bool isWhite, u64 pawnBitboard) {
+u64 pawnSees(const bool &isWhite, const u64 &pawnBitboard) {
     if (isWhite) {
         u64 leftCapture = (pawnBitboard << 7) & ~FILE_H;
         u64 rightCapture = (pawnBitboard << 9) & ~FILE_A;
@@ -60,7 +75,7 @@ u64 pawnSees(bool isWhite, u64 pawnBitboard) {
     return allCaptures;
 }
 
-u64 knightSees(u64 knights) {
+u64 knightSees(const u64 &knights) {
     // return  (((knights >> 6)  | (knights << 10)) & ~FILE_AB) |
     //         (((knights >> 10) | (knights << 6))  & ~FILE_GH) |
     //         (((knights >> 15) | (knights << 17)) & ~FILE_A)  |
@@ -68,7 +83,7 @@ u64 knightSees(u64 knights) {
     return M42::calc_knight_attacks(knights);
 }
 
-u64 sees(bool isWhite, u64 pawns, u64 knights, u64 bishops, u64 rooks, u64 queens, u64 king, u64 occupied) {
+u64 sees(const bool &isWhite, const u64 &pawns, const u64 &knights, u64 bishops, u64 rooks, u64 queens, const u64 &king, const u64 &occupied) {
     u64 enemy = pawnSees(isWhite, pawns);
     enemy |= knightSees(knights);
 
@@ -90,7 +105,7 @@ u64 sees(bool isWhite, u64 pawns, u64 knights, u64 bishops, u64 rooks, u64 queen
 }
 
 // checks for king
-int getPieceAt(int square, u64 &pawns, u64 &knights, u64 &bishops, u64 &rooks, u64 &queens, u64 &king) {
+int getPieceAt(const int &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &king) {
     u64 squareBitboard = 1ULL << square;
     if (pawns & squareBitboard) return PAWN;
     if (knights & squareBitboard) return KNIGHT;
@@ -102,7 +117,7 @@ int getPieceAt(int square, u64 &pawns, u64 &knights, u64 &bishops, u64 &rooks, u
 }
 
 // checks without king
-int getPieceAt(int square, u64 &pawns, u64 &knights, u64 &bishops, u64 &rooks, u64 &queens) {
+int getPieceAt(const int &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens) {
     u64 squareBitboard = 1ULL << square;
     if (pawns & squareBitboard) return PAWN;
     if (knights & squareBitboard) return KNIGHT;
@@ -112,13 +127,16 @@ int getPieceAt(int square, u64 &pawns, u64 &knights, u64 &bishops, u64 &rooks, u
     return NO_PIECE;
 }
 
-bool isInCheck(bool isWhite, u64 pawns, u64 knights, u64 bishops, u64 rooks, u64 queens, u64 king, u64 occupied, u64 enemyKing) {
+bool isInCheck(
+    const bool &isWhite, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks,
+    const u64 &queens, const u64 &king, const u64 &occupied, const u64 &enemyKing
+) {
     u64 attacks = sees(isWhite, pawns, knights, bishops, rooks, queens, king, occupied);
     return enemyKing & attacks;
 }
 
 vector<Move> getMoves(GameState game) {
-    vector<Move> allMoves(0);
+    vector<Move> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
     if (game.whiteToMove) {
@@ -161,7 +179,7 @@ vector<Move> getMoves(GameState game) {
         int from = pop_LSB(pawns);
         u64 base_mask = 1ULL << from; // used to update occ bb (XOR)
         // 1. MOVES
-        u64 moves = pawnMoves(game.whiteToMove, from, game.board.Occupied);
+        u64 moves = pawnMoves(game.whiteToMove, from, ~game.board.Occupied);
         while(moves) {
             int to = pop_LSB(moves);
             // check if valid move
@@ -182,7 +200,7 @@ vector<Move> getMoves(GameState game) {
         while (captures) {
             int to = pop_LSB(captures);
             // check if valid move
-            u64 enemy_mask = 1ULL << to;
+            u64 enemy_mask = ~(1ULL << to);
             bool isCheck = isInCheck(
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
@@ -199,11 +217,13 @@ vector<Move> getMoves(GameState game) {
         u64 enPassant = pawnEnPassant(game.whiteToMove, from, game.enPassantSquare);
         while (enPassant) {
             int to = pop_LSB(enPassant);
+            int squareCaptured = game.enPassantSquare + (game.whiteToMove ? -8 : 8);
             // check if valid move
-            u64 enemy_mask = game.whiteToMove ? (1ULL << to) >> 8 : (1ULL << to) >> 8;
+            u64 enemy_mask = game.whiteToMove ? ~(1ULL << squareCaptured) : ~(100ULL << to);
+            u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
             bool isCheck = isInCheck(
-                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
-                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
+                enemyrooks, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
                 allMoves.push_back(Move(from, to, PAWN, PAWN, NO_PIECE, true));
             }
@@ -228,7 +248,7 @@ vector<Move> getMoves(GameState game) {
         u64 captures = ka & enemy;
         while (captures) {
             int to = pop_LSB(captures);
-            u64 enemy_mask = 1ULL << to;
+            u64 enemy_mask = ~(1ULL << to);
             bool isCheck = isInCheck(
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
@@ -257,7 +277,7 @@ vector<Move> getMoves(GameState game) {
         u64 captures = ba & enemy;
         while (captures) {
             int to = pop_LSB(captures);
-            u64 enemy_mask = 1ULL << to;
+            u64 enemy_mask = ~(1ULL << to);
             bool isCheck = isInCheck(
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
@@ -286,7 +306,7 @@ vector<Move> getMoves(GameState game) {
         u64 captures = ra & enemy;
         while (captures) {
             int to = pop_LSB(captures);
-            u64 enemy_mask = 1ULL << to;
+            u64 enemy_mask = ~(1ULL << to);
             bool isCheck = isInCheck(
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
@@ -315,7 +335,7 @@ vector<Move> getMoves(GameState game) {
         u64 captures = qa & enemy;
         while (captures) {
             int to = pop_LSB(captures);
-            u64 enemy_mask = 1ULL << to;
+            u64 enemy_mask = ~(1ULL << to);
             bool isCheck = isInCheck(
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );

@@ -2,28 +2,26 @@
 #include <string>
 #include <vector>
 #include "moves.cpp"
-#include "m42/m42.cpp"
+#include "board.cpp"
 using namespace std;
 
 int main() {
     M42::init();
-    // cout << "{" << endl;
-    // for (int i = 0; i < 64; i++) {
-    //     u64 b = 0;
-    //     set_bit(b, i);
-    //     u64 km = GenerateKingMoves(b);
-    //     // cout << dec << i << ": ";
-    //     cout << "0x" << hex << km << "ULL, ";
-    // }
-    // cout << endl << "}" << endl;
-    u64 qa = M42::rook_attacks(56, 0x10000ULL);
-    cout << "0x" << hex << qa << endl;
+
+    // Test
+    GameState game = fromFEN("7k/2q2N2/8/8/8/8/8/K7 b - - 0 1");
+    printPositionConsole(game);
+
+    vector<Move> moves = getMoves(game);
+    for (Move move : moves) {
+        cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+    }
 }
 
 // chess engine
 
-
-// 2. move generation
-// 3. move ordering
-// 4. search
-// 5. evaluation
+// 1. board representation [x]
+// 2. move generation [x]
+// 3. move ordering []
+// 4. search []
+// 5. evaluation []

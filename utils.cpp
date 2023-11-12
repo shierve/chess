@@ -5,21 +5,21 @@ typedef uint64_t u64;
 
 // Bitboards
 const u64 FILE_A = 0x0101010101010101ULL;
-const u64 FILE_B = FILE_A >> 1;
-const u64 FILE_C = FILE_A >> 2;
-const u64 FILE_D = FILE_A >> 3;
-const u64 FILE_E = FILE_A >> 4;
-const u64 FILE_F = FILE_A >> 5;
-const u64 FILE_G = FILE_A >> 6;
-const u64 FILE_H = FILE_A >> 7;
+const u64 FILE_B = FILE_A << 1;
+const u64 FILE_C = FILE_A << 2;
+const u64 FILE_D = FILE_A << 3;
+const u64 FILE_E = FILE_A << 4;
+const u64 FILE_F = FILE_A << 5;
+const u64 FILE_G = FILE_A << 6;
+const u64 FILE_H = FILE_A << 7;
 const u64 RANK_1 = 0xFFULL;
-const u64 RANK_2 = RANK_1 >> 8;
-const u64 RANK_3 = RANK_1 >> 16;
-const u64 RANK_4 = RANK_1 >> 24;
-const u64 RANK_5 = RANK_1 >> 32;
-const u64 RANK_6 = RANK_1 >> 40;
-const u64 RANK_7 = RANK_1 >> 48;
-const u64 RANK_8 = RANK_1 >> 56;
+const u64 RANK_2 = RANK_1 << 8;
+const u64 RANK_3 = RANK_1 << 16;
+const u64 RANK_4 = RANK_1 << 24;
+const u64 RANK_5 = RANK_1 << 32;
+const u64 RANK_6 = RANK_1 << 40;
+const u64 RANK_7 = RANK_1 << 48;
+const u64 RANK_8 = RANK_1 << 56;
 
 const u64 FILE_GH = FILE_G | FILE_H;
 const u64 FILE_AB = FILE_A | FILE_B;
@@ -39,6 +39,7 @@ const int C1 = 2;
 const int E8 = 60;
 const int G8 = 62;
 const int C8 = 58;
+const int NO_SQUARE = -1;
 
 // Pieces
 const int BLACK_PIECE = -2;

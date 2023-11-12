@@ -48,7 +48,7 @@ namespace M42 {
       assert((Attacks[sq][index] == 0)
         || (Attacks[sq][index] == calc_attacks(sq, occ)));
       Attacks[sq][index] = calc_attacks(sq, occ);
-    } while (occ = next_subset(Masks[sq], occ));
+    } while ((occ = next_subset(Masks[sq], occ)));
 
     if (sq < 63)
       Attacks[sq + 1] = Attacks[sq] + TableSize;

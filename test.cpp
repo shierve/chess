@@ -1,0 +1,101 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include "moves.cpp"
+#include "board.cpp"
+using namespace std;
+
+vector<u64> getMoveNumbers(GameState g) {
+    vector<Move> moves = getMoves(g);
+    vector<u64> moveNumbers;
+    for (Move move : moves) {
+        moveNumbers.push_back(movenumber(move));
+    }
+    return moveNumbers;
+}
+
+bool exists(vector<u64> v, u64 x) {
+    return find(v.begin(), v.end(), x) != v.end();
+}
+
+void moveGenerationTests() {
+    vector<u64> moves;
+
+    // Initial position
+    moves = getMoveNumbers(fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    assert(moves.size() == 20);
+
+    // Sicilian defense (1. e4 c5)
+    moves = getMoveNumbers(fromFEN("rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2"));
+    assert(moves.size() == 30);
+    assert(exists(moves, movenumber("a2", "a3")));
+    assert(exists(moves, movenumber("a2", "a4")));
+    assert(exists(moves, movenumber("b1", "a3")));
+    assert(exists(moves, movenumber("b1", "c3")));
+    assert(exists(moves, movenumber("g1", "e2")));
+    assert(exists(moves, movenumber("f1", "e2")));
+    assert(exists(moves, movenumber("f1", "d3")));
+    assert(exists(moves, movenumber("f1", "c4")));
+    assert(exists(moves, movenumber("e1", "e2")));
+    assert(exists(moves, movenumber("d1", "e2")));
+    assert(exists(moves, movenumber("d1", "h5")));
+
+    // En passant (white)
+    moves = getMoveNumbers(fromFEN("5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1"));
+    assert(moves.size() == 5);
+    assert(exists(moves, movenumber("e5", "d6")));
+
+    // En passant (black)
+    moves = getMoveNumbers(fromFEN("k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1"));
+    assert(moves.size() == 5);
+    assert(exists(moves, movenumber("d4", "e3")));
+
+    // En passant revealed check (white)
+    moves = getMoveNumbers(fromFEN("5k2/8/8/K2pP2r/8/8/8/8 w - d6 0 1"));
+    assert(moves.size() == 6);
+    assert(exists(moves, movenumber("e5", "e6")));
+    assert(!exists(moves, movenumber("e5", "d6")));
+
+    // En passant revealed check (black)
+    moves = getMoveNumbers(fromFEN("7K/8/8/4p3/k2pP2R/8/8/8 b - e3 0 1"));
+    assert(moves.size() == 6);
+    assert(exists(moves, movenumber("d4", "d3")));
+    assert(!exists(moves, movenumber("d4", "e3")));
+
+    // Pinned rook
+    moves = getMoveNumbers(fromFEN("5k2/8/8/K3R2r/8/8/8/8 w - - 1 20"));
+    assert(moves.size() == 11);
+    assert(exists(moves, movenumber("e5", "h5")));
+    assert(!exists(moves, movenumber("e5", "e6")));
+
+    // Check with rook
+    moves = getMoveNumbers(fromFEN("7k/8/8/K3r3/3B1P2/8/8/8 w - - 0 1"));
+    assert(moves.size() == 7);
+    assert(exists(moves, movenumber("f4", "e5")));
+    assert(exists(moves, movenumber("d4", "e5")));
+    assert(!exists(moves, movenumber("a5", "b5")));
+
+    // Check with knight on black
+    moves = getMoveNumbers(fromFEN("7k/2q2N2/8/8/8/8/8/K7 b - - 0 1"));
+    assert(moves.size() == 4);
+    assert(exists(moves, movenumber("c7", "f7")));
+
+    // knight on corner + same team piece block
+    moves = getMoveNumbers(fromFEN("7k/8/8/8/8/6P1/8/K6N w - - 0 1"));
+    assert(moves.size() == 5);
+    assert(exists(moves, movenumber("h1", "f2")));
+    assert(!exists(moves, movenumber("h1", "g3")));
+
+    // checkmate on black
+    moves = getMoveNumbers(fromFEN("1R5k/3R4/8/8/8/8/8/K7 b - - 0 1"));
+    assert(moves.size() == 0);
+}
+
+int main() {
+    M42::init();
+
+    moveGenerationTests();
+
+    cout << "All tests passed!" << endl;
+}

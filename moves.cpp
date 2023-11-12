@@ -135,7 +135,21 @@ bool isInCheck(
     return enemyKing & attacks;
 }
 
-vector<Move> getMoves(GameState game) {
+bool isInCheck(const Game &game) {
+    if (game.whiteToMove) {
+        return isInCheck(
+            true, game.board.BPawn, game.board.BKnight, game.board.BBishop, game.board.BRook,
+            game.board.BQueen, game.board.BKing, game.board.Occupied, game.board.WKing
+        );
+    } else {
+        return isInCheck(
+            false, game.board.WPawn, game.board.WKnight, game.board.WBishop, game.board.WRook,
+            game.board.WQueen, game.board.WKing, game.board.Occupied, game.board.BKing
+        );
+    }
+}
+
+vector<Move> getMoves(Game game) {
     vector<Move> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;

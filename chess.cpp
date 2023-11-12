@@ -9,7 +9,7 @@ int main() {
     M42::init();
 
     // Test
-    GameState game = fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
+    Game game = fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
     printPositionConsole(game);
 
     vector<Move> moves = getMoves(game);

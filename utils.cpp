@@ -33,6 +33,10 @@ const u64 FG8 = RANK_8 & (FILE_G | FILE_F);
 const u64 BCD8 = RANK_8 & (FILE_B | FILE_C | FILE_D);
 const u64 EFG8 = (RANK_8 & FILE_E) | FG8;
 const u64 BCDE8 = (RANK_8 & FILE_E) | BCD8;
+const int H1 = 7;
+const int A1 = 0;
+const int H8 = 63;
+const int A8 = 56;
 const int E1 = 4;
 const int G1 = 6;
 const int C1 = 2;
@@ -42,8 +46,8 @@ const int C8 = 58;
 const int NO_SQUARE = -1;
 
 // Pieces
-const int BLACK_PIECE = -2;
-const int WHITE_PIECE = -1;
+const int WHITE_PIECE = 10;
+const int BLACK_PIECE = -10;
 const int NO_PIECE = 0;
 const int PAWN = 1;
 const int KNIGHT = 2;
@@ -51,6 +55,13 @@ const int BISHOP = 3;
 const int ROOK = 4;
 const int QUEEN = 5;
 const int KING = 6;
+
+const int BPAWN = -PAWN;
+const int BKNIGHT = -KNIGHT;
+const int BBISHOP = -BISHOP;
+const int BROOK = -ROOK;
+const int BQUEEN = -QUEEN;
+const int BKING = -KING;
 
 // Bitboard operations
 #define set_bit(b, i) ((b) |= (1ULL << i))

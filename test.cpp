@@ -6,7 +6,7 @@
 #include "board.cpp"
 using namespace std;
 
-vector<u64> getMoveNumbers(GameState g) {
+vector<u64> getMoveNumbers(Game g) {
     vector<Move> moves = getMoves(g);
     vector<u64> moveNumbers;
     for (Move move : moves) {
@@ -107,10 +107,28 @@ void moveGenerationTests() {
 
 }
 
+void moveApplicationTests() {
+    // Initial position
+    string fen = getFEN(fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    assert(fen == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+
+    // Sicilian defense (1. e4 c5) (2. Nf3)
+    Game starting = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    Game afterE4 = applyMove(starting, Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false));
+    Game afterC5 = applyMove(afterE4, Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
+    Game afterNf3 = applyMove(afterC5, Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false));
+    assert(getFEN(afterE4) == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+    assert(getFEN(afterC5) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
+    assert(getFEN(afterNf3) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
+
+    // TODO: more tests
+}
+
 int main() {
     M42::init();
 
     moveGenerationTests();
+    moveApplicationTests();
 
     cout << "All tests passed!" << endl;
 }

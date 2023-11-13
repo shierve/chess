@@ -121,7 +121,29 @@ void moveApplicationTests() {
     assert(getFEN(afterC5) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
     assert(getFEN(afterNf3) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
 
-    // TODO: more tests
+    // White castling
+    Game castling = fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
+    Game afterWhiteCastleKingside = applyMove(castling, Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterWhiteCastleQueenside = applyMove(castling, Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false));
+    assert(getFEN(afterWhiteCastleKingside) == "7k/8/8/8/8/8/P6P/R4RK1 b - - 1 1");
+    assert(getFEN(afterWhiteCastleQueenside) == "7k/8/8/8/8/8/P6P/2KR3R b - - 1 1");
+
+    // Black castling
+    Game castlingblack = fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
+    Game afterBlackCastleKingside = applyMove(castlingblack, Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterBlackCastleQueenside = applyMove(castlingblack, Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false));
+    assert(getFEN(afterBlackCastleKingside) == "r4rk1/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
+    assert(getFEN(afterBlackCastleQueenside) == "2kr3r/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
+
+    // En passant (white)
+    Game epw = fromFEN("5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
+    Game afterEpw = applyMove(epw, Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
+    assert(getFEN(afterEpw) == "5k2/8/3P4/7r/8/8/8/K7 b - - 0 1");
+
+    // En passant (black)
+    Game epb = fromFEN("k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
+    Game afterEpb = applyMove(epb, Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true));
+    assert(getFEN(afterEpb) == "k6K/8/8/4p3/7R/4p3/8/8 w - - 0 2");
 }
 
 int main() {

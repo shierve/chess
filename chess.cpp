@@ -9,12 +9,20 @@ int main() {
     M42::init();
 
     // Test
-    Game game = fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
-    printPositionConsole(game);
+    Game game = fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
+    printBoard(game);
+    printPosition(game);
 
     vector<Move> moves = getMoves(game);
-    for (Move move : moves) {
-        cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+    // for (Move move : moves) {
+    //     cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+    // }
+    vector<Game> nextGames;
+    for (Move move : moves) nextGames.push_back(applyMove(game, move));
+    for (Game nextGame : nextGames) {
+        // printBoard(nextGame);
+        cout << "--------------------" << endl;
+        printPosition(nextGame);
     }
 }
 

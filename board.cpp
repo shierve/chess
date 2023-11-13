@@ -296,7 +296,16 @@ struct Move {
     {}
 };
 
-void printPositionConsole(const Game &game) {
+void printPosition(const Game &game) {
+    cout << "FEN: " << getFEN(game) << endl;
+    cout << "To Move: " << (game.whiteToMove ? "White" : "Black") << endl;
+    cout << "Castling: " << (game.whiteCanCastleKingside ? "K" : "") << (game.whiteCanCastleQueenside ? "Q" : "") << (game.blackCanCastleKingside ? "k" : "") << (game.blackCanCastleQueenside ? "q" : "") << endl;
+    cout << "En Passant: " << (game.enPassantSquare == NO_SQUARE ? "-" : toAlgebraic(game.enPassantSquare)) << endl;
+    cout << "Halfmove Clock: " << game.halfMoveClock << endl;
+    cout << "Fullmove Number: " << game.fullMoveNumber << endl;
+}
+
+void printBoard(const Game &game) {
     cout << "  +---+---+---+---+---+---+---+---+" << endl;
     for (int rank = 7; rank >= 0; rank--) {
         cout << rank + 1 << " | ";
@@ -334,11 +343,6 @@ void printPositionConsole(const Game &game) {
         cout << endl << "  +---+---+---+---+---+---+---+---+" << endl;
     }
     cout << "    a   b   c   d   e   f   g   h" << endl;
-    cout << "To Move: " << (game.whiteToMove ? "White" : "Black") << endl;
-    cout << "Castling: " << (game.whiteCanCastleKingside ? "K" : "") << (game.whiteCanCastleQueenside ? "Q" : "") << (game.blackCanCastleKingside ? "k" : "") << (game.blackCanCastleQueenside ? "q" : "") << endl;
-    cout << "En Passant: " << (game.enPassantSquare == NO_SQUARE ? "-" : toAlgebraic(game.enPassantSquare)) << endl;
-    cout << "Halfmove Clock: " << game.halfMoveClock << endl;
-    cout << "Fullmove Number: " << game.fullMoveNumber << endl;
 }
 
 Game applyMove(const Game &game, const Move &move) {
@@ -537,6 +541,23 @@ Game applyMove(const Game &game, const Move &move) {
             } else {
                 clear_bit(BKing, move.from);
                 set_bit(BKing, move.to);
+            }
+            if (move.to - move.from == 2) {
+                if (game.whiteToMove) {
+                    clear_bit(WRook, H1);
+                    set_bit(WRook, F1);
+                } else {
+                    clear_bit(BRook, H8);
+                    set_bit(BRook, F8);
+                }
+            } else if (move.from - move.to == 2) {
+                if (game.whiteToMove) {
+                    clear_bit(WRook, A1);
+                    set_bit(WRook, D1);
+                } else {
+                    clear_bit(BRook, A8);
+                    set_bit(BRook, D8);
+                }
             }
             break;
     }

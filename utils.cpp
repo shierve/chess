@@ -43,6 +43,10 @@ const int C1 = 2;
 const int E8 = 60;
 const int G8 = 62;
 const int C8 = 58;
+const int F1 = 5;
+const int F8 = 61;
+const int D1 = 3;
+const int D8 = 59;
 const int NO_SQUARE = -1;
 
 // Pieces

@@ -54,7 +54,7 @@ void printEval(const Evaluation &eval) {
     cout << endl;
 }
 
-Evaluation evaluate(const Game &game, int depth) {
+Evaluation evaluate(const Game &game, int depth, int alpha = -INF, int beta = INF) {
     if (depth == 0) {
         return Evaluation(staticEvaluation(game), {});
     }
@@ -75,7 +75,7 @@ Evaluation evaluate(const Game &game, int depth) {
         Evaluation maxEval = Evaluation(-INF, {});
         // TODO move ordering
         for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = evaluate(nextGames[i], depth - 1);
+            Evaluation eval = evaluate(nextGames[i], depth - 1, alpha, beta);
             if (eval.score > maxEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score = WHITE_WIN - eval.bestMoves.size();
@@ -83,8 +83,12 @@ Evaluation evaluate(const Game &game, int depth) {
                 else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
                     eval.score = BLACK_WIN + eval.bestMoves.size();
                 }
+                alpha = max(alpha, eval.score);
                 maxEval = eval;
                 maxEval.bestMoves.push_back(moves[i]);
+                if (alpha >= beta) {
+                    break;
+                }
             }
         }
         return maxEval;
@@ -92,7 +96,7 @@ Evaluation evaluate(const Game &game, int depth) {
         Evaluation minEval = Evaluation(INF, {});
         // TODO move ordering
         for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = evaluate(nextGames[i], depth - 1);
+            Evaluation eval = evaluate(nextGames[i], depth - 1, alpha, beta);
             if (eval.score < minEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score = WHITE_WIN - eval.bestMoves.size();
@@ -100,8 +104,12 @@ Evaluation evaluate(const Game &game, int depth) {
                 else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
                     eval.score = BLACK_WIN + eval.bestMoves.size();
                 }
+                beta = min(beta, eval.score);
                 minEval = eval;
                 minEval.bestMoves.push_back(moves[i]);
+                if (alpha >= beta) {
+                    break;
+                }
             }
         }
         return minEval;

@@ -11,9 +11,9 @@ int main() {
     M42::init();
 
 
-    Game game = fromFEN("6k1/pp4p1/2p5/2bp4/8/P5Pb/1P3rrP/2BRRN1K b - - 0 1");
+    Game game = fromFEN("2r3k1/p4p2/3Rp2p/1p2P1pK/8/1P4P1/P3Q2P/1q6 b - - 0 1");
     printBoard(game);
-    Evaluation eval = evaluate(game, 5);
+    Evaluation eval = evaluate(game, 6);
     printPosition(game);
     cout << "Static eval: " << staticEvaluation(game) << endl;
     cout << "Eval (depth 6): " << eval.score << endl;

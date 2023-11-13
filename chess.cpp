@@ -12,18 +12,19 @@ int main() {
 
 
     Game game = fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    printBoard(game);
-    Evaluation eval = evaluate(game, 8);
+    // Game game = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    // printBoard(game);
+    Evaluation eval = evaluate(game, 7);
     printPosition(game);
     cout << "Static eval: " << staticEvaluation(game) << endl;
-    cout << "Eval (depth 6): " << eval.score << endl;
+    cout << "Eval: " << eval.score << endl;
     printEval(eval);
     reverse(eval.bestMoves.begin(), eval.bestMoves.end());
-    for (Move move : eval.bestMoves) {
-        game = applyMove(game, move);
-        printBoard(game);
-        printPosition(game);
-    }
+    // for (Move move : eval.bestMoves) {
+    //     game = applyMove(game, move);
+    //     printBoard(game);
+    //     printPosition(game);
+    // }
 
     // vector<Move> moves = getMoves(game);
     // for (Move move : moves) {

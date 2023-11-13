@@ -12,22 +12,6 @@ const int BLACK_CHECKMATE_THRESHOLD = -10000000;
 
 const int basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, 0};
 
-int staticEvaluation(const Game &game) {
-    int score = 0;
-    for (int i = 0; i < 64; i++) {
-        int piece = getPieceAt(game, i);
-        if (piece == NO_PIECE) continue;
-        int pieceValue = basePieceValue[abs(piece)];
-        if (piece > 0) {
-            // TODO piece square table
-            score += pieceValue;
-        } else {
-            score -= pieceValue;
-        }
-    }
-    return score;
-}
-
 struct Evaluation {
     int score;
     vector<Move> bestMoves;
@@ -54,6 +38,52 @@ void printEval(const Evaluation &eval) {
     cout << endl;
 }
 
+void orderMoves(vector<Move> &moves) {
+    vector<Move> promotions;
+    vector<Move> pawnCaptures;
+    vector<Move> highValueCaptures;
+    vector<Move> otherCaptures;
+    vector<Move> otherMoves;
+    for (Move move : moves) {
+        if (move.promotedTo != NO_PIECE) {
+            promotions.push_back(move);
+        }
+        if (move.pieceCaptured != NO_PIECE) {
+            if (move.pieceMoved == PAWN) {
+                pawnCaptures.push_back(move);
+            } else if (basePieceValue[move.pieceCaptured] - basePieceValue[move.pieceMoved] > 0) {
+                highValueCaptures.push_back(move);
+            } else {
+                otherCaptures.push_back(move);
+            }
+        } else {
+            otherMoves.push_back(move);
+        }
+    }
+    moves.clear();
+    moves.insert(moves.end(), promotions.begin(), promotions.end());
+    moves.insert(moves.end(), pawnCaptures.begin(), pawnCaptures.end());
+    moves.insert(moves.end(), highValueCaptures.begin(), highValueCaptures.end());
+    moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
+    moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
+}
+
+int staticEvaluation(const Game &game) {
+    int score = 0;
+    for (int i = 0; i < 64; i++) {
+        int piece = getPieceAt(game, i);
+        if (piece == NO_PIECE) continue;
+        int pieceValue = basePieceValue[abs(piece)];
+        if (piece > 0) {
+            // TODO piece square table
+            score += pieceValue;
+        } else {
+            score -= pieceValue;
+        }
+    }
+    return score;
+}
+
 Evaluation evaluate(const Game &game, int depth, int alpha = -INF, int beta = INF) {
     if (depth == 0) {
         return Evaluation(staticEvaluation(game), {});
@@ -67,13 +97,13 @@ Evaluation evaluate(const Game &game, int depth, int alpha = -INF, int beta = IN
         }
     }
 
+    orderMoves(moves);
     vector<Game> nextGames;
     for (Move move : moves) {
         nextGames.push_back(applyMove(game, move));
     }
     if (game.whiteToMove) {
         Evaluation maxEval = Evaluation(-INF, {});
-        // TODO move ordering
         for (int i; i < nextGames.size(); i++) {
             Evaluation eval = evaluate(nextGames[i], depth - 1, alpha, beta);
             if (eval.score > maxEval.score) {
@@ -94,7 +124,6 @@ Evaluation evaluate(const Game &game, int depth, int alpha = -INF, int beta = IN
         return maxEval;
     } else {
         Evaluation minEval = Evaluation(INF, {});
-        // TODO move ordering
         for (int i; i < nextGames.size(); i++) {
             Evaluation eval = evaluate(nextGames[i], depth - 1, alpha, beta);
             if (eval.score < minEval.score) {

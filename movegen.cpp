@@ -186,7 +186,7 @@ vector<Move> getMoves(Game game) {
     }
 
     // if king is in bb, then check -> handle differently?
-    u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied);
+    u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ king);
 
     // ---------- PAWNS ----------
     while(pawns) {

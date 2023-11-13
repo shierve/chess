@@ -2,8 +2,8 @@
 #include <string>
 #include <vector>
 #include <algorithm>
-#include "moves.cpp"
-#include "board.cpp"
+#include "../movegen.cpp"
+#include "../board.cpp"
 using namespace std;
 
 vector<u64> getMoveNumbers(Game g) {
@@ -105,6 +105,13 @@ void moveGenerationTests() {
     assert(exists(moves, movenumber("e8", "g8")));
     assert(exists(moves, movenumber("e8", "c8")));
 
+    // Checkmate with rook on black
+    moves = getMoveNumbers(fromFEN("8/k7/8/1R6/R7/8/8/K7 b - - 3 2"));
+    assert(moves.size() == 0);
+
+    // Checkmate with rook on white
+    moves = getMoveNumbers(fromFEN("8/K7/8/1r6/r7/8/8/k7 w - - 3 2"));
+    assert(moves.size() == 0);
 }
 
 void moveApplicationTests() {

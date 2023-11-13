@@ -5,12 +5,10 @@
 using namespace std;
 
 struct Board {
-    const u64 WPawn; const u64 WRook; const u64 WKnight; const u64 WBishop;
-    const u64 WQueen; const u64 WKing;
-    const u64 BPawn; const u64 BRook; const u64 BKnight; const u64 BBishop;
-    const u64 BQueen; const u64 BKing;
+    u64 WPawn; u64 WRook; u64 WKnight; u64 WBishop; u64 WQueen; u64 WKing;
+    u64 BPawn; u64 BRook; u64 BKnight; u64 BBishop; u64 BQueen; u64 BKing;
 
-    const u64 Black; const u64 White; const u64 Occupied;
+    u64 Black; u64 White; u64 Occupied;
 
     constexpr Board(
         u64 wp, u64 wr, u64 wn, u64 wb, u64 wq, u64 wk,
@@ -27,6 +25,27 @@ struct Board {
         if constexpr (IsWhite) return ~brd.White;
         return ~brd.Black;
     }
+
+    Board& operator=(const Board& other) {
+        if (this != &other) {
+            WPawn = other.WPawn;
+            WRook = other.WRook;
+            WKnight = other.WKnight;
+            WBishop = other.WBishop;
+            WQueen = other.WQueen;
+            WKing = other.WKing;
+            BPawn = other.BPawn;
+            BRook = other.BRook;
+            BKnight = other.BKnight;
+            BBishop = other.BBishop;
+            BQueen = other.BQueen;
+            BKing = other.BKing;
+            Black = other.Black;
+            White = other.White;
+            Occupied = other.Occupied;
+        }
+        return *this;
+    }
 };
 
 struct Game {
@@ -40,14 +59,29 @@ struct Game {
     int halfMoveClock;
     int fullMoveNumber;
 
-    constexpr Game(
-        const Board& board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
+    Game(
+        const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
         bool blackCanCastleKingside, bool blackCanCastleQueenside, int enPassantSquare, int halfMoveClock,
         int fullMoveNumber) :
         board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
         blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
         halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber)
     {}
+
+    Game& operator=(const Game& other) {
+        if (this != &other) {
+            board = other.board;
+            whiteToMove = other.whiteToMove;
+            whiteCanCastleKingside = other.whiteCanCastleKingside;
+            whiteCanCastleQueenside = other.whiteCanCastleQueenside;
+            blackCanCastleKingside = other.blackCanCastleKingside;
+            blackCanCastleQueenside = other.blackCanCastleQueenside;
+            enPassantSquare = other.enPassantSquare;
+            halfMoveClock = other.halfMoveClock;
+            fullMoveNumber = other.fullMoveNumber;
+        }
+        return *this;
+    }
 };
 
 void setSquare(int square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {

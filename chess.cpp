@@ -1,29 +1,46 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "moves.cpp"
+#include <algorithm>
+#include "movegen.cpp"
 #include "board.cpp"
+#include "evaluation.cpp"
 using namespace std;
 
 int main() {
     M42::init();
 
-    // Test
-    Game game = fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
-    printBoard(game);
-    printPosition(game);
 
-    vector<Move> moves = getMoves(game);
+    Game game = fromFEN("5b2/6p1/1P6/8/1n6/Kp6/2k5/8 b - - 0 1");
+    // auto moves = getMoves(game);
     // for (Move move : moves) {
     //     cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
     // }
-    vector<Game> nextGames;
-    for (Move move : moves) nextGames.push_back(applyMove(game, move));
-    for (Game nextGame : nextGames) {
-        // printBoard(nextGame);
-        cout << "--------------------" << endl;
-        printPosition(nextGame);
+    Evaluation eval = evaluate(game, 8);
+    printBoard(game);
+    printPosition(game);
+    cout << "Static eval: " << staticEvaluation(game) << endl;
+    cout << "Eval (depth 6): " << eval.score << endl;
+    printEval(eval);
+    reverse(eval.bestMoves.begin(), eval.bestMoves.end());
+    for (Move move : eval.bestMoves) {
+        game = applyMove(game, move);
+        printBoard(game);
+        printPosition(game);
     }
+
+    // vector<Move> moves = getMoves(game);
+    // for (Move move : moves) {
+    //     cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+    // }
+    // vector<Game> nextGames;
+    // for (Move move : moves) nextGames.push_back(applyMove(game, move));
+    // for (Game nextGame : nextGames) {
+    //     cout << "--------------------" << endl;
+    //     printBoard(nextGame);
+    //     printPosition(nextGame);
+    //     cout << "Static eval: " << staticEvaluation(nextGame) << endl;
+    // }
 }
 
 // chess engine

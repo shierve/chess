@@ -1,4 +1,5 @@
 chess
-test
+test/test
 .vscode/
 *.exe
+**/*.exe

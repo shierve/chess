@@ -138,12 +138,12 @@ bool isInCheck(
 bool isInCheck(const Game &game) {
     if (game.whiteToMove) {
         return isInCheck(
-            true, game.board.BPawn, game.board.BKnight, game.board.BBishop, game.board.BRook,
+            false, game.board.BPawn, game.board.BKnight, game.board.BBishop, game.board.BRook,
             game.board.BQueen, game.board.BKing, game.board.Occupied, game.board.WKing
         );
     } else {
         return isInCheck(
-            false, game.board.WPawn, game.board.WKnight, game.board.WBishop, game.board.WRook,
+            true, game.board.WPawn, game.board.WKnight, game.board.WBishop, game.board.WRook,
             game.board.WQueen, game.board.WKing, game.board.Occupied, game.board.BKing
         );
     }

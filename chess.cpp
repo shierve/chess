@@ -11,9 +11,9 @@ int main() {
     M42::init();
 
 
-    Game game = fromFEN("2r3k1/p4p2/3Rp2p/1p2P1pK/8/1P4P1/P3Q2P/1q6 b - - 0 1");
+    Game game = fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     printBoard(game);
-    Evaluation eval = evaluate(game, 6);
+    Evaluation eval = evaluate(game, 8);
     printPosition(game);
     cout << "Static eval: " << staticEvaluation(game) << endl;
     cout << "Eval (depth 6): " << eval.score << endl;
@@ -22,7 +22,7 @@ int main() {
     for (Move move : eval.bestMoves) {
         game = applyMove(game, move);
         printBoard(game);
-        // printPosition(game);
+        printPosition(game);
     }
 
     // vector<Move> moves = getMoves(game);

@@ -55,14 +55,14 @@ struct Game {
     bool whiteCanCastleQueenside;
     bool blackCanCastleKingside;
     bool blackCanCastleQueenside;
-    int enPassantSquare;
-    int halfMoveClock;
-    int fullMoveNumber;
+    u16 enPassantSquare;
+    u16 halfMoveClock;
+    u16 fullMoveNumber;
 
     Game(
         const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
-        bool blackCanCastleKingside, bool blackCanCastleQueenside, int enPassantSquare, int halfMoveClock,
-        int fullMoveNumber) :
+        bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
+        u16 fullMoveNumber) :
         board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
         blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
         halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber)
@@ -85,20 +85,26 @@ struct Game {
 };
 
 struct Move {
-    int from;
-    int to;
+    u16 from;
+    u16 to;
     int pieceMoved;
     int pieceCaptured;
     int promotedTo;
     bool isEnPassant;
 
-    constexpr Move(int from, int to, int pieceMoved, int pieceCaptured, int promotedTo, bool isEnPassant) :
+    constexpr Move(u16 from, u16 to, int pieceMoved, int pieceCaptured, int promotedTo, bool isEnPassant) :
         from(from), to(to), pieceMoved(pieceMoved), pieceCaptured(pieceCaptured), promotedTo(promotedTo),
         isEnPassant(isEnPassant)
     {}
 };
 
-void setSquare(int square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
+typedef uint32_t EncMove;
+
+EncMove encodeMove(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
+    return (from) | (to << 7) | (pieceMoved << 14) | (pieceCaptured << 18) | (promotedTo << 22) | (isEnPassant << 26);
+}
+
+void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
     // sets a square to a piece
     switch (piece) {
         case 'P':
@@ -214,7 +220,7 @@ Game fromFEN(string fen) {
         enPassantSquare, halfMoveClock, fullMoveNumber);
 }
 
-int getPieceAt(const Game &game, int square) {
+int getPieceAt(const Game &game, u16 square) {
     if (get_bit(game.board.WPawn, square)) {
         return PAWN;
     } else if (get_bit(game.board.WRook, square)) {
@@ -244,14 +250,14 @@ int getPieceAt(const Game &game, int square) {
     }
 }
 
-string toAlgebraic(const int &square) {
+string toAlgebraic(const u16 &square) {
     string squareStr = "";
     squareStr += 'a' + (square % 8);
     squareStr += '1' + (square / 8);
     return squareStr;
 }
 
-int fromAlgebraic(const string &square) {
+u16 fromAlgebraic(const string &square) {
     return (square[0] - 'a') + 8 * (square[1] - '1');
 }
 
@@ -337,9 +343,9 @@ Game applyMove(const Game &game, const Move &move) {
     bool whiteCanCastleQueenside = game.whiteCanCastleQueenside;
     bool blackCanCastleKingside = game.blackCanCastleKingside;
     bool blackCanCastleQueenside = game.blackCanCastleQueenside;
-    int enPassantSquare = NO_SQUARE;
-    int halfMoveClock = game.halfMoveClock + 1;
-    int fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
+    u16 enPassantSquare = NO_SQUARE;
+    u16 halfMoveClock = game.halfMoveClock + 1;
+    u16 fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
     if (move.isEnPassant) {
         halfMoveClock = 0;
         if (game.whiteToMove) {

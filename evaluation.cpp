@@ -19,7 +19,7 @@ struct Evaluation {
     constexpr Evaluation(int score, vector<Move> bestMoves) : score(score), bestMoves(bestMoves) {}
 };
 
-void onlyMovesTo(vector<Move> &moves, const int &to) {
+void onlyMovesTo(vector<Move> &moves, const u16 &to) {
     for (int i = moves.size() - 1; i >= 0; i--) {
         if (moves[i].to != to) {
             moves.erase(moves.begin() + i);
@@ -97,7 +97,7 @@ int staticEvaluation(const Game &game, int moveSize = 0) {
     return score;
 }
 
-int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, int lastSquare = -1) {
+int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
     auto moves = getCaptures(game);
     if (lastSquare != -1) {
         onlyMovesTo(moves, lastSquare);
@@ -156,9 +156,10 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, i
     }
 }
 
-Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, int lastSquare = -1) {
+Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
     if (depth == 0) {
         int staticEv = staticEvaluation(game);
+        // return Evaluation(staticEv, {});
         int capturesEv = searchEvalOnlyCaptures(game, max(staticEv, alpha), beta);
         if (game.whiteToMove) {
             return (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});

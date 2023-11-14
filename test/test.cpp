@@ -6,6 +6,20 @@
 #include "../board.cpp"
 using namespace std;
 
+u64 movenumber(Move move) {
+    return (move.from << 6) | move.to;
+}
+
+u64 movenumber(u16 from, u16 to) {
+    return (from << 7) | to;
+}
+
+u64 movenumber(string from_s, string to_s) {
+    int from = fromAlgebraic(from_s);
+    int to = fromAlgebraic(to_s);
+    return (from << 6) | to;
+}
+
 vector<u64> getMoveNumbers(Game g, bool debug = false) {
     vector<Move> moves = getMoves(g);
     vector<u64> moveNumbers;

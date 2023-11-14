@@ -4,21 +4,7 @@
 #include "m42/m42.cpp"
 using namespace std;
 
-u64 movenumber(Move move) {
-    return (move.from << 6) | move.to;
-}
-
-u64 movenumber(int from, int to) {
-    return (from << 6) | to;
-}
-
-u64 movenumber(string from_s, string to_s) {
-    int from = fromAlgebraic(from_s);
-    int to = fromAlgebraic(to_s);
-    return (from << 6) | to;
-}
-
-u64 pawnMoves(const bool &isWhite, const int &from, const u64 &emptySquares) {
+u64 pawnMoves(const bool &isWhite, const u16 &from, const u64 &emptySquares) {
     u64 pawnBitboard = 1ULL << from;
     if (isWhite) {
         u64 singlePush = (pawnBitboard << 8) & emptySquares;
@@ -32,7 +18,7 @@ u64 pawnMoves(const bool &isWhite, const int &from, const u64 &emptySquares) {
     return allMoves;
 }
 
-u64 pawnEnPassant(const bool &isWhite, const int &from, const int &enPassantSquare) {
+u64 pawnEnPassant(const bool &isWhite, const u16 &from, const u16 &enPassantSquare) {
     if (enPassantSquare == NO_SQUARE) return 0;
     u64 pawnBitboard = 1ULL << from;
     u64 enPassantSquareBitboard = 1ULL << enPassantSquare;
@@ -48,7 +34,7 @@ u64 pawnEnPassant(const bool &isWhite, const int &from, const int &enPassantSqua
     return allCaptures;
 }
 
-u64 pawnCaptures(const bool &isWhite, const int &from, const u64 &enemy) {
+u64 pawnCaptures(const bool &isWhite, const u16 &from, const u64 &enemy) {
     u64 pawnBitboard = 1ULL << from;
     if (isWhite) {
         u64 leftCapture = (pawnBitboard << 7) & ~FILE_H & enemy;
@@ -105,7 +91,7 @@ u64 sees(const bool &isWhite, const u64 &pawns, const u64 &knights, u64 bishops,
 }
 
 // checks for king
-int getPieceAt(const int &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &king) {
+int getPieceAt(const u16 &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &king) {
     u64 squareBitboard = 1ULL << square;
     if (pawns & squareBitboard) return PAWN;
     if (knights & squareBitboard) return KNIGHT;
@@ -117,7 +103,7 @@ int getPieceAt(const int &square, const u64 &pawns, const u64 &knights, const u6
 }
 
 // checks without king
-int getPieceAt(const int &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens) {
+int getPieceAt(const u16 &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens) {
     u64 squareBitboard = 1ULL << square;
     if (pawns & squareBitboard) return PAWN;
     if (knights & squareBitboard) return KNIGHT;

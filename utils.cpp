@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 typedef uint64_t u64;
+typedef uint16_t u16;
 
 // Bitboards
 const u64 FILE_A = 0x0101010101010101ULL;
@@ -25,21 +26,21 @@ const u64 FILE_GH = FILE_G | FILE_H;
 const u64 FILE_AB = FILE_A | FILE_B;
 
 // useful for castling
-const int NO_SQUARE = -1;
-const int H1 = 7;
-const int A1 = 0;
-const int H8 = 63;
-const int A8 = 56;
-const int E1 = 4;
-const int G1 = 6;
-const int C1 = 2;
-const int E8 = 60;
-const int G8 = 62;
-const int C8 = 58;
-const int F1 = 5;
-const int F8 = 61;
-const int D1 = 3;
-const int D8 = 59;
+const u16 NO_SQUARE = -1;
+const u16 H1 = 7;
+const u16 A1 = 0;
+const u16 H8 = 63;
+const u16 A8 = 56;
+const u16 E1 = 4;
+const u16 G1 = 6;
+const u16 C1 = 2;
+const u16 E8 = 60;
+const u16 G8 = 62;
+const u16 C8 = 58;
+const u16 F1 = 5;
+const u16 F8 = 61;
+const u16 D1 = 3;
+const u16 D8 = 59;
 const u64 FG1 = RANK_1 & (FILE_G | FILE_F);
 const u64 BCD1 = RANK_1 & (FILE_B | FILE_C | FILE_D);
 const u64 EFG1 = (RANK_1 & FILE_E) | FG1;

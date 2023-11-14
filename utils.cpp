@@ -27,7 +27,7 @@ const u64 FILE_GH = FILE_G | FILE_H;
 const u64 FILE_AB = FILE_A | FILE_B;
 
 // useful for castling
-const u16 NO_SQUARE = -1;
+const u16 NO_SQUARE = 1000;
 const u16 H1 = 7;
 const u16 A1 = 0;
 const u16 H8 = 63;

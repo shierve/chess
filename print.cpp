@@ -52,7 +52,7 @@ void printEval(const Evaluation &eval) {
     cout << endl;
 }
 
-void printPosition(const Game &game) {
+void printPosition(const Game::Game &game) {
     cout << "FEN: " << getFEN(game) << endl;
     cout << "To Move: " << (game.whiteToMove ? "White" : "Black") << endl;
     cout << "Castling: " << (game.whiteCanCastleKingside ? "K" : "") << (game.whiteCanCastleQueenside ? "Q" : "") << (game.blackCanCastleKingside ? "k" : "") << (game.blackCanCastleQueenside ? "q" : "") << endl;
@@ -61,7 +61,7 @@ void printPosition(const Game &game) {
     cout << "Fullmove Number: " << game.fullMoveNumber << endl;
 }
 
-void printBoard(const Game &game) {
+void printBoard(const Game::Game &game) {
     cout << "  +---+---+---+---+---+---+---+---+" << endl;
     for (int rank = 7; rank >= 0; rank--) {
         cout << rank + 1 << " | ";

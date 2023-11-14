@@ -48,6 +48,61 @@ struct Board {
     }
 };
 
+
+void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
+    // sets a square to a piece
+    switch (piece) {
+        case 'P':
+            set_bit(WPawn, square);
+            break;
+        case 'R':
+            set_bit(WRook, square);
+            break;
+        case 'N':
+            set_bit(WKnight, square);
+            break;
+        case 'B':
+            set_bit(WBishop, square);
+            break;
+        case 'Q':
+            set_bit(WQueen, square);
+            break;
+        case 'K':
+            set_bit(WKing, square);
+            break;
+        case 'p':
+            set_bit(BPawn, square);
+            break;
+        case 'r':
+            set_bit(BRook, square);
+            break;
+        case 'n':
+            set_bit(BKnight, square);
+            break;
+        case 'b':
+            set_bit(BBishop, square);
+            break;
+        case 'q':
+            set_bit(BQueen, square);
+            break;
+        case 'k':
+            set_bit(BKing, square);
+            break;
+    }
+}
+
+string toAlgebraic(const u16 &square) {
+    string squareStr = "";
+    squareStr += 'a' + (square % 8);
+    squareStr += '1' + (square / 8);
+    return squareStr;
+}
+
+u16 fromAlgebraic(const string &square) {
+    return (square[0] - 'a') + 8 * (square[1] - '1');
+}
+
+
 namespace Game {
     struct Game {
         Board board;
@@ -520,57 +575,4 @@ namespace Move {
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
             enPassantSquare, halfMoveClock, fullMoveNumber);
     }
-}
-
-void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
-    // sets a square to a piece
-    switch (piece) {
-        case 'P':
-            set_bit(WPawn, square);
-            break;
-        case 'R':
-            set_bit(WRook, square);
-            break;
-        case 'N':
-            set_bit(WKnight, square);
-            break;
-        case 'B':
-            set_bit(WBishop, square);
-            break;
-        case 'Q':
-            set_bit(WQueen, square);
-            break;
-        case 'K':
-            set_bit(WKing, square);
-            break;
-        case 'p':
-            set_bit(BPawn, square);
-            break;
-        case 'r':
-            set_bit(BRook, square);
-            break;
-        case 'n':
-            set_bit(BKnight, square);
-            break;
-        case 'b':
-            set_bit(BBishop, square);
-            break;
-        case 'q':
-            set_bit(BQueen, square);
-            break;
-        case 'k':
-            set_bit(BKing, square);
-            break;
-    }
-}
-
-string toAlgebraic(const u16 &square) {
-    string squareStr = "";
-    squareStr += 'a' + (square % 8);
-    squareStr += '1' + (square / 8);
-    return squareStr;
-}
-
-u16 fromAlgebraic(const string &square) {
-    return (square[0] - 'a') + 8 * (square[1] - '1');
 }

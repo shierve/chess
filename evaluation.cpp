@@ -105,9 +105,9 @@ int staticEvaluation(const Game::Game &game, int moveSize = 0) {
     return score;
 }
 
-int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
     auto moves = getCaptures(game);
-    if (lastSquare != -1) {
+    if (lastSquare != NO_SQUARE) {
         onlyMovesTo(moves, lastSquare);
     }
     if (moves.size() == 0) {

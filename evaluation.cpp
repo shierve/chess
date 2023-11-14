@@ -71,16 +71,6 @@ void orderMoves(vector<Move> &moves) {
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void onlyCaptures(vector<Move> &moves, const int &square) {
-    vector<Move> captures;
-    for (Move move : moves) {
-        if (move.to == square) {
-            captures.push_back(move);
-        }
-    }
-    moves = captures;
-}
-
 int staticEvaluation(const Game &game, int moveSize = 0) {
     int score = 0;
     for (int i = 0; i < 64; i++) {
@@ -100,6 +90,71 @@ int staticEvaluation(const Game &game, int moveSize = 0) {
     return score;
 }
 
+int evaluateOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, int lastSquare = -1) {
+    auto moves = getCaptures(game);
+    if (moves.size() == 0) {
+        if (isInCheck(game)) {
+            return Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
+        } else {
+            return Evaluation(0, {});
+        }
+    }
+    if (depth <= 0) {
+        int moveSize = moves.size();
+        onlyCaptures(moves, lastSquare);
+        if (moves.size() == 0) {
+            return Evaluation(staticEvaluation(game, moveSize), {});
+        }
+    }
+
+    orderMoves(moves);
+    vector<Game> nextGames;
+    for (Move move : moves) {
+        nextGames.push_back(applyMove(game, move));
+    }
+    if (game.whiteToMove) {
+        Evaluation maxEval = Evaluation(-INF, {});
+        for (int i; i < nextGames.size(); i++) {
+            Evaluation eval = evaluate(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, moves[i].to);
+            if (eval.score > maxEval.score) {
+                if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
+                    eval.score = WHITE_WIN - eval.bestMoves.size();
+                }
+                else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                    eval.score = BLACK_WIN + eval.bestMoves.size();
+                }
+                alpha = max(alpha, eval.score);
+                maxEval = eval;
+                maxEval.bestMoves.push_back(moves[i]);
+                if (alpha >= beta) {
+                    break;
+                }
+            }
+        }
+        return maxEval;
+    } else {
+        Evaluation minEval = Evaluation(INF, {});
+        for (int i; i < nextGames.size(); i++) {
+            Evaluation eval = evaluate(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, moves[i].to);
+            if (eval.score < minEval.score) {
+                if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
+                    eval.score = WHITE_WIN - eval.bestMoves.size();
+                }
+                else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                    eval.score = BLACK_WIN + eval.bestMoves.size();
+                }
+                beta = min(beta, eval.score);
+                minEval = eval;
+                minEval.bestMoves.push_back(moves[i]);
+                if (alpha >= beta) {
+                    break;
+                }
+            }
+        }
+        return minEval;
+    }
+}
+
 Evaluation evaluate(const Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, int lastSquare = -1) {
     auto moves = getMoves(game);
     if (moves.size() == 0) {
@@ -109,7 +164,7 @@ Evaluation evaluate(const Game &game, int depth, int currentDepth = 1, int alpha
             return Evaluation(0, {});
         }
     }
-    if (depth <= 0) {
+    if (depth == 0) {
         int moveSize = moves.size();
         onlyCaptures(moves, lastSquare);
         if (moves.size() == 0) {

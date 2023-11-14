@@ -563,7 +563,7 @@ int perft(Game game, int depth) {
 
     auto moves = getMoves(game);
     for (u32 move : moves) {
-        Game newGame = applyMove(game, move);
+        Game newGame = Move::apply(game, move);
         count += perft(newGame, depth - 1);
         // cout << toAlgebraic(move.from) << toAlgebraic(move.to) << endl;
     }

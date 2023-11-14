@@ -84,6 +84,263 @@ struct Game {
     }
 };
 
+namespace Move {
+    u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
+        return (from) | (to << 7) | (pieceMoved << 14) | (pieceCaptured << 18) | (promotedTo << 22) | (isEnPassant << 26);
+    }
+
+    u16 to(const u32 &move) {
+        return (move >> 7) & 0x7F;
+    }
+
+    u16 from(const u32 &move) {
+        return move & 0x7F;
+    }
+
+    int pieceMoved(const u32 &move) {
+        return (move >> 14) & 0xF;
+    }
+
+    int pieceCaptured(const u32 &move) {
+        return (move >> 18) & 0xF;
+    }
+
+    int promotedTo(const u32 &move) {
+        return (move >> 22) & 0xF;
+    }
+
+    bool isEnPassant(const u32 &move) {
+        return (move >> 26);
+    }
+
+    Game apply(const Game &game, const u32 &move) {
+        u16 from = Move::from(move);
+        u16 to = Move::to(move);
+        u16 pMoved = Move::pieceMoved(move);
+        u16 pCaptured = Move::pieceCaptured(move);
+        u16 pPromoted = Move::promotedTo(move);
+
+        u64 WPawn = game.board.WPawn, WRook = game.board.WRook, WKnight = game.board.WKnight, WBishop = game.board.WBishop, WQueen = game.board.WQueen, WKing = game.board.WKing, BPawn = game.board.BPawn, BRook = game.board.BRook, BKnight = game.board.BKnight, BBishop = game.board.BBishop, BQueen = game.board.BQueen, BKing = game.board.BKing;
+        bool whiteToMove = !game.whiteToMove;
+        bool whiteCanCastleKingside = game.whiteCanCastleKingside;
+        bool whiteCanCastleQueenside = game.whiteCanCastleQueenside;
+        bool blackCanCastleKingside = game.blackCanCastleKingside;
+        bool blackCanCastleQueenside = game.blackCanCastleQueenside;
+        u16 enPassantSquare = NO_SQUARE;
+        u16 halfMoveClock = game.halfMoveClock + 1;
+        u16 fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
+        if (Move::isEnPassant(move)) {
+            halfMoveClock = 0;
+            if (game.whiteToMove) {
+                clear_bit(BPawn, (to - 8));
+            } else {
+                clear_bit(WPawn, (to + 8));
+            }
+        }
+        if (pMoved == KING) {
+            if (game.whiteToMove) {
+                whiteCanCastleKingside = false;
+                whiteCanCastleQueenside = false;
+            } else {
+                blackCanCastleKingside = false;
+                blackCanCastleQueenside = false;
+            }
+        }
+        if (pMoved == ROOK) {
+            if (game.whiteToMove) {
+                if (from == H1) {
+                    whiteCanCastleKingside = false;
+                } else if (from == A1) {
+                    whiteCanCastleQueenside = false;
+                }
+            } else {
+                if (from == H8) {
+                    blackCanCastleKingside = false;
+                } else if (from == A8) {
+                    blackCanCastleQueenside = false;
+                }
+            }
+        }
+        if (pMoved == PAWN) {
+            halfMoveClock = 0;
+            if (to - from == 16) {
+                enPassantSquare = from + 8;
+            } else if (from - to == 16) {
+                enPassantSquare = from - 8;
+            }
+        }
+        if (pCaptured != NO_PIECE) {
+            halfMoveClock = 0;
+            // Remove captured piece
+            switch (pCaptured) {
+                case PAWN:
+                    if (game.whiteToMove) {
+                        clear_bit(BPawn, to);
+                    } else {
+                        clear_bit(WPawn, to);
+                    }
+                    break;
+                case ROOK:
+                    if (game.whiteToMove) {
+                        clear_bit(BRook, to);
+                        if (to == H8) {
+                            blackCanCastleKingside = false;
+                        } else if (to == A8) {
+                            blackCanCastleQueenside = false;
+                        }
+                    } else {
+                        clear_bit(WRook, to);
+                        if (to == H1) {
+                            whiteCanCastleKingside = false;
+                        } else if (to == A1) {
+                            whiteCanCastleQueenside = false;
+                        }
+                    }
+                    break;
+                case KNIGHT:
+                    if (game.whiteToMove) {
+                        clear_bit(BKnight, to);
+                    } else {
+                        clear_bit(WKnight, to);
+                    }
+                    break;
+                case BISHOP:
+                    if (game.whiteToMove) {
+                        clear_bit(BBishop, to);
+                    } else {
+                        clear_bit(WBishop, to);
+                    }
+                    break;
+                case QUEEN:
+                    if (game.whiteToMove) {
+                        clear_bit(BQueen, to);
+                    } else {
+                        clear_bit(WQueen, to);
+                    }
+                    break;
+            }
+        }
+        // Move piece
+        switch (pMoved) {
+            case PAWN:
+                if (pPromoted != NO_PIECE) {
+                    switch (pPromoted) {
+                        case ROOK:
+                            if (game.whiteToMove) {
+                                clear_bit(WPawn, from);
+                                set_bit(WRook, to);
+                            } else {
+                                clear_bit(BPawn, from);
+                                set_bit(BRook, to);
+                            }
+                            break;
+                        case KNIGHT:
+                            if (game.whiteToMove) {
+                                clear_bit(WPawn, from);
+                                set_bit(WKnight, to);
+                            } else {
+                                clear_bit(BPawn, from);
+                                set_bit(BKnight, to);
+                            }
+                            break;
+                        case BISHOP:
+                            if (game.whiteToMove) {
+                                clear_bit(WPawn, from);
+                                set_bit(WBishop, to);
+                            } else {
+                                clear_bit(BPawn, from);
+                                set_bit(BBishop, to);
+                            }
+                            break;
+                        case QUEEN:
+                            if (game.whiteToMove) {
+                                clear_bit(WPawn, from);
+                                set_bit(WQueen, to);
+                            } else {
+                                clear_bit(BPawn, from);
+                                set_bit(BQueen, to);
+                            }
+                            break;
+                    }
+                } else {
+                    if (game.whiteToMove) {
+                        clear_bit(WPawn, from);
+                        set_bit(WPawn, to);
+                    } else {
+                        clear_bit(BPawn, from);
+                        set_bit(BPawn, to);
+                    }
+                }
+                break;
+            case ROOK:
+                if (game.whiteToMove) {
+                    clear_bit(WRook, from);
+                    set_bit(WRook, to);
+                } else {
+                    clear_bit(BRook, from);
+                    set_bit(BRook, to);
+                }
+                break;
+            case KNIGHT:
+                if (game.whiteToMove) {
+                    clear_bit(WKnight, from);
+                    set_bit(WKnight, to);
+                } else {
+                    clear_bit(BKnight, from);
+                    set_bit(BKnight, to);
+                }
+                break;
+            case BISHOP:
+                if (game.whiteToMove) {
+                    clear_bit(WBishop, from);
+                    set_bit(WBishop, to);
+                } else {
+                    clear_bit(BBishop, from);
+                    set_bit(BBishop, to);
+                }
+                break;
+            case QUEEN:
+                if (game.whiteToMove) {
+                    clear_bit(WQueen, from);
+                    set_bit(WQueen, to);
+                } else {
+                    clear_bit(BQueen, from);
+                    set_bit(BQueen, to);
+                }
+                break;
+            case KING:
+                if (game.whiteToMove) {
+                    clear_bit(WKing, from);
+                    set_bit(WKing, to);
+                } else {
+                    clear_bit(BKing, from);
+                    set_bit(BKing, to);
+                }
+                if (to - from == 2) {
+                    if (game.whiteToMove) {
+                        clear_bit(WRook, H1);
+                        set_bit(WRook, F1);
+                    } else {
+                        clear_bit(BRook, H8);
+                        set_bit(BRook, F8);
+                    }
+                } else if (from - to == 2) {
+                    if (game.whiteToMove) {
+                        clear_bit(WRook, A1);
+                        set_bit(WRook, D1);
+                    } else {
+                        clear_bit(BRook, A8);
+                        set_bit(BRook, D8);
+                    }
+                }
+                break;
+        }
+        return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
+            whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
+            enPassantSquare, halfMoveClock, fullMoveNumber);
+    }
+}
+
 void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
     // sets a square to a piece
     switch (piece) {
@@ -316,259 +573,3 @@ string getFEN(const Game &game) {
     return fen;
 }
 
-namespace Move {
-    u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
-        return (from) | (to << 7) | (pieceMoved << 14) | (pieceCaptured << 18) | (promotedTo << 22) | (isEnPassant << 26);
-    }
-
-    u16 to(const u32 &move) {
-        return (move >> 7) & 0x7F;
-    }
-
-    u16 from(const u32 &move) {
-        return move & 0x7F;
-    }
-
-    int pieceMoved(const u32 &move) {
-        return (move >> 14) & 0xF;
-    }
-
-    int pieceCaptured(const u32 &move) {
-        return (move >> 18) & 0xF;
-    }
-
-    int promotedTo(const u32 &move) {
-        return (move >> 22) & 0xF;
-    }
-
-    bool isEnPassant(const u32 &move) {
-        return (move >> 26);
-    }
-}
-
-Game applyMove(const Game &game, const u32 &move) {
-    u16 from = Move::from(move);
-    u16 to = Move::to(move);
-    u16 pMoved = Move::pieceMoved(move);
-    u16 pCaptured = Move::pieceCaptured(move);
-    u16 pPromoted = Move::promotedTo(move);
-
-    u64 WPawn = game.board.WPawn, WRook = game.board.WRook, WKnight = game.board.WKnight, WBishop = game.board.WBishop, WQueen = game.board.WQueen, WKing = game.board.WKing, BPawn = game.board.BPawn, BRook = game.board.BRook, BKnight = game.board.BKnight, BBishop = game.board.BBishop, BQueen = game.board.BQueen, BKing = game.board.BKing;
-    bool whiteToMove = !game.whiteToMove;
-    bool whiteCanCastleKingside = game.whiteCanCastleKingside;
-    bool whiteCanCastleQueenside = game.whiteCanCastleQueenside;
-    bool blackCanCastleKingside = game.blackCanCastleKingside;
-    bool blackCanCastleQueenside = game.blackCanCastleQueenside;
-    u16 enPassantSquare = NO_SQUARE;
-    u16 halfMoveClock = game.halfMoveClock + 1;
-    u16 fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
-    if (Move::isEnPassant(move)) {
-        halfMoveClock = 0;
-        if (game.whiteToMove) {
-            clear_bit(BPawn, (to - 8));
-        } else {
-            clear_bit(WPawn, (to + 8));
-        }
-    }
-    if (pMoved == KING) {
-        if (game.whiteToMove) {
-            whiteCanCastleKingside = false;
-            whiteCanCastleQueenside = false;
-        } else {
-            blackCanCastleKingside = false;
-            blackCanCastleQueenside = false;
-        }
-    }
-    if (pMoved == ROOK) {
-        if (game.whiteToMove) {
-            if (from == H1) {
-                whiteCanCastleKingside = false;
-            } else if (from == A1) {
-                whiteCanCastleQueenside = false;
-            }
-        } else {
-            if (from == H8) {
-                blackCanCastleKingside = false;
-            } else if (from == A8) {
-                blackCanCastleQueenside = false;
-            }
-        }
-    }
-    if (pMoved == PAWN) {
-        halfMoveClock = 0;
-        if (to - from == 16) {
-            enPassantSquare = from + 8;
-        } else if (from - to == 16) {
-            enPassantSquare = from - 8;
-        }
-    }
-    if (pCaptured != NO_PIECE) {
-        halfMoveClock = 0;
-        // Remove captured piece
-        switch (pCaptured) {
-            case PAWN:
-                if (game.whiteToMove) {
-                    clear_bit(BPawn, to);
-                } else {
-                    clear_bit(WPawn, to);
-                }
-                break;
-            case ROOK:
-                if (game.whiteToMove) {
-                    clear_bit(BRook, to);
-                    if (to == H8) {
-                        blackCanCastleKingside = false;
-                    } else if (to == A8) {
-                        blackCanCastleQueenside = false;
-                    }
-                } else {
-                    clear_bit(WRook, to);
-                    if (to == H1) {
-                        whiteCanCastleKingside = false;
-                    } else if (to == A1) {
-                        whiteCanCastleQueenside = false;
-                    }
-                }
-                break;
-            case KNIGHT:
-                if (game.whiteToMove) {
-                    clear_bit(BKnight, to);
-                } else {
-                    clear_bit(WKnight, to);
-                }
-                break;
-            case BISHOP:
-                if (game.whiteToMove) {
-                    clear_bit(BBishop, to);
-                } else {
-                    clear_bit(WBishop, to);
-                }
-                break;
-            case QUEEN:
-                if (game.whiteToMove) {
-                    clear_bit(BQueen, to);
-                } else {
-                    clear_bit(WQueen, to);
-                }
-                break;
-        }
-    }
-    // Move piece
-    switch (pMoved) {
-        case PAWN:
-            if (pPromoted != NO_PIECE) {
-                switch (pPromoted) {
-                    case ROOK:
-                        if (game.whiteToMove) {
-                            clear_bit(WPawn, from);
-                            set_bit(WRook, to);
-                        } else {
-                            clear_bit(BPawn, from);
-                            set_bit(BRook, to);
-                        }
-                        break;
-                    case KNIGHT:
-                        if (game.whiteToMove) {
-                            clear_bit(WPawn, from);
-                            set_bit(WKnight, to);
-                        } else {
-                            clear_bit(BPawn, from);
-                            set_bit(BKnight, to);
-                        }
-                        break;
-                    case BISHOP:
-                        if (game.whiteToMove) {
-                            clear_bit(WPawn, from);
-                            set_bit(WBishop, to);
-                        } else {
-                            clear_bit(BPawn, from);
-                            set_bit(BBishop, to);
-                        }
-                        break;
-                    case QUEEN:
-                        if (game.whiteToMove) {
-                            clear_bit(WPawn, from);
-                            set_bit(WQueen, to);
-                        } else {
-                            clear_bit(BPawn, from);
-                            set_bit(BQueen, to);
-                        }
-                        break;
-                }
-            } else {
-                if (game.whiteToMove) {
-                    clear_bit(WPawn, from);
-                    set_bit(WPawn, to);
-                } else {
-                    clear_bit(BPawn, from);
-                    set_bit(BPawn, to);
-                }
-            }
-            break;
-        case ROOK:
-            if (game.whiteToMove) {
-                clear_bit(WRook, from);
-                set_bit(WRook, to);
-            } else {
-                clear_bit(BRook, from);
-                set_bit(BRook, to);
-            }
-            break;
-        case KNIGHT:
-            if (game.whiteToMove) {
-                clear_bit(WKnight, from);
-                set_bit(WKnight, to);
-            } else {
-                clear_bit(BKnight, from);
-                set_bit(BKnight, to);
-            }
-            break;
-        case BISHOP:
-            if (game.whiteToMove) {
-                clear_bit(WBishop, from);
-                set_bit(WBishop, to);
-            } else {
-                clear_bit(BBishop, from);
-                set_bit(BBishop, to);
-            }
-            break;
-        case QUEEN:
-            if (game.whiteToMove) {
-                clear_bit(WQueen, from);
-                set_bit(WQueen, to);
-            } else {
-                clear_bit(BQueen, from);
-                set_bit(BQueen, to);
-            }
-            break;
-        case KING:
-            if (game.whiteToMove) {
-                clear_bit(WKing, from);
-                set_bit(WKing, to);
-            } else {
-                clear_bit(BKing, from);
-                set_bit(BKing, to);
-            }
-            if (to - from == 2) {
-                if (game.whiteToMove) {
-                    clear_bit(WRook, H1);
-                    set_bit(WRook, F1);
-                } else {
-                    clear_bit(BRook, H8);
-                    set_bit(BRook, F8);
-                }
-            } else if (from - to == 2) {
-                if (game.whiteToMove) {
-                    clear_bit(WRook, A1);
-                    set_bit(WRook, D1);
-                } else {
-                    clear_bit(BRook, A8);
-                    set_bit(BRook, D8);
-                }
-            }
-            break;
-    }
-    return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
-        whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
-        enPassantSquare, halfMoveClock, fullMoveNumber);
-}

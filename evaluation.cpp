@@ -121,7 +121,7 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u
     orderMovesOnlyAttacks(moves);
     vector<Game> nextGames;
     for (u32 move : moves) {
-        nextGames.push_back(applyMove(game, move));
+        nextGames.push_back(Move::apply(game, move));
     }
     if (game.whiteToMove) {
         int maxEval = staticEvaluation(game); // give possibility to not do stupid captures
@@ -187,7 +187,7 @@ Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alp
     orderMoves(moves);
     vector<Game> nextGames;
     for (u32 move : moves) {
-        nextGames.push_back(applyMove(game, move));
+        nextGames.push_back(Move::apply(game, move));
     }
     if (game.whiteToMove) {
         Evaluation maxEval = Evaluation(-INF, {});

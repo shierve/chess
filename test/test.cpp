@@ -6,10 +6,13 @@
 #include "../board.cpp"
 using namespace std;
 
-vector<u64> getMoveNumbers(Game g) {
+vector<u64> getMoveNumbers(Game g, bool debug = false) {
     vector<Move> moves = getMoves(g);
     vector<u64> moveNumbers;
     for (Move move : moves) {
+        if (debug) {
+            cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+        }
         moveNumbers.push_back(movenumber(move));
     }
     return moveNumbers;
@@ -153,11 +156,31 @@ void moveApplicationTests() {
     assert(getFEN(afterEpb) == "k6K/8/8/4p3/7R/4p3/8/8 w - - 0 2");
 }
 
+void perftTests() {
+    // Starting position
+    Game game = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    assert(perft(game, 1) == 20);
+    assert(perft(game, 5) == 4865609);
+
+    // Kiwipete
+    game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    assert(perft(game, 4) == 4085603);
+    assert(perft(game, 5) == 193690690);
+
+    // Tests promotions
+    game = fromFEN("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1");
+    assert(perft(game, 5) == 3605103);
+
+    game = fromFEN("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
+    assert(perft(game, 5) == 674624);
+}
+
 int main() {
     M42::init();
 
     moveGenerationTests();
     moveApplicationTests();
+    perftTests();
 
     cout << "All tests passed!" << endl;
 }

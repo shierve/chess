@@ -25,14 +25,7 @@ const u64 FILE_GH = FILE_G | FILE_H;
 const u64 FILE_AB = FILE_A | FILE_B;
 
 // useful for castling
-const u64 FG1 = RANK_1 & (FILE_G | FILE_F);
-const u64 BCD1 = RANK_1 & (FILE_B | FILE_C | FILE_D);
-const u64 EFG1 = (RANK_1 & FILE_E) | FG1;
-const u64 BCDE1 = (RANK_1 & FILE_E) | BCD1;
-const u64 FG8 = RANK_8 & (FILE_G | FILE_F);
-const u64 BCD8 = RANK_8 & (FILE_B | FILE_C | FILE_D);
-const u64 EFG8 = (RANK_8 & FILE_E) | FG8;
-const u64 BCDE8 = (RANK_8 & FILE_E) | BCD8;
+const int NO_SQUARE = -1;
 const int H1 = 7;
 const int A1 = 0;
 const int H8 = 63;
@@ -47,7 +40,14 @@ const int F1 = 5;
 const int F8 = 61;
 const int D1 = 3;
 const int D8 = 59;
-const int NO_SQUARE = -1;
+const u64 FG1 = RANK_1 & (FILE_G | FILE_F);
+const u64 BCD1 = RANK_1 & (FILE_B | FILE_C | FILE_D);
+const u64 EFG1 = (RANK_1 & FILE_E) | FG1;
+const u64 CDE1 = RANK_1 & (FILE_C | FILE_D | FILE_E);
+const u64 FG8 = RANK_8 & (FILE_G | FILE_F);
+const u64 BCD8 = RANK_8 & (FILE_B | FILE_C | FILE_D);
+const u64 EFG8 = (RANK_8 & FILE_E) | FG8;
+const u64 CDE8 = RANK_8 & (FILE_C | FILE_D | FILE_E);
 
 const int PAWN_VALUE = 100;
 const int KNIGHT_VALUE = 300;

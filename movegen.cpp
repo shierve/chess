@@ -203,11 +203,13 @@ vector<Move> getMoves(Game game) {
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
                 if (to >= 56 || to <= 7) {
-                    // Only queen and knight promotions are useful
                     allMoves.push_back(Move(from, to, PAWN, NO_PIECE, QUEEN, false));
                     allMoves.push_back(Move(from, to, PAWN, NO_PIECE, KNIGHT, false));
+                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, BISHOP, false));
+                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, ROOK, false));
+                } else {
+                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, NO_PIECE, false));
                 }
-                allMoves.push_back(Move(from, to, PAWN, NO_PIECE, NO_PIECE, false));
             }
         }
         u64 captures = pawnCaptures(game.whiteToMove, from, enemy);
@@ -221,11 +223,13 @@ vector<Move> getMoves(Game game) {
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
                 if (to >= 56 || to <= 7) {
-                    // Only queen and knight promotions are useful
                     allMoves.push_back(Move(from, to, PAWN, pieceCaptured, QUEEN, false));
                     allMoves.push_back(Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, BISHOP, false));
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                } else {
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
                 }
-                allMoves.push_back(Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
             }
         }
         u64 enPassant = pawnEnPassant(game.whiteToMove, from, game.enPassantSquare);
@@ -383,7 +387,7 @@ vector<Move> getMoves(Game game) {
             }
         }
         if (game.whiteCanCastleQueenside) {
-            if (!(game.board.Occupied & (BCD1)) && !(enemySees & (BCDE1))) {
+            if (!(game.board.Occupied & (BCD1)) && !(enemySees & (CDE1))) {
                 allMoves.push_back(Move(E1, C1, KING, NO_PIECE, NO_PIECE, false));
             }
         }
@@ -394,10 +398,188 @@ vector<Move> getMoves(Game game) {
             }
         }
         if (game.blackCanCastleQueenside) {
-            if (!(game.board.Occupied & (BCD8)) && !(enemySees & (BCDE8))) {
+            if (!(game.board.Occupied & (BCD8)) && !(enemySees & (CDE8))) {
                 allMoves.push_back(Move(E8, C8, KING, NO_PIECE, NO_PIECE, false));
             }
         }
     }
     return allMoves;
+}
+
+vector<Move> getCaptures(Game game) {
+    vector<Move> allMoves;
+    if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
+    u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
+    if (game.whiteToMove) {
+        pawns = game.board.WPawn;
+        knights = game.board.WKnight;
+        bishops = game.board.WBishop;
+        rooks = game.board.WRook;
+        queens = game.board.WQueen;
+        king = game.board.WKing;
+        enemyPawns = game.board.BPawn;
+        enemyknights = game.board.BKnight;
+        enemybishops = game.board.BBishop;
+        enemyrooks = game.board.BRook;
+        enemyqueens = game.board.BQueen;
+        enemyking = game.board.BKing;
+        enemy = game.board.Black;
+        friendly = game.board.White;
+    } else {
+        pawns = game.board.BPawn;
+        knights = game.board.BKnight;
+        bishops = game.board.BBishop;
+        rooks = game.board.BRook;
+        queens = game.board.BQueen;
+        king = game.board.BKing;
+        enemyPawns = game.board.WPawn;
+        enemyknights = game.board.WKnight;
+        enemybishops = game.board.WBishop;
+        enemyrooks = game.board.WRook;
+        enemyqueens = game.board.WQueen;
+        enemyking = game.board.WKing;
+        enemy = game.board.White;
+        friendly = game.board.Black;
+    }
+
+    // if king is in bb, then check -> handle differently?
+    u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ king);
+
+    // ---------- PAWNS ----------
+    while(pawns) {
+        int from = pop_LSB(pawns);
+        u64 base_mask = 1ULL << from; // used to update occ bb (XOR)
+        u64 captures = pawnCaptures(game.whiteToMove, from, enemy);
+        while (captures) {
+            int to = pop_LSB(captures);
+            // check if valid move
+            u64 enemy_mask = ~(1ULL << to);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+            if (!isCheck) {
+                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                if (to >= 56 || to <= 7) {
+                    // Only queen and knight promotions are useful
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, QUEEN, false));
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, BISHOP, false));
+                } else {
+                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
+                }
+            }
+        }
+        u64 enPassant = pawnEnPassant(game.whiteToMove, from, game.enPassantSquare);
+        while (enPassant) {
+            int to = pop_LSB(enPassant);
+            int squareCaptured = game.enPassantSquare + (game.whiteToMove ? -8 : 8);
+            // check if valid move
+            u64 enemy_mask = game.whiteToMove ? ~(1ULL << squareCaptured) : ~(100ULL << to);
+            u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
+                enemyrooks, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ occ_mask, king );
+            if (!isCheck) {
+                allMoves.push_back(Move(from, to, PAWN, PAWN, NO_PIECE, true));
+            }
+        }
+    }
+    // ---------- KNIGHTS ----------
+    while(knights) {
+        int from = pop_LSB(knights);
+        u64 base_mask = 1ULL << from; // used to update occ bb (XOR)
+        u64 ka = M42::knight_attacks(from);
+        u64 captures = ka & enemy;
+        while (captures) {
+            int to = pop_LSB(captures);
+            u64 enemy_mask = ~(1ULL << to);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+            if (!isCheck) {
+                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                allMoves.push_back(Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
+            }
+        }
+    }
+    // ---------- BISHOPS ----------
+    while(bishops) {
+        int from = pop_LSB(bishops);
+        u64 base_mask = 1ULL << from;
+        u64 ba = M42::bishop_attacks(from, game.board.Occupied);
+        u64 captures = ba & enemy;
+        while (captures) {
+            int to = pop_LSB(captures);
+            u64 enemy_mask = ~(1ULL << to);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+            if (!isCheck) {
+                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                allMoves.push_back(Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
+            }
+        }
+    }
+    // ---------- ROOKS ----------
+    while(rooks) {
+        int from = pop_LSB(rooks);
+        u64 base_mask = 1ULL << from;
+        u64 ra = M42::rook_attacks(from, game.board.Occupied);
+        u64 captures = ra & enemy;
+        while (captures) {
+            int to = pop_LSB(captures);
+            u64 enemy_mask = ~(1ULL << to);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+            if (!isCheck) {
+                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                allMoves.push_back(Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
+            }
+        }
+    }
+    // ---------- QUEENS ----------
+    while(queens) {
+        int from = pop_LSB(queens);
+        u64 base_mask = 1ULL << from;
+        u64 qa = M42::queen_attacks(from, game.board.Occupied);
+        u64 captures = qa & enemy;
+        while (captures) {
+            int to = pop_LSB(captures);
+            u64 enemy_mask = ~(1ULL << to);
+            bool isCheck = isInCheck(
+                !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+            if (!isCheck) {
+                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                allMoves.push_back(Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
+            }
+        }
+    }
+    // ---------- KING ----------
+    while(king) {
+        int from = pop_LSB(king);
+        u64 ka = M42::king_attacks(from) & ~enemySees;
+        u64 captures = ka & enemy;
+        while (captures) {
+            int to = pop_LSB(captures);
+            int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+            allMoves.push_back(Move(from, to, KING, pieceCaptured, NO_PIECE, false));
+        }
+    }
+    return allMoves;
+}
+
+int perft(Game game, int depth) {
+    if (depth == 0) return 1;
+    int count = 0;
+
+    auto moves = getMoves(game);
+    for (Move move : moves) {
+        Game newGame = applyMove(game, move);
+        count += perft(newGame, depth - 1);
+        // cout << toAlgebraic(move.from) << toAlgebraic(move.to) << endl;
+    }
+    return count;
 }

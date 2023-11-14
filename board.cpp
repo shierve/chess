@@ -84,6 +84,20 @@ struct Game {
     }
 };
 
+struct Move {
+    int from;
+    int to;
+    int pieceMoved;
+    int pieceCaptured;
+    int promotedTo;
+    bool isEnPassant;
+
+    constexpr Move(int from, int to, int pieceMoved, int pieceCaptured, int promotedTo, bool isEnPassant) :
+        from(from), to(to), pieceMoved(pieceMoved), pieceCaptured(pieceCaptured), promotedTo(promotedTo),
+        isEnPassant(isEnPassant)
+    {}
+};
+
 void setSquare(int square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
     // sets a square to a piece
     switch (piece) {
@@ -314,69 +328,6 @@ string getFEN(const Game &game) {
     fen += " ";
     fen += to_string(game.fullMoveNumber);
     return fen;
-}
-
-struct Move {
-    int from;
-    int to;
-    int pieceMoved;
-    int pieceCaptured;
-    int promotedTo;
-    bool isEnPassant;
-
-    constexpr Move(int from, int to, int pieceMoved, int pieceCaptured, int promotedTo, bool isEnPassant) :
-        from(from), to(to), pieceMoved(pieceMoved), pieceCaptured(pieceCaptured), promotedTo(promotedTo),
-        isEnPassant(isEnPassant)
-    {}
-};
-
-void printPosition(const Game &game) {
-    cout << "FEN: " << getFEN(game) << endl;
-    cout << "To Move: " << (game.whiteToMove ? "White" : "Black") << endl;
-    cout << "Castling: " << (game.whiteCanCastleKingside ? "K" : "") << (game.whiteCanCastleQueenside ? "Q" : "") << (game.blackCanCastleKingside ? "k" : "") << (game.blackCanCastleQueenside ? "q" : "") << endl;
-    cout << "En Passant: " << (game.enPassantSquare == NO_SQUARE ? "-" : toAlgebraic(game.enPassantSquare)) << endl;
-    cout << "Halfmove Clock: " << game.halfMoveClock << endl;
-    cout << "Fullmove Number: " << game.fullMoveNumber << endl;
-}
-
-void printBoard(const Game &game) {
-    cout << "  +---+---+---+---+---+---+---+---+" << endl;
-    for (int rank = 7; rank >= 0; rank--) {
-        cout << rank + 1 << " | ";
-        for (int file = 0; file < 8; file++) {
-            int square = rank * 8 + file;
-            if (get_bit(game.board.WPawn, square)) {
-                cout << "P";
-            } else if (get_bit(game.board.WRook, square)) {
-                cout << "R";
-            } else if (get_bit(game.board.WKnight, square)) {
-                cout << "N";
-            } else if (get_bit(game.board.WBishop, square)) {
-                cout << "B";
-            } else if (get_bit(game.board.WQueen, square)) {
-                cout << "Q";
-            } else if (get_bit(game.board.WKing, square)) {
-                cout << "K";
-            } else if (get_bit(game.board.BPawn, square)) {
-                cout << "p";
-            } else if (get_bit(game.board.BRook, square)) {
-                cout << "r";
-            } else if (get_bit(game.board.BKnight, square)) {
-                cout << "n";
-            } else if (get_bit(game.board.BBishop, square)) {
-                cout << "b";
-            } else if (get_bit(game.board.BQueen, square)) {
-                cout << "q";
-            } else if (get_bit(game.board.BKing, square)) {
-                cout << "k";
-            } else {
-                cout << " ";
-            }
-            cout << " | ";
-        }
-        cout << endl << "  +---+---+---+---+---+---+---+---+" << endl;
-    }
-    cout << "    a   b   c   d   e   f   g   h" << endl;
 }
 
 Game applyMove(const Game &game, const Move &move) {

@@ -135,8 +135,8 @@ bool isInCheck(const Game &game) {
     }
 }
 
-vector<Move> getMoves(Game game) {
-    vector<Move> allMoves;
+vector<u32> getMoves(Game game) {
+    vector<u32> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
     if (game.whiteToMove) {
@@ -189,12 +189,12 @@ vector<Move> getMoves(Game game) {
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
                 if (to >= 56 || to <= 7) {
-                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, QUEEN, false));
-                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, KNIGHT, false));
-                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, BISHOP, false));
-                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, ROOK, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, QUEEN, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, KNIGHT, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, BISHOP, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, ROOK, false));
                 } else {
-                    allMoves.push_back(Move(from, to, PAWN, NO_PIECE, NO_PIECE, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, NO_PIECE, false));
                 }
             }
         }
@@ -209,12 +209,12 @@ vector<Move> getMoves(Game game) {
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
                 if (to >= 56 || to <= 7) {
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, QUEEN, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, BISHOP, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
                 } else {
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
                 }
             }
         }
@@ -229,7 +229,7 @@ vector<Move> getMoves(Game game) {
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
                 enemyrooks, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, PAWN, PAWN, NO_PIECE, true));
+                allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true));
             }
         }
     }
@@ -246,7 +246,7 @@ vector<Move> getMoves(Game game) {
                 !game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking,
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, KNIGHT, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, KNIGHT, NO_PIECE, NO_PIECE, false));
             }
         }
         u64 captures = ka & enemy;
@@ -258,7 +258,7 @@ vector<Move> getMoves(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -275,7 +275,7 @@ vector<Move> getMoves(Game game) {
                 !game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking,
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, BISHOP, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, BISHOP, NO_PIECE, NO_PIECE, false));
             }
         }
         u64 captures = ba & enemy;
@@ -287,7 +287,7 @@ vector<Move> getMoves(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -304,7 +304,7 @@ vector<Move> getMoves(Game game) {
                 !game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking,
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, ROOK, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, ROOK, NO_PIECE, NO_PIECE, false));
             }
         }
         u64 captures = ra & enemy;
@@ -316,7 +316,7 @@ vector<Move> getMoves(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -333,7 +333,7 @@ vector<Move> getMoves(Game game) {
                 !game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking,
                 game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, QUEEN, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, QUEEN, NO_PIECE, NO_PIECE, false));
             }
         }
         u64 captures = qa & enemy;
@@ -345,7 +345,7 @@ vector<Move> getMoves(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -356,44 +356,44 @@ vector<Move> getMoves(Game game) {
         u64 moves = ka & ~game.board.Occupied;
         while (moves) {
             int to = pop_LSB(moves);
-            allMoves.push_back(Move(from, to, KING, NO_PIECE, NO_PIECE, false));
+            allMoves.push_back(Move::Move(from, to, KING, NO_PIECE, NO_PIECE, false));
         }
         u64 captures = ka & enemy;
         while (captures) {
             int to = pop_LSB(captures);
             int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-            allMoves.push_back(Move(from, to, KING, pieceCaptured, NO_PIECE, false));
+            allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
         }
     }
     // ---------- CASTLING ----------
     if (game.whiteToMove) {
         if (game.whiteCanCastleKingside) {
             if (!(game.board.Occupied & (FG1)) && !(enemySees & (EFG1))) {
-                allMoves.push_back(Move(E1, G1, KING, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(E1, G1, KING, NO_PIECE, NO_PIECE, false));
             }
         }
         if (game.whiteCanCastleQueenside) {
             if (!(game.board.Occupied & (BCD1)) && !(enemySees & (CDE1))) {
-                allMoves.push_back(Move(E1, C1, KING, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(E1, C1, KING, NO_PIECE, NO_PIECE, false));
             }
         }
     } else {
         if (game.blackCanCastleKingside) {
             if (!(game.board.Occupied & (FG8)) && !(enemySees & (EFG8))) {
-                allMoves.push_back(Move(E8, G8, KING, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(E8, G8, KING, NO_PIECE, NO_PIECE, false));
             }
         }
         if (game.blackCanCastleQueenside) {
             if (!(game.board.Occupied & (BCD8)) && !(enemySees & (CDE8))) {
-                allMoves.push_back(Move(E8, C8, KING, NO_PIECE, NO_PIECE, false));
+                allMoves.push_back(Move::Move(E8, C8, KING, NO_PIECE, NO_PIECE, false));
             }
         }
     }
     return allMoves;
 }
 
-vector<Move> getCaptures(Game game) {
-    vector<Move> allMoves;
+vector<u32> getCaptures(Game game) {
+    vector<u32> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
     if (game.whiteToMove) {
@@ -447,12 +447,12 @@ vector<Move> getCaptures(Game game) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
                 if (to >= 56 || to <= 7) {
                     // Only queen and knight promotions are useful
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, QUEEN, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, ROOK, false));
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, BISHOP, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false));
                 } else {
-                    allMoves.push_back(Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
+                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
                 }
             }
         }
@@ -467,7 +467,7 @@ vector<Move> getCaptures(Game game) {
                 !game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
                 enemyrooks, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ occ_mask, king );
             if (!isCheck) {
-                allMoves.push_back(Move(from, to, PAWN, PAWN, NO_PIECE, true));
+                allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true));
             }
         }
     }
@@ -485,7 +485,7 @@ vector<Move> getCaptures(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -503,7 +503,7 @@ vector<Move> getCaptures(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -521,7 +521,7 @@ vector<Move> getCaptures(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -539,7 +539,7 @@ vector<Move> getCaptures(Game game) {
                 enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
             if (!isCheck) {
                 int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-                allMoves.push_back(Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
+                allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
             }
         }
     }
@@ -551,7 +551,7 @@ vector<Move> getCaptures(Game game) {
         while (captures) {
             int to = pop_LSB(captures);
             int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
-            allMoves.push_back(Move(from, to, KING, pieceCaptured, NO_PIECE, false));
+            allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
         }
     }
     return allMoves;
@@ -562,7 +562,7 @@ int perft(Game game, int depth) {
     int count = 0;
 
     auto moves = getMoves(game);
-    for (Move move : moves) {
+    for (u32 move : moves) {
         Game newGame = applyMove(game, move);
         count += perft(newGame, depth - 1);
         // cout << toAlgebraic(move.from) << toAlgebraic(move.to) << endl;

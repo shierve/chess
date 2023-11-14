@@ -6,8 +6,8 @@
 #include "../board.cpp"
 using namespace std;
 
-u64 movenumber(Move move) {
-    return (move.from << 6) | move.to;
+u64 movenumber(u32 move) {
+    return (Move::from(move) << 6) | Move::to(move);
 }
 
 u64 movenumber(u16 from, u16 to) {
@@ -21,11 +21,11 @@ u64 movenumber(string from_s, string to_s) {
 }
 
 vector<u64> getMoveNumbers(Game g, bool debug = false) {
-    vector<Move> moves = getMoves(g);
+    vector<u32> moves = getMoves(g);
     vector<u64> moveNumbers;
-    for (Move move : moves) {
+    for (u32 move : moves) {
         if (debug) {
-            cout << toAlgebraic(move.from) << "->" << toAlgebraic(move.to) << endl;
+            cout << toAlgebraic(Move::from(move)) << "->" << toAlgebraic(Move::to(move)) << endl;
         }
         moveNumbers.push_back(movenumber(move));
     }
@@ -138,35 +138,35 @@ void moveApplicationTests() {
 
     // Sicilian defense (1. e4 c5) (2. Nf3)
     Game starting = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    Game afterE4 = applyMove(starting, Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false));
-    Game afterC5 = applyMove(afterE4, Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
-    Game afterNf3 = applyMove(afterC5, Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false));
+    Game afterE4 = applyMove(starting, Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false));
+    Game afterC5 = applyMove(afterE4, Move::Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
+    Game afterNf3 = applyMove(afterC5, Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false));
     assert(getFEN(afterE4) == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
     assert(getFEN(afterC5) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
     assert(getFEN(afterNf3) == "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
 
     // White castling
     Game castling = fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
-    Game afterWhiteCastleKingside = applyMove(castling, Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false));
-    Game afterWhiteCastleQueenside = applyMove(castling, Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterWhiteCastleKingside = applyMove(castling, Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterWhiteCastleQueenside = applyMove(castling, Move::Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false));
     assert(getFEN(afterWhiteCastleKingside) == "7k/8/8/8/8/8/P6P/R4RK1 b - - 1 1");
     assert(getFEN(afterWhiteCastleQueenside) == "7k/8/8/8/8/8/P6P/2KR3R b - - 1 1");
 
     // Black castling
     Game castlingblack = fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
-    Game afterBlackCastleKingside = applyMove(castlingblack, Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false));
-    Game afterBlackCastleQueenside = applyMove(castlingblack, Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterBlackCastleKingside = applyMove(castlingblack, Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false));
+    Game afterBlackCastleQueenside = applyMove(castlingblack, Move::Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false));
     assert(getFEN(afterBlackCastleKingside) == "r4rk1/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
     assert(getFEN(afterBlackCastleQueenside) == "2kr3r/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
 
     // En passant (white)
     Game epw = fromFEN("5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
-    Game afterEpw = applyMove(epw, Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
+    Game afterEpw = applyMove(epw, Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
     assert(getFEN(afterEpw) == "5k2/8/3P4/7r/8/8/8/K7 b - - 0 1");
 
     // En passant (black)
     Game epb = fromFEN("k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
-    Game afterEpb = applyMove(epb, Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true));
+    Game afterEpb = applyMove(epb, Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true));
     assert(getFEN(afterEpb) == "k6K/8/8/4p3/7R/4p3/8/8 w - - 0 2");
 }
 

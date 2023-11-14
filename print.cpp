@@ -25,10 +25,10 @@ string pieceString(const int &piece) {
     }
 }
 
-string moveString(const Move &move) {
-    string moveString = toAlgebraic(move.from) + toAlgebraic(move.to);
-    if (move.promotedTo != NO_PIECE) {
-        moveString += "=" + pieceString(move.promotedTo);
+string moveString(const u32 &move) {
+    string moveString = toAlgebraic(Move::from(move)) + toAlgebraic(Move::to(move));
+    if (Move::promotedTo(move) != NO_PIECE) {
+        moveString += "=" + pieceString(Move::promotedTo(move));
     }
     return moveString;
 }

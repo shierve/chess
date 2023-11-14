@@ -14,40 +14,44 @@ const int basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_V
 
 struct Evaluation {
     int score;
-    vector<Move> bestMoves;
+    vector<u32> bestMoves;
 
-    constexpr Evaluation(int score, vector<Move> bestMoves) : score(score), bestMoves(bestMoves) {}
+    constexpr Evaluation(int score, vector<u32> bestMoves) : score(score), bestMoves(bestMoves) {}
 };
 
-void onlyMovesTo(vector<Move> &moves, const u16 &to) {
+void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     for (int i = moves.size() - 1; i >= 0; i--) {
-        if (moves[i].to != to) {
+        if (Move::to(moves[i]) != to) {
             moves.erase(moves.begin() + i);
         }
     }
 }
 
-void orderMoves(vector<Move> &moves) {
-    vector<Move> promotions;
-    vector<Move> highValueCaptures;
-    vector<Move> pawnCaptures;
-    vector<Move> otherCaptures;
-    vector<Move> otherMoves;
-    vector<Move> kingMoves;
-    for (Move move : moves) {
-        if (move.promotedTo != NO_PIECE) {
+void orderMoves(vector<u32> &moves) {
+    vector<u32> promotions;
+    vector<u32> highValueCaptures;
+    vector<u32> pawnCaptures;
+    vector<u32> otherCaptures;
+    vector<u32> otherMoves;
+    vector<u32> kingMoves;
+    for (u32 move : moves) {
+        u16 from = Move::from(move);
+        u16 to = Move::to(move);
+        u16 pieceMoved = Move::pieceMoved(move);
+        u16 pieceCaptured = Move::pieceCaptured(move);
+        if (Move::promotedTo(move) != NO_PIECE) {
             promotions.push_back(move);
         }
-        if (move.pieceCaptured != NO_PIECE) {
-            if (basePieceValue[move.pieceCaptured] - basePieceValue[move.pieceMoved] > 0) {
+        if (pieceCaptured != NO_PIECE) {
+            if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
                 highValueCaptures.push_back(move);
-            } else if (move.pieceMoved == PAWN && move.pieceCaptured == PAWN) {
+            } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
                 pawnCaptures.push_back(move);
             } else {
                 otherCaptures.push_back(move);
             }
         } else {
-            if (move.pieceMoved == KING) kingMoves.push_back(move);
+            if (pieceMoved == KING) kingMoves.push_back(move);
             else otherMoves.push_back(move);
         }
     }
@@ -60,15 +64,19 @@ void orderMoves(vector<Move> &moves) {
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void orderMovesOnlyAttacks(vector<Move> &moves) {
-    vector<Move> highValueCaptures;
-    vector<Move> pawnCaptures;
-    vector<Move> otherCaptures;
-    for (Move move : moves) {
-        if (move.pieceCaptured != NO_PIECE) {
-            if (basePieceValue[move.pieceCaptured] - basePieceValue[move.pieceMoved] > 0) {
+void orderMovesOnlyAttacks(vector<u32> &moves) {
+    vector<u32> highValueCaptures;
+    vector<u32> pawnCaptures;
+    vector<u32> otherCaptures;
+    for (u32 move : moves) {
+        u16 from = Move::from(move);
+        u16 to = Move::to(move);
+        u16 pieceMoved = Move::pieceMoved(move);
+        u16 pieceCaptured = Move::pieceCaptured(move);
+        if (pieceCaptured != NO_PIECE) {
+            if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
                 highValueCaptures.push_back(move);
-            } else if (move.pieceMoved == PAWN && move.pieceCaptured == PAWN) {
+            } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
                 pawnCaptures.push_back(move);
             } else {
                 otherCaptures.push_back(move);
@@ -112,13 +120,13 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u
 
     orderMovesOnlyAttacks(moves);
     vector<Game> nextGames;
-    for (Move move : moves) {
+    for (u32 move : moves) {
         nextGames.push_back(applyMove(game, move));
     }
     if (game.whiteToMove) {
         int maxEval = staticEvaluation(game); // give possibility to not do stupid captures
         for (int i; i < nextGames.size(); i++) {
-            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, moves[i].to);
+            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, Move::to(moves[i]));
             if (eval > maxEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -137,7 +145,7 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u
     } else {
         int minEval = staticEvaluation(game);
         for (int i; i < nextGames.size(); i++) {
-            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, moves[i].to);
+            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, Move::to(moves[i]));
             if (eval < minEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -178,13 +186,13 @@ Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alp
 
     orderMoves(moves);
     vector<Game> nextGames;
-    for (Move move : moves) {
+    for (u32 move : moves) {
         nextGames.push_back(applyMove(game, move));
     }
     if (game.whiteToMove) {
         Evaluation maxEval = Evaluation(-INF, {});
         for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, moves[i].to);
+            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
             if (eval.score > maxEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score -= 1;
@@ -204,7 +212,7 @@ Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alp
     } else {
         Evaluation minEval = Evaluation(INF, {});
         for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, moves[i].to);
+            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
             if (eval.score < minEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score -= 1;

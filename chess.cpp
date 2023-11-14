@@ -17,7 +17,7 @@ void evalTest() {
     // game = applyMove(game, Move(fromAlgebraic("e2"), fromAlgebraic("a6"), BISHOP, BISHOP, NO_PIECE, false));
     // printBoard(game);
     printPosition(game);
- 
+
     auto start = chrono::high_resolution_clock::now();
     Evaluation eval = searchEval(game, 8);
     auto stop = chrono::high_resolution_clock::now();

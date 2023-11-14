@@ -16,7 +16,7 @@ struct Evaluation {
     int score;
     vector<u32> bestMoves;
 
-    constexpr Evaluation(int score, vector<u32> bestMoves) : score(score), bestMoves(bestMoves) {}
+    Evaluation(int score, vector<u32> bestMoves) : score(score), bestMoves(bestMoves) {}
 };
 
 void onlyMovesTo(vector<u32> &moves, const u16 &to) {
@@ -89,7 +89,7 @@ void orderMovesOnlyAttacks(vector<u32> &moves) {
     moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
 }
 
-int staticEvaluation(const Game &game, int moveSize = 0) {
+int staticEvaluation(const Game::Game &game, int moveSize = 0) {
     int score = 0;
     for (int i = 0; i < 64; i++) {
         int piece = getPieceAt(game, i);
@@ -105,7 +105,7 @@ int staticEvaluation(const Game &game, int moveSize = 0) {
     return score;
 }
 
-int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
     auto moves = getCaptures(game);
     if (lastSquare != -1) {
         onlyMovesTo(moves, lastSquare);
@@ -119,7 +119,7 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u
     }
 
     orderMovesOnlyAttacks(moves);
-    vector<Game> nextGames;
+    vector<Game::Game> nextGames;
     for (u32 move : moves) {
         nextGames.push_back(Move::apply(game, move));
     }
@@ -164,7 +164,7 @@ int searchEvalOnlyCaptures(const Game &game, int alpha = -INF, int beta = INF, u
     }
 }
 
-Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
     if (depth == 0) {
         int staticEv = staticEvaluation(game);
         // return Evaluation(staticEv, {});
@@ -185,7 +185,7 @@ Evaluation searchEval(const Game &game, int depth, int currentDepth = 1, int alp
     }
 
     orderMoves(moves);
-    vector<Game> nextGames;
+    vector<Game::Game> nextGames;
     for (u32 move : moves) {
         nextGames.push_back(Move::apply(game, move));
     }

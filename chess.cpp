@@ -10,7 +10,7 @@
 using namespace std;
 
 void evalTest() {
-    Game game = fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     // game = fromFEN("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1");
     // Game game = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
@@ -34,7 +34,7 @@ void evalTest() {
 
 void puzzleBenchmark() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
-    Game game = fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
     Evaluation eval = searchEval(game, 8);
@@ -42,12 +42,12 @@ void puzzleBenchmark() {
     printEval(eval);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     // Before transposition tables: 35839ms
-    // squares as u16: 11797ms
+    // squares as u16: 11797ms | M1: 10169ms
 }
 
 void perftTest() {
     // Game game = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    Game game = fromFEN("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1");
+    Game::Game game = Game::fromFEN("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1");
     auto start = chrono::high_resolution_clock::now();
     int nodes = perft(game, 5);
     auto stop = chrono::high_resolution_clock::now();

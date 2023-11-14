@@ -121,7 +121,7 @@ bool isInCheck(
     return enemyKing & attacks;
 }
 
-bool isInCheck(const Game &game) {
+bool isInCheck(const Game::Game &game) {
     if (game.whiteToMove) {
         return isInCheck(
             false, game.board.BPawn, game.board.BKnight, game.board.BBishop, game.board.BRook,
@@ -135,7 +135,7 @@ bool isInCheck(const Game &game) {
     }
 }
 
-vector<u32> getMoves(Game game) {
+vector<u32> getMoves(Game::Game game) {
     vector<u32> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
@@ -392,7 +392,7 @@ vector<u32> getMoves(Game game) {
     return allMoves;
 }
 
-vector<u32> getCaptures(Game game) {
+vector<u32> getCaptures(Game::Game game) {
     vector<u32> allMoves;
     if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
     u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
@@ -557,13 +557,13 @@ vector<u32> getCaptures(Game game) {
     return allMoves;
 }
 
-int perft(Game game, int depth) {
+int perft(Game::Game game, int depth) {
     if (depth == 0) return 1;
     int count = 0;
 
     auto moves = getMoves(game);
     for (u32 move : moves) {
-        Game newGame = Move::apply(game, move);
+        Game::Game newGame = Move::apply(game, move);
         count += perft(newGame, depth - 1);
         // cout << toAlgebraic(move.from) << toAlgebraic(move.to) << endl;
     }

@@ -48,41 +48,222 @@ struct Board {
     }
 };
 
-struct Game {
-    Board board;
-    bool whiteToMove;
-    bool whiteCanCastleKingside;
-    bool whiteCanCastleQueenside;
-    bool blackCanCastleKingside;
-    bool blackCanCastleQueenside;
-    u16 enPassantSquare;
-    u16 halfMoveClock;
-    u16 fullMoveNumber;
+namespace Game {
+    struct Game {
+        Board board;
+        bool whiteToMove;
+        bool whiteCanCastleKingside;
+        bool whiteCanCastleQueenside;
+        bool blackCanCastleKingside;
+        bool blackCanCastleQueenside;
+        u16 enPassantSquare;
+        u16 halfMoveClock;
+        u16 fullMoveNumber;
 
-    Game(
-        const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
-        bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
-        u16 fullMoveNumber) :
-        board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
-        blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
-        halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber)
-    {}
+        Game(
+            const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
+            bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
+            u16 fullMoveNumber) :
+            board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
+            blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
+            halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber)
+        {}
 
-    Game& operator=(const Game& other) {
-        if (this != &other) {
-            board = other.board;
-            whiteToMove = other.whiteToMove;
-            whiteCanCastleKingside = other.whiteCanCastleKingside;
-            whiteCanCastleQueenside = other.whiteCanCastleQueenside;
-            blackCanCastleKingside = other.blackCanCastleKingside;
-            blackCanCastleQueenside = other.blackCanCastleQueenside;
-            enPassantSquare = other.enPassantSquare;
-            halfMoveClock = other.halfMoveClock;
-            fullMoveNumber = other.fullMoveNumber;
+        Game& operator=(const Game& other) {
+            if (this != &other) {
+                board = other.board;
+                whiteToMove = other.whiteToMove;
+                whiteCanCastleKingside = other.whiteCanCastleKingside;
+                whiteCanCastleQueenside = other.whiteCanCastleQueenside;
+                blackCanCastleKingside = other.blackCanCastleKingside;
+                blackCanCastleQueenside = other.blackCanCastleQueenside;
+                enPassantSquare = other.enPassantSquare;
+                halfMoveClock = other.halfMoveClock;
+                fullMoveNumber = other.fullMoveNumber;
+            }
+            return *this;
         }
-        return *this;
+    };
+
+    // Generate a gamestate from a FEN string
+    Game fromFEN(string fen) {
+        // Pieces
+        int i = -1;
+        int square = 0;
+        int rank = 7;
+        u64 WPawn = 0, WRook = 0, WKnight = 0, WBishop = 0, WQueen = 0, WKing = 0, BPawn = 0, BRook = 0, BKnight = 0, BBishop = 0, BQueen = 0, BKing = 0;
+        while (fen[i] != ' ') {
+            i++;
+            while (fen[i] != '/' && fen[i] != ' ') {
+                if (fen[i] >= '0' && fen[i] <= '8') {
+                    square += fen[i] - '0';
+                } else {
+                    setSquare((8*rank) + square, fen[i], WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing);
+                    square++;
+                }
+                i++;
+            }
+            square = 0;
+            rank--;
+        }
+        // Turn
+        bool whiteToMove = fen[++i] == 'w';
+        i += 2;
+        // Castling
+        bool whiteCanCastleKingside = false;
+        bool whiteCanCastleQueenside = false;
+        bool blackCanCastleKingside = false;
+        bool blackCanCastleQueenside = false;
+        while (fen[i] != ' ') {
+            switch (fen[i]) {
+                case 'K':
+                    whiteCanCastleKingside = true;
+                    break;
+                case 'Q':
+                    whiteCanCastleQueenside = true;
+                    break;
+                case 'k':
+                    blackCanCastleKingside = true;
+                    break;
+                case 'q':
+                    blackCanCastleQueenside = true;
+                    break;
+            }
+            i++;
+        }
+        // En passant
+        int enPassantSquare = NO_SQUARE;
+        if (fen[++i] != '-') {
+            enPassantSquare = (fen[i] - 'a') + 8 * (fen[i + 1] - '1');
+            i++;
+        }
+        i += 2;
+        // Halfmove clock
+        string halfMoveClockS = "";
+        while (fen[i] != ' ') {
+            halfMoveClockS += fen[i];
+            i++;
+        }
+        int halfMoveClock = stoi(halfMoveClockS);
+        i += 1;
+        // Fullmove number
+        string fullMoveNumberS = "";
+        while (i < fen.length()) {
+            fullMoveNumberS += fen[i];
+            i++;
+        }
+        int fullMoveNumber = stoi(fullMoveNumberS);
+        
+        return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
+            whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
+            enPassantSquare, halfMoveClock, fullMoveNumber);
     }
-};
+
+    int getPieceAt(const Game &game, u16 square) {
+        if (get_bit(game.board.WPawn, square)) {
+            return PAWN;
+        } else if (get_bit(game.board.WRook, square)) {
+            return ROOK;
+        } else if (get_bit(game.board.WKnight, square)) {
+            return KNIGHT;
+        } else if (get_bit(game.board.WBishop, square)) {
+            return BISHOP;
+        } else if (get_bit(game.board.WQueen, square)) {
+            return QUEEN;
+        } else if (get_bit(game.board.WKing, square)) {
+            return KING;
+        } else if (get_bit(game.board.BPawn, square)) {
+            return BPAWN;
+        } else if (get_bit(game.board.BRook, square)) {
+            return BROOK;
+        } else if (get_bit(game.board.BKnight, square)) {
+            return BKNIGHT;
+        } else if (get_bit(game.board.BBishop, square)) {
+            return BBISHOP;
+        } else if (get_bit(game.board.BQueen, square)) {
+            return BQUEEN;
+        } else if (get_bit(game.board.BKing, square)) {
+            return BKING;
+        } else {
+            return NO_PIECE;
+        }
+    }
+
+    string getFEN(const Game &game) {
+        string fen = "";
+        int emptySquares = 0;
+        for (int rank = 7; rank >= 0; rank--) {
+            for (int file = 0; file < 8; file++) {
+                int square = rank * 8 + file;
+                int piece = getPieceAt(game, square);
+                if (piece == NO_PIECE) emptySquares ++;
+                else {
+                    if (emptySquares > 0) {
+                        fen += to_string(emptySquares);
+                        emptySquares = 0;
+                    }
+                    switch (piece) {
+                        case PAWN:
+                            fen += 'P';
+                            break;
+                        case ROOK:
+                            fen += 'R';
+                            break;
+                        case KNIGHT:
+                            fen += 'N';
+                            break;
+                        case BISHOP:
+                            fen += 'B';
+                            break;
+                        case QUEEN:
+                            fen += 'Q';
+                            break;
+                        case KING:
+                            fen += 'K';
+                            break;
+                        case BPAWN:
+                            fen += 'p';
+                            break;
+                        case BROOK:
+                            fen += 'r';
+                            break;
+                        case BKNIGHT:
+                            fen += 'n';
+                            break;
+                        case BBISHOP:
+                            fen += 'b';
+                            break;
+                        case BQUEEN:
+                            fen += 'q';
+                            break;
+                        case BKING:
+                            fen += 'k';
+                            break;
+                    }
+                }
+            }
+            if (emptySquares > 0) {
+                fen += to_string(emptySquares);
+                emptySquares = 0;
+            }
+            if (rank > 0) fen += '/';
+        }
+        fen += game.whiteToMove ? " w " : " b ";
+        if (game.whiteCanCastleKingside) fen += "K";
+        if (game.whiteCanCastleQueenside) fen += "Q";
+        if (game.blackCanCastleKingside) fen += "k";
+        if (game.blackCanCastleQueenside) fen += "q";
+        if (!game.whiteCanCastleKingside && !game.whiteCanCastleQueenside && !game.blackCanCastleKingside && !game.blackCanCastleQueenside) fen += "-";
+        fen += " ";
+        if (game.enPassantSquare != NO_SQUARE) fen += toAlgebraic(game.enPassantSquare);
+        else fen += "-";
+        fen += " ";
+        fen += to_string(game.halfMoveClock);
+        fen += " ";
+        fen += to_string(game.fullMoveNumber);
+        return fen;
+    }
+}
 
 namespace Move {
     u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
@@ -113,7 +294,7 @@ namespace Move {
         return (move >> 26);
     }
 
-    Game apply(const Game &game, const u32 &move) {
+    Game::Game apply(const Game::Game &game, const u32 &move) {
         u16 from = Move::from(move);
         u16 to = Move::to(move);
         u16 pMoved = Move::pieceMoved(move);
@@ -335,7 +516,7 @@ namespace Move {
                 }
                 break;
         }
-        return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
+        return Game::Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
             enPassantSquare, halfMoveClock, fullMoveNumber);
     }
@@ -383,110 +564,6 @@ void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64
     }
 }
 
-// Generate a gamestate from a FEN string
-Game fromFEN(string fen) {
-    // Pieces
-    int i = -1;
-    int square = 0;
-    int rank = 7;
-    u64 WPawn = 0, WRook = 0, WKnight = 0, WBishop = 0, WQueen = 0, WKing = 0, BPawn = 0, BRook = 0, BKnight = 0, BBishop = 0, BQueen = 0, BKing = 0;
-    while (fen[i] != ' ') {
-        i++;
-        while (fen[i] != '/' && fen[i] != ' ') {
-            if (fen[i] >= '0' && fen[i] <= '8') {
-                square += fen[i] - '0';
-            } else {
-                setSquare((8*rank) + square, fen[i], WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing);
-                square++;
-            }
-            i++;
-        }
-        square = 0;
-        rank--;
-    }
-    // Turn
-    bool whiteToMove = fen[++i] == 'w';
-    i += 2;
-    // Castling
-    bool whiteCanCastleKingside = false;
-    bool whiteCanCastleQueenside = false;
-    bool blackCanCastleKingside = false;
-    bool blackCanCastleQueenside = false;
-    while (fen[i] != ' ') {
-        switch (fen[i]) {
-            case 'K':
-                whiteCanCastleKingside = true;
-                break;
-            case 'Q':
-                whiteCanCastleQueenside = true;
-                break;
-            case 'k':
-                blackCanCastleKingside = true;
-                break;
-            case 'q':
-                blackCanCastleQueenside = true;
-                break;
-        }
-        i++;
-    }
-    // En passant
-    int enPassantSquare = NO_SQUARE;
-    if (fen[++i] != '-') {
-        enPassantSquare = (fen[i] - 'a') + 8 * (fen[i + 1] - '1');
-        i++;
-    }
-    i += 2;
-    // Halfmove clock
-    string halfMoveClockS = "";
-    while (fen[i] != ' ') {
-        halfMoveClockS += fen[i];
-        i++;
-    }
-    int halfMoveClock = stoi(halfMoveClockS);
-    i += 1;
-    // Fullmove number
-    string fullMoveNumberS = "";
-    while (i < fen.length()) {
-        fullMoveNumberS += fen[i];
-        i++;
-    }
-    int fullMoveNumber = stoi(fullMoveNumberS);
-    
-    return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
-        whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
-        enPassantSquare, halfMoveClock, fullMoveNumber);
-}
-
-int getPieceAt(const Game &game, u16 square) {
-    if (get_bit(game.board.WPawn, square)) {
-        return PAWN;
-    } else if (get_bit(game.board.WRook, square)) {
-        return ROOK;
-    } else if (get_bit(game.board.WKnight, square)) {
-        return KNIGHT;
-    } else if (get_bit(game.board.WBishop, square)) {
-        return BISHOP;
-    } else if (get_bit(game.board.WQueen, square)) {
-        return QUEEN;
-    } else if (get_bit(game.board.WKing, square)) {
-        return KING;
-    } else if (get_bit(game.board.BPawn, square)) {
-        return BPAWN;
-    } else if (get_bit(game.board.BRook, square)) {
-        return BROOK;
-    } else if (get_bit(game.board.BKnight, square)) {
-        return BKNIGHT;
-    } else if (get_bit(game.board.BBishop, square)) {
-        return BBISHOP;
-    } else if (get_bit(game.board.BQueen, square)) {
-        return BQUEEN;
-    } else if (get_bit(game.board.BKing, square)) {
-        return BKING;
-    } else {
-        return NO_PIECE;
-    }
-}
-
 string toAlgebraic(const u16 &square) {
     string squareStr = "";
     squareStr += 'a' + (square % 8);
@@ -497,79 +574,3 @@ string toAlgebraic(const u16 &square) {
 u16 fromAlgebraic(const string &square) {
     return (square[0] - 'a') + 8 * (square[1] - '1');
 }
-
-string getFEN(const Game &game) {
-    string fen = "";
-    int emptySquares = 0;
-    for (int rank = 7; rank >= 0; rank--) {
-        for (int file = 0; file < 8; file++) {
-            int square = rank * 8 + file;
-            int piece = getPieceAt(game, square);
-            if (piece == NO_PIECE) emptySquares ++;
-            else {
-                if (emptySquares > 0) {
-                    fen += to_string(emptySquares);
-                    emptySquares = 0;
-                }
-                switch (piece) {
-                    case PAWN:
-                        fen += 'P';
-                        break;
-                    case ROOK:
-                        fen += 'R';
-                        break;
-                    case KNIGHT:
-                        fen += 'N';
-                        break;
-                    case BISHOP:
-                        fen += 'B';
-                        break;
-                    case QUEEN:
-                        fen += 'Q';
-                        break;
-                    case KING:
-                        fen += 'K';
-                        break;
-                    case BPAWN:
-                        fen += 'p';
-                        break;
-                    case BROOK:
-                        fen += 'r';
-                        break;
-                    case BKNIGHT:
-                        fen += 'n';
-                        break;
-                    case BBISHOP:
-                        fen += 'b';
-                        break;
-                    case BQUEEN:
-                        fen += 'q';
-                        break;
-                    case BKING:
-                        fen += 'k';
-                        break;
-                }
-            }
-        }
-        if (emptySquares > 0) {
-            fen += to_string(emptySquares);
-            emptySquares = 0;
-        }
-        if (rank > 0) fen += '/';
-    }
-    fen += game.whiteToMove ? " w " : " b ";
-    if (game.whiteCanCastleKingside) fen += "K";
-    if (game.whiteCanCastleQueenside) fen += "Q";
-    if (game.blackCanCastleKingside) fen += "k";
-    if (game.blackCanCastleQueenside) fen += "q";
-    if (!game.whiteCanCastleKingside && !game.whiteCanCastleQueenside && !game.blackCanCastleKingside && !game.blackCanCastleQueenside) fen += "-";
-    fen += " ";
-    if (game.enPassantSquare != NO_SQUARE) fen += toAlgebraic(game.enPassantSquare);
-    else fen += "-";
-    fen += " ";
-    fen += to_string(game.halfMoveClock);
-    fen += " ";
-    fen += to_string(game.fullMoveNumber);
-    return fen;
-}
-

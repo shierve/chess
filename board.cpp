@@ -3,7 +3,10 @@
 #include <string>
 #include <cassert>
 #include "utils.cpp"
+#include "zobrist/zobrist.cpp"
 using namespace std;
+
+int times = 0;
 
 struct Board {
     u64 WPawn; u64 WRook; u64 WKnight; u64 WBishop; u64 WQueen; u64 WKing;
@@ -49,6 +52,35 @@ struct Board {
     }
 };
 
+int getPieceAt(const Board &board, u16 square) {
+        if (get_bit(board.WPawn, square)) {
+            return PAWN;
+        } else if (get_bit(board.WRook, square)) {
+            return ROOK;
+        } else if (get_bit(board.WKnight, square)) {
+            return KNIGHT;
+        } else if (get_bit(board.WBishop, square)) {
+            return BISHOP;
+        } else if (get_bit(board.WQueen, square)) {
+            return QUEEN;
+        } else if (get_bit(board.WKing, square)) {
+            return KING;
+        } else if (get_bit(board.BPawn, square)) {
+            return BPAWN;
+        } else if (get_bit(board.BRook, square)) {
+            return BROOK;
+        } else if (get_bit(board.BKnight, square)) {
+            return BKNIGHT;
+        } else if (get_bit(board.BBishop, square)) {
+            return BBISHOP;
+        } else if (get_bit(board.BQueen, square)) {
+            return BQUEEN;
+        } else if (get_bit(board.BKing, square)) {
+            return BKING;
+        } else {
+            return NO_PIECE;
+        }
+    }
 
 void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {
     // sets a square to a piece
@@ -114,14 +146,22 @@ namespace Game {
         u16 enPassantSquare;
         u16 halfMoveClock;
         u16 fullMoveNumber;
+        u64 zobristHash;
+
+        // copy constructor
+        Game(const Game &other) :
+            board(other.board), whiteToMove(other.whiteToMove), whiteCanCastleKingside(other.whiteCanCastleKingside), whiteCanCastleQueenside(other.whiteCanCastleQueenside),
+            blackCanCastleKingside(other.blackCanCastleKingside), blackCanCastleQueenside(other.blackCanCastleQueenside), enPassantSquare(other.enPassantSquare),
+            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash)
+        {}
 
         Game(
             const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
             bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
-            u16 fullMoveNumber) :
+            u16 fullMoveNumber, u64 zobristHash = 0) :
             board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
             blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
-            halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber)
+            halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber), zobristHash(zobristHash)
         {}
 
         Game& operator=(const Game& other) {
@@ -137,6 +177,38 @@ namespace Game {
                 fullMoveNumber = other.fullMoveNumber;
             }
             return *this;
+        }
+
+        void initializeZobrist() {
+            zobristHash = 0;
+            for (int i = 0; i < 64; i++) {
+                int piece = getPieceAt(board, i);
+                if (piece != NO_PIECE) {
+                    if (piece > 0) {
+                        zobristHash ^= Zobrist::getWhitePieceHash(piece, i);
+                    } else {
+                        zobristHash ^= Zobrist::getBlackPieceHash(piece, i);
+                    }
+                }
+            }
+            if (whiteToMove) {
+                zobristHash ^= Zobrist::getBlackTurn();
+            }
+            if (whiteCanCastleKingside) {
+                zobristHash ^= Zobrist::getWhiteCastleKingside();
+            }
+            if (whiteCanCastleQueenside) {
+                zobristHash ^= Zobrist::getWhiteCastleQueenside();
+            }
+            if (blackCanCastleKingside) {
+                zobristHash ^= Zobrist::getBlackCastleKingside();
+            }
+            if (blackCanCastleQueenside) {
+                zobristHash ^= Zobrist::getBlackCastleQueenside();
+            }
+            if (enPassantSquare != NO_SQUARE) {
+                zobristHash ^= Zobrist::getEnPassantFile(enPassantSquare % 8);
+            }
         }
     };
 
@@ -209,9 +281,11 @@ namespace Game {
         }
         int fullMoveNumber = stoi(fullMoveNumberS);
         
-        return Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
+        auto g = Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
             enPassantSquare, halfMoveClock, fullMoveNumber);
+        g.initializeZobrist();
+        return g;
     }
 
     int getPieceAt(const Game &game, u16 square) {
@@ -365,35 +439,60 @@ namespace Move {
         u16 enPassantSquare = NO_SQUARE;
         u16 halfMoveClock = game.halfMoveClock + 1;
         u16 fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
+        u64 zobristHash = game.zobristHash;
+
+        zobristHash ^= Zobrist::getBlackTurn();
+        if (game.enPassantSquare != NO_SQUARE) {
+            zobristHash ^= Zobrist::getEnPassantFile(game.enPassantSquare % 8);
+        }
+
         if (Move::isEnPassant(move)) {
             halfMoveClock = 0;
             if (game.whiteToMove) {
                 clear_bit(BPawn, (to - 8));
+                zobristHash ^= Zobrist::getBlackPieceHash(PAWN, (to - 8));
             } else {
                 clear_bit(WPawn, (to + 8));
+                zobristHash ^= Zobrist::getWhitePieceHash(PAWN, (to + 8));
             }
         }
         if (pMoved == KING) {
             if (game.whiteToMove) {
-                whiteCanCastleKingside = false;
-                whiteCanCastleQueenside = false;
+                if (whiteCanCastleKingside) {
+                    whiteCanCastleKingside = false;
+                    zobristHash ^= Zobrist::getWhiteCastleKingside();
+                }
+                if (whiteCanCastleQueenside) {
+                    whiteCanCastleQueenside = false;
+                    zobristHash ^= Zobrist::getWhiteCastleQueenside();
+                }
             } else {
-                blackCanCastleKingside = false;
-                blackCanCastleQueenside = false;
+                if (blackCanCastleKingside) {
+                    blackCanCastleKingside = false;
+                    zobristHash ^= Zobrist::getBlackCastleKingside();
+                }
+                if (blackCanCastleQueenside) {
+                    blackCanCastleQueenside = false;
+                    zobristHash ^= Zobrist::getBlackCastleQueenside();
+                }
             }
         }
         if (pMoved == ROOK) {
             if (game.whiteToMove) {
-                if (from == H1) {
+                if (from == H1 && whiteCanCastleKingside) {
                     whiteCanCastleKingside = false;
-                } else if (from == A1) {
+                    zobristHash ^= Zobrist::getWhiteCastleKingside();
+                } else if (from == A1 && whiteCanCastleQueenside) {
                     whiteCanCastleQueenside = false;
+                    zobristHash ^= Zobrist::getWhiteCastleQueenside();
                 }
             } else {
-                if (from == H8) {
+                if (from == H8 && blackCanCastleKingside) {
                     blackCanCastleKingside = false;
-                } else if (from == A8) {
+                    zobristHash ^= Zobrist::getBlackCastleKingside();
+                } else if (from == A8 && blackCanCastleQueenside) {
                     blackCanCastleQueenside = false;
+                    zobristHash ^= Zobrist::getBlackCastleQueenside();
                 }
             }
         }
@@ -401,8 +500,10 @@ namespace Move {
             halfMoveClock = 0;
             if (to - from == 16) {
                 enPassantSquare = from + 8;
+                zobristHash ^= Zobrist::getEnPassantFile(from % 8);
             } else if (from - to == 16) {
                 enPassantSquare = from - 8;
+                zobristHash ^= Zobrist::getEnPassantFile(from % 8);
             }
         }
         if (pCaptured != NO_PIECE) {

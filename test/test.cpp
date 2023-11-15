@@ -4,6 +4,7 @@
 #include <algorithm>
 #include "../movegen.cpp"
 #include "../board.cpp"
+#include "../zobrist/zobrist.cpp"
 using namespace std;
 
 u64 movenumber(u32 move) {
@@ -191,6 +192,7 @@ void perftTests() {
 
 int main() {
     M42::init();
+    Zobrist::init();
 
     moveGenerationTests();
     moveApplicationTests();

@@ -60,7 +60,7 @@ void perftTest() {
 void play() {
     auto p1 = Play::EnginePlayer(6, true);
     auto p2 = Play::ConsolePlayer();
-    Play::start(p1, p2, "8/5p2/8/8/8/6k1/2K3b1/7q b - - 0 58");
+    Play::start(p1, p2);
 }
 
 void test2() {

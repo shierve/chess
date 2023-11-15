@@ -13,7 +13,8 @@ namespace Play {
             Player() {
                 this->moves = vector<u32>();
             }
-            virtual u32 makeMove(Game::Game g) = 0;
+            virtual u32 makeMove(const Game::Game &g, bool isRetry = false) = 0;
+            virtual void logMove(const Game::Game &g, u32 move) = 0;
     };
 
     class EnginePlayer : public Player {
@@ -27,20 +28,21 @@ namespace Play {
                 this->depth = depth;
                 this->log = log;
             }
-            u32 makeMove(Game::Game g) {
-                if (log) {
-                    cout << "----------" << endl;
-                    printBoard(g);
-                    printPosition(g);
-                }
+            u32 makeMove(const Game::Game &g, bool isRetry = false) {
                 Evaluation eval = searchEval(g, this->depth);
                 u32 move = eval.bestMoves[eval.bestMoves.size() - 1];
                 this->moves.push_back(move);
+                return move;
+            }
+            void logMove(const Game::Game &g, u32 move) {
+                this->moves.push_back(move);
                 if (log) {
+                    cout << "----------" << endl;
+                    // printBoard(g);
+                    // printPosition(g);
                     cout << endl << "Engine move: " << moveString(move) << endl << endl;
                     cout << "----------" << endl;
                 }
-                return move;
             }
     };
 
@@ -51,17 +53,26 @@ namespace Play {
             ConsolePlayer() {
                 this->moves = vector<u32>();
             }
-            u32 makeMove(Game::Game g) {
-                printBoard(g);
-                printPosition(g);
+            u32 makeMove(const Game::Game &g, bool isRetry = false) {
+                if (isRetry) {
+                    cout << "Invalid move. Try again: ";
+                } else {
+                    printBoard(g);
+                    printPosition(g);
+                    cout << endl << "Your move: ";
+                }
                 string moveS;
-                cout << endl << "Your move: ";
                 cin >> moveS;
                 cout << endl;
-                u32 move = getMoveFromString(g, moveS);
-                cout << move << endl;
+                try {
+                    u32 move = getMoveFromString(g, moveS);
+                    return move;
+                } catch (int e) {
+                    return 0;
+                }
+            }
+            void logMove(const Game::Game &g, u32 move) {
                 this->moves.push_back(move);
-                return move;
             }
     };
 
@@ -70,11 +81,20 @@ namespace Play {
         Game::Game game = Game::fromFEN(fen);
         bool finished = false;
         while (!finished) {
+            auto moves = getMoves(game);
             u32 move;
             if (game.whiteToMove) {
                 move = white.makeMove(game);
+                while (move == 0 || find(moves.begin(), moves.end(), move) == moves.end()) {
+                    move = white.makeMove(game, true);
+                }
+                white.logMove(game, move);
             } else {
                 move = black.makeMove(game);
+                while (move == 0 || find(moves.begin(), moves.end(), move) == moves.end()) {
+                    move = black.makeMove(game, true);
+                }
+                black.logMove(game, move);
             }
             moves.push_back(move);
             game = Move::apply(game, move);

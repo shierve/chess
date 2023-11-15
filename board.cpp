@@ -580,11 +580,20 @@ namespace Move {
 // Parses a move written as <from><to> e.g e2e4
 // For promotions, add the piece to promote to at the end e.g e7e8=Q
 u32 getMoveFromString(const Game::Game &g, string move) {
+    if (move.length() < 4) {
+        return 0;
+    }
+    if (move[0] < 'a' || move[0] > 'h' || move[1] < '1' || move[1] > '8' || move[2] < 'a' || move[2] > 'h' || move[3] < '1' || move[3] > '8') {
+        return 0;
+    }
     u16 from = fromAlgebraic(move.substr(0, 2));
     u16 to = fromAlgebraic(move.substr(2, 2));
     u16 pieceMoved = abs(getPieceAt(g, from));
     u16 pieceCaptured = abs(getPieceAt(g, to));
     if (pieceMoved == PAWN && ((to >= A8) || (to <= H1))) {
+        if (move.length() < 5) {
+            return 0;
+        }
         string piecePromotedS = move.substr(5, 1);
         int piecePromoted = NO_PIECE;
         switch (piecePromotedS[0]) {

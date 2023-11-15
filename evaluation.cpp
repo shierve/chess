@@ -7,6 +7,7 @@ using namespace std;
 const int INF = 1000000000;
 const int WHITE_WIN = 100000000;
 const int BLACK_WIN = -100000000;
+const int DRAW = 0;
 const int WHITE_CHECKMATE_THRESHOLD = 10000000;
 const int BLACK_CHECKMATE_THRESHOLD = -10000000;
 
@@ -229,5 +230,20 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
             }
         }
         return minEval;
+    }
+}
+
+bool isFinished(const Game::Game &g) {
+    auto moves = getMoves(g);
+    return moves.size() == 0;
+}
+
+int getResult(const Game::Game &g) {
+    auto moves = getMoves(g);
+    assert(moves.size() == 0);
+    if (isInCheck(g)) {
+        return g.whiteToMove ? BLACK_WIN : WHITE_WIN;
+    } else {
+        return DRAW;
     }
 }

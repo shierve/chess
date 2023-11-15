@@ -52,6 +52,13 @@ void printEval(const Evaluation &eval) {
     cout << endl;
 }
 
+void printMoves(const vector<u32> &moves) {
+    for (u32 move : moves) {
+        cout << moveString(move) << " ";
+    }
+    cout << endl;
+}
+
 void printPosition(const Game::Game &game) {
     cout << "FEN: " << getFEN(game) << endl;
     cout << "To Move: " << (game.whiteToMove ? "White" : "Black") << endl;

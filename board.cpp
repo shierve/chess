@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 #include <string>
+#include <cassert>
 #include "utils.cpp"
 using namespace std;
 
@@ -581,9 +582,9 @@ namespace Move {
 u32 getMoveFromString(const Game::Game &g, string move) {
     u16 from = fromAlgebraic(move.substr(0, 2));
     u16 to = fromAlgebraic(move.substr(2, 2));
-    u16 pieceMoved = getPieceAt(g, from);
-    u16 pieceCaptured = getPieceAt(g, to);
-    if (pieceMoved == PAWN && (to >= A8) || (to <= H1)) {
+    u16 pieceMoved = abs(getPieceAt(g, from));
+    u16 pieceCaptured = abs(getPieceAt(g, to));
+    if (pieceMoved == PAWN && ((to >= A8) || (to <= H1))) {
         string piecePromotedS = move.substr(5, 1);
         int piecePromoted = NO_PIECE;
         switch (piecePromotedS[0]) {

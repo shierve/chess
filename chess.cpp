@@ -47,6 +47,7 @@ void puzzleBenchmark() {
     // V0: 35839ms | M1: 32293ms
     // Attacks only to last move: 11797ms | M1: 10169ms
     // Better bb static evaluation: 28706ms
+    // With zobrist (no tp tables): 29762ms
 }
 
 void perftTest() {
@@ -83,7 +84,7 @@ int main() {
 
     // evalTest();
     // play();
-    // puzzleBenchmark();
-    zobristTest();
+    puzzleBenchmark();
+    // zobristTest();
     // perftTest();
 }

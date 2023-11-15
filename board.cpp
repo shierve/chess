@@ -102,7 +102,6 @@ u16 fromAlgebraic(const string &square) {
     return (square[0] - 'a') + 8 * (square[1] - '1');
 }
 
-
 namespace Game {
     struct Game {
         Board board;
@@ -574,5 +573,37 @@ namespace Move {
         return Game::Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
             enPassantSquare, halfMoveClock, fullMoveNumber);
+    }
+}
+
+// Parses a move written as <from><to> e.g e2e4
+// For promotions, add the piece to promote to at the end e.g e7e8=Q
+u32 getMoveFromString(const Game::Game &g, string move) {
+    u16 from = fromAlgebraic(move.substr(0, 2));
+    u16 to = fromAlgebraic(move.substr(2, 2));
+    u16 pieceMoved = getPieceAt(g, from);
+    u16 pieceCaptured = getPieceAt(g, to);
+    if (pieceMoved == PAWN && (to >= A8) || (to <= H1)) {
+        string piecePromotedS = move.substr(5, 1);
+        int piecePromoted = NO_PIECE;
+        switch (piecePromotedS[0]) {
+            case 'Q':
+                piecePromoted = QUEEN;
+                break;
+            case 'R':
+                piecePromoted = ROOK;
+                break;
+            case 'N':
+                piecePromoted = KNIGHT;
+                break;
+            case 'B':
+                piecePromoted = BISHOP;
+                break;
+        }
+        return Move::Move(from, to, pieceMoved, pieceCaptured, piecePromoted, false);
+    } else if (pieceMoved == PAWN && to == g.enPassantSquare) {
+        return Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, true);
+    } else {
+        return Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, false);
     }
 }

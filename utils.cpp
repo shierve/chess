@@ -51,12 +51,6 @@ const u64 BCD8 = RANK_8 & (FILE_B | FILE_C | FILE_D);
 const u64 EFG8 = (RANK_8 & FILE_E) | FG8;
 const u64 CDE8 = RANK_8 & (FILE_C | FILE_D | FILE_E);
 
-const int PAWN_VALUE = 100;
-const int KNIGHT_VALUE = 300;
-const int BISHOP_VALUE = 300;
-const int ROOK_VALUE = 500;
-const int QUEEN_VALUE = 900;
-
 // Pieces
 const int WHITE_PIECE = 10;
 const int BLACK_PIECE = -10;

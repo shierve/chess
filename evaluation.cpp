@@ -2,6 +2,7 @@
 #include <iostream>
 #include "board.cpp"
 #include "movegen.cpp"
+#include "piecetables.cpp"
 using namespace std;
 
 const int INF = 1000000000;
@@ -10,8 +11,6 @@ const int BLACK_WIN = -100000000;
 const int DRAW = 0;
 const int WHITE_CHECKMATE_THRESHOLD = 10000000;
 const int BLACK_CHECKMATE_THRESHOLD = -10000000;
-
-const int basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, 0};
 
 struct Evaluation {
     int score;
@@ -90,20 +89,58 @@ void orderMovesOnlyAttacks(vector<u32> &moves) {
     moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
 }
 
-int staticEvaluation(const Game::Game &game, int moveSize = 0) {
-    int score = 0;
-    for (int i = 0; i < 64; i++) {
-        int piece = getPieceAt(game, i);
-        if (piece == NO_PIECE) continue;
-        int pieceValue = basePieceValue[abs(piece)];
-        if (piece > 0) {
-            // TODO piece square table
-            score += pieceValue;
-        } else {
-            score -= pieceValue;
-        }
+int staticEvaluation(Game::Game game, int moveSize = 0) {
+    int whiteScore = 0;
+    int blackScore = 0;
+
+    while (game.board.WPawn) {
+        int square = pop_LSB(game.board.WPawn);
+        whiteScore += Lookup::whitePawnValue(square);
     }
-    return score;
+    while (game.board.WKnight) {
+        int square = pop_LSB(game.board.WKnight);
+        whiteScore += Lookup::whiteKnightValue(square);
+    }
+    while (game.board.WBishop) {
+        int square = pop_LSB(game.board.WBishop);
+        whiteScore += Lookup::whiteBishopValue(square);
+    }
+    while (game.board.WRook) {
+        int square = pop_LSB(game.board.WRook);
+        whiteScore += Lookup::whiteRookValue(square);
+    }
+    while (game.board.WQueen) {
+        int square = pop_LSB(game.board.WQueen);
+        whiteScore += Lookup::whiteQueenValue(square);
+    }
+
+    while (game.board.BPawn) {
+        int square = pop_LSB(game.board.BPawn);
+        blackScore += Lookup::blackPawnValue(square);
+    }
+    while (game.board.BKnight) {
+        int square = pop_LSB(game.board.BKnight);
+        blackScore += Lookup::blackKnightValue(square);
+    }
+    while (game.board.BBishop) {
+        int square = pop_LSB(game.board.BBishop);
+        blackScore += Lookup::blackBishopValue(square);
+    }
+    while (game.board.BRook) {
+        int square = pop_LSB(game.board.BRook);
+        blackScore += Lookup::blackRookValue(square);
+    }
+    while (game.board.BQueen) {
+        int square = pop_LSB(game.board.BQueen);
+        blackScore += Lookup::blackQueenValue(square);
+    }
+
+    int whiteKingSquare = get_LSB(game.board.WKing);
+    whiteScore += Lookup::whiteKingValue(whiteKingSquare, (blackScore + whiteScore) <= 3000);
+    int blackKingSquare = get_LSB(game.board.BKing);
+    blackScore += Lookup::blackKingValue(blackKingSquare, (blackScore + whiteScore) <= 3000);
+
+    return whiteScore - blackScore;
 }
 
 int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {

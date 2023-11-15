@@ -38,8 +38,8 @@ namespace Play {
                 this->moves.push_back(move);
                 if (log) {
                     cout << "----------" << endl;
-                    // printBoard(g);
-                    // printPosition(g);
+                    printBoard(g);
+                    printPosition(g);
                     cout << endl << "Engine move: " << moveString(move) << endl << endl;
                     cout << "----------" << endl;
                 }
@@ -81,17 +81,17 @@ namespace Play {
         Game::Game game = Game::fromFEN(fen);
         bool finished = false;
         while (!finished) {
-            auto moves = getMoves(game);
+            auto allowed = getMoves(game);
             u32 move;
             if (game.whiteToMove) {
                 move = white.makeMove(game);
-                while (move == 0 || find(moves.begin(), moves.end(), move) == moves.end()) {
+                while (move == 0 || find(allowed.begin(), allowed.end(), move) == allowed.end()) {
                     move = white.makeMove(game, true);
                 }
                 white.logMove(game, move);
             } else {
                 move = black.makeMove(game);
-                while (move == 0 || find(moves.begin(), moves.end(), move) == moves.end()) {
+                while (move == 0 || find(allowed.begin(), allowed.end(), move) == allowed.end()) {
                     move = black.makeMove(game, true);
                 }
                 black.logMove(game, move);

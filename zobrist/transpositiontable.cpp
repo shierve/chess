@@ -29,7 +29,6 @@ class TranspositionTable {
                 entryList.splice(entryList.begin(), entryList, it->second);
             } else {
                 if (table.size() >= maxSize) {
-                    cout << "Transposition table full." << endl;
                     auto last = entryList.end();
                     --last;
                     table.erase(last->zobristKey);
@@ -44,6 +43,11 @@ class TranspositionTable {
         const TranspositionEntry* getEntry(uint64_t zobristKey) const {
             auto it = table.find(zobristKey);
             return (it != table.end()) ? &(*(it->second)) : nullptr;
+        }
+
+        void clear() {
+            table.clear();
+            entryList.clear();
         }
 };
 

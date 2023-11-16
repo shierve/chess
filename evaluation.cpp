@@ -146,6 +146,41 @@ int staticEvaluation(Game::Game game, int moveSize = 0) {
     return whiteScore - blackScore;
 }
 
+// Gets the best moves by checking the transposition table
+vector<u32> reconstructMoves(Game::Game game) {
+    vector<u32> moves;
+    bool finished = false;
+    while (!finished) {
+        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        if (transpositionEntry == nullptr) {
+            cout << "Entry not found in transposition table." << endl;
+            break;
+        }
+        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth == 0) {
+            finished = true;
+        } else {
+            moves.push_back(transpositionEntry->bestMove);
+            game = Move::apply(game, transpositionEntry->bestMove);
+        }
+    }
+    return moves;
+}
+
+bool isThreefoldRepetition(const Game::Game &g) {
+    if (g.lastPositions.size() >= 2) {
+        int repetitions = 0;
+        for (int i = g.lastPositions.size() - 2; i >= 0; i-=2) {
+            if (g.lastPositions[i] == g.zobristHash) {
+                repetitions++;
+            }
+        }
+        if (repetitions >= 2) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
     auto moves = getCaptures(game);
     if (lastSquare != NO_SQUARE) {
@@ -153,7 +188,9 @@ int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = 
     }
     if (moves.size() == 0) {
         if (isInCheck(game)) {
-            return game.whiteToMove ? BLACK_WIN : WHITE_WIN;
+            auto allMoves = getMoves(game);
+            if (allMoves.size() == 0) return game.whiteToMove ? BLACK_WIN : WHITE_WIN;
+            else return staticEvaluation(game) + (game.whiteToMove ? -90 : 90); // if it ends in a check we reward it
         } else {
             return staticEvaluation(game);
         }
@@ -205,26 +242,10 @@ int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = 
     }
 }
 
-// Gets the best moves by checking the transposition table
-vector<u32> reconstructMoves(Game::Game game) {
-    vector<u32> moves;
-    bool finished = false;
-    while (!finished) {
-        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
-        if (transpositionEntry == nullptr) {
-            cout << "Entry not found in transposition table." << endl;
-            break;
-        }
-        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth == 0) {
-            finished = true;
-        }
-        moves.push_back(transpositionEntry->bestMove);
-        game = Move::apply(game, transpositionEntry->bestMove);
-    }
-    return moves;
-}
-
 Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+    if (isThreefoldRepetition(game)) {
+        return Evaluation(DRAW, NO_MOVE);
+    }
     auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
     u32 bestMove = NO_MOVE;
     if (transpositionEntry != nullptr) {
@@ -315,12 +336,29 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
     }
 }
 
+Evaluation iterativeDeepening(const Game::Game &game, int depth) {
+    Evaluation eval = Evaluation(0, {});
+    for (int d = 1; d <= depth; d++) {
+        eval = searchEval(game, d);
+        if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
+            break;
+        }
+    }
+    return eval;
+}
+
 bool isFinished(const Game::Game &g) {
+    if (isThreefoldRepetition(g)) {
+        return true;
+    }
     auto moves = getMoves(g);
     return moves.size() == 0;
 }
 
 int getResult(const Game::Game &g) {
+    if (isThreefoldRepetition(g)) {
+        return DRAW;
+    }
     auto moves = getMoves(g);
     assert(moves.size() == 0);
     if (isInCheck(g)) {

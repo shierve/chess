@@ -147,21 +147,22 @@ namespace Game {
         u16 halfMoveClock;
         u16 fullMoveNumber;
         u64 zobristHash;
+        vector<u64> lastPositions; // for 3-fold repetition
 
         // copy constructor
         Game(const Game &other) :
             board(other.board), whiteToMove(other.whiteToMove), whiteCanCastleKingside(other.whiteCanCastleKingside), whiteCanCastleQueenside(other.whiteCanCastleQueenside),
             blackCanCastleKingside(other.blackCanCastleKingside), blackCanCastleQueenside(other.blackCanCastleQueenside), enPassantSquare(other.enPassantSquare),
-            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash)
+            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), lastPositions(other.lastPositions)
         {}
 
         Game(
             const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
             bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
-            u16 fullMoveNumber, u64 zobristHash = 0) :
+            u16 fullMoveNumber, u64 zobristHash = 0, vector<u64> lastPositions = vector<u64>()) :
             board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
             blackCanCastleKingside(blackCanCastleKingside), blackCanCastleQueenside(blackCanCastleQueenside), enPassantSquare(enPassantSquare),
-            halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber), zobristHash(zobristHash)
+            halfMoveClock(halfMoveClock), fullMoveNumber(fullMoveNumber), zobristHash(zobristHash), lastPositions(lastPositions)
         {}
 
         Game& operator=(const Game& other) {
@@ -176,6 +177,7 @@ namespace Game {
                 halfMoveClock = other.halfMoveClock;
                 fullMoveNumber = other.fullMoveNumber;
                 zobristHash = other.zobristHash;
+                lastPositions = other.lastPositions;
             }
             return *this;
         }
@@ -442,6 +444,8 @@ namespace Move {
         u16 halfMoveClock = game.halfMoveClock + 1;
         u16 fullMoveNumber = game.whiteToMove ? game.fullMoveNumber : game.fullMoveNumber + 1;
         u64 zobristHash = game.zobristHash;
+        auto lastPositions = game.lastPositions;
+        lastPositions.push_back(zobristHash);
 
         zobristHash ^= Zobrist::getBlackTurn();
         if (game.enPassantSquare != NO_SQUARE) {
@@ -450,6 +454,7 @@ namespace Move {
 
         if (isEnPassant) {
             halfMoveClock = 0;
+            lastPositions.clear();
             if (game.whiteToMove) {
                 clear_bit(BPawn, (to - 8));
                 zobristHash ^= Zobrist::getBlackPieceHash(PAWN, (to - 8));
@@ -500,6 +505,7 @@ namespace Move {
         }
         if (pMoved == PAWN) {
             halfMoveClock = 0;
+            lastPositions.clear();
             if (to - from == 16) {
                 enPassantSquare = from + 8;
                 zobristHash ^= Zobrist::getEnPassantFile(from % 8);
@@ -510,6 +516,7 @@ namespace Move {
         }
         if (pCaptured != NO_PIECE) {
             halfMoveClock = 0;
+            lastPositions.clear();
             // Remove captured piece
             switch (pCaptured) {
                 case PAWN:
@@ -739,7 +746,7 @@ namespace Move {
         }
         return Game::Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
-            enPassantSquare, halfMoveClock, fullMoveNumber, zobristHash);
+            enPassantSquare, halfMoveClock, fullMoveNumber, zobristHash, lastPositions);
     }
 }
 

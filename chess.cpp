@@ -37,11 +37,13 @@ void evalTest() {
 }
 
 void puzzleBenchmark() {
+    // Transposition::table.clear();
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = searchEval(game, 8);
+    // Evaluation eval = searchEval(game, 8);
+    Evaluation eval = iterativeDeepening(game, 8);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = reconstructMoves(game);
     printEval(eval, moves);
@@ -50,8 +52,11 @@ void puzzleBenchmark() {
     // Attacks only to last move: 11797ms | M1: 10169ms
     // Better bb static evaluation: 28706ms
     // With zobrist (no tp tables): 29762ms | M1: 22138ms
-    // With Transposition Tables: () | M1: 11416ms
-    // With tp (not accessed): () | M1: 28240ms
+    // With Transposition Tables: M1: 11416ms
+    // With tp (not accessed): M1: 28240ms
+    // Better onlycaptures eval: M1: 7413ms
+    // Iterative deepening: M1: 1265ms
+    // With 3-fold repetition: M1: 3555ms
 }
 
 void perftTest() {
@@ -82,7 +87,7 @@ int main() {
     cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 
     // evalTest();
-    play();
-    // puzzleBenchmark();
+    // play();
+    puzzleBenchmark();
     // perftTest();
 }

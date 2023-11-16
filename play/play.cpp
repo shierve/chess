@@ -29,7 +29,7 @@ namespace Play {
                 this->log = log;
             }
             u32 makeMove(const Game::Game &g, bool isRetry = false) {
-                Evaluation eval = searchEval(g, this->depth);
+                Evaluation eval = iterativeDeepening(g, this->depth);
                 u32 move = eval.bestMove;
                 this->moves.push_back(move);
                 return move;
@@ -98,7 +98,7 @@ namespace Play {
             }
             moves.push_back(move);
             game = Move::apply(game, move);
-            finished = isFinished(game);
+            finished = isFinished(game); // TODO: detect 3-fold repetition
         }
         printBoard(game);
         printPosition(game);

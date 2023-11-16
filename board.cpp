@@ -175,11 +175,12 @@ namespace Game {
                 enPassantSquare = other.enPassantSquare;
                 halfMoveClock = other.halfMoveClock;
                 fullMoveNumber = other.fullMoveNumber;
+                zobristHash = other.zobristHash;
             }
             return *this;
         }
 
-        void initializeZobrist() {
+        void initZobrist() {
             zobristHash = 0;
             for (int i = 0; i < 64; i++) {
                 int piece = getPieceAt(board, i);
@@ -191,7 +192,7 @@ namespace Game {
                     }
                 }
             }
-            if (whiteToMove) {
+            if (!whiteToMove) {
                 zobristHash ^= Zobrist::getBlackTurn();
             }
             if (whiteCanCastleKingside) {
@@ -284,7 +285,7 @@ namespace Game {
         auto g = Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
             whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
             enPassantSquare, halfMoveClock, fullMoveNumber);
-        g.initializeZobrist();
+        g.initZobrist();
         return g;
     }
 
@@ -396,31 +397,31 @@ namespace Game {
 
 namespace Move {
     u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
-        return (from) | (to << 7) | (pieceMoved << 14) | (pieceCaptured << 18) | (promotedTo << 22) | (isEnPassant << 26);
+        return (from) | (to << 6) | (pieceMoved << 12) | (pieceCaptured << 16) | (promotedTo << 20) | (isEnPassant << 24);
     }
 
     u16 to(const u32 &move) {
-        return (move >> 7) & 0x7F;
+        return (move >> 6) & 0x3F;
     }
 
     u16 from(const u32 &move) {
-        return move & 0x7F;
+        return move & 0x3F;
     }
 
     int pieceMoved(const u32 &move) {
-        return (move >> 14) & 0xF;
+        return (move >> 12) & 0xF;
     }
 
     int pieceCaptured(const u32 &move) {
-        return (move >> 18) & 0xF;
+        return (move >> 16) & 0xF;
     }
 
     int promotedTo(const u32 &move) {
-        return (move >> 22) & 0xF;
+        return (move >> 20) & 0xF;
     }
 
     bool isEnPassant(const u32 &move) {
-        return (move >> 26);
+        return (move >> 24);
     }
 
     Game::Game apply(const Game::Game &game, const u32 &move) {
@@ -429,6 +430,7 @@ namespace Move {
         u16 pMoved = Move::pieceMoved(move);
         u16 pCaptured = Move::pieceCaptured(move);
         u16 pPromoted = Move::promotedTo(move);
+        bool isEnPassant = Move::isEnPassant(move);
 
         u64 WPawn = game.board.WPawn, WRook = game.board.WRook, WKnight = game.board.WKnight, WBishop = game.board.WBishop, WQueen = game.board.WQueen, WKing = game.board.WKing, BPawn = game.board.BPawn, BRook = game.board.BRook, BKnight = game.board.BKnight, BBishop = game.board.BBishop, BQueen = game.board.BQueen, BKing = game.board.BKing;
         bool whiteToMove = !game.whiteToMove;
@@ -446,7 +448,7 @@ namespace Move {
             zobristHash ^= Zobrist::getEnPassantFile(game.enPassantSquare % 8);
         }
 
-        if (Move::isEnPassant(move)) {
+        if (isEnPassant) {
             halfMoveClock = 0;
             if (game.whiteToMove) {
                 clear_bit(BPawn, (to - 8));
@@ -511,6 +513,7 @@ namespace Move {
             // Remove captured piece
             switch (pCaptured) {
                 case PAWN:
+                    if (isEnPassant) break;
                     if (game.whiteToMove) {
                         clear_bit(BPawn, to);
                         zobristHash ^= Zobrist::getBlackPieceHash(PAWN, to);

@@ -51,6 +51,16 @@ const u64 BCD8 = RANK_8 & (FILE_B | FILE_C | FILE_D);
 const u64 EFG8 = (RANK_8 & FILE_E) | FG8;
 const u64 CDE8 = RANK_8 & (FILE_C | FILE_D | FILE_E);
 
+const u32 NO_MOVE = 0;
+
+// Evaluation
+const int INF = 1000000000;
+const int WHITE_WIN = 100000000;
+const int BLACK_WIN = -100000000;
+const int DRAW = 0;
+const int WHITE_CHECKMATE_THRESHOLD = 10000000;
+const int BLACK_CHECKMATE_THRESHOLD = -10000000;
+
 // Pieces
 const int WHITE_PIECE = 10;
 const int BLACK_PIECE = -10;

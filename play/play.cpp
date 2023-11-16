@@ -30,7 +30,7 @@ namespace Play {
             }
             u32 makeMove(const Game::Game &g, bool isRetry = false) {
                 Evaluation eval = searchEval(g, this->depth);
-                u32 move = eval.bestMoves[eval.bestMoves.size() - 1];
+                u32 move = eval.bestMove;
                 this->moves.push_back(move);
                 return move;
             }

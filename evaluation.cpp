@@ -1,22 +1,16 @@
 #pragma once
 #include <iostream>
+#include "zobrist/transpositiontable.cpp"
 #include "board.cpp"
 #include "movegen.cpp"
 #include "piecetables.cpp"
 using namespace std;
 
-const int INF = 1000000000;
-const int WHITE_WIN = 100000000;
-const int BLACK_WIN = -100000000;
-const int DRAW = 0;
-const int WHITE_CHECKMATE_THRESHOLD = 10000000;
-const int BLACK_CHECKMATE_THRESHOLD = -10000000;
-
 struct Evaluation {
     int score;
-    vector<u32> bestMoves;
+    u32 bestMove;
 
-    Evaluation(int score, vector<u32> bestMoves) : score(score), bestMoves(bestMoves) {}
+    Evaluation(int score, u32 bestMove) : score(score), bestMove(bestMove) {}
 };
 
 void onlyMovesTo(vector<u32> &moves, const u16 &to) {
@@ -27,20 +21,26 @@ void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     }
 }
 
-void orderMoves(vector<u32> &moves) {
+void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     vector<u32> promotions;
     vector<u32> highValueCaptures;
     vector<u32> pawnCaptures;
     vector<u32> otherCaptures;
     vector<u32> otherMoves;
     vector<u32> kingMoves;
+    bool bestMoveFound = false;
     for (u32 move : moves) {
+        if (move == bestMove) {
+            bestMoveFound = true;
+            continue;
+        }
         u16 from = Move::from(move);
         u16 to = Move::to(move);
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
         if (Move::promotedTo(move) != NO_PIECE) {
             promotions.push_back(move);
+            continue;
         }
         if (pieceCaptured != NO_PIECE) {
             if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
@@ -56,6 +56,9 @@ void orderMoves(vector<u32> &moves) {
         }
     }
     moves.clear();
+    if (bestMoveFound) {
+        moves.push_back(bestMove);
+    }
     moves.insert(moves.end(), promotions.begin(), promotions.end());
     moves.insert(moves.end(), highValueCaptures.begin(), highValueCaptures.end());
     moves.insert(moves.end(), pawnCaptures.begin(), pawnCaptures.end());
@@ -202,27 +205,67 @@ int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = 
     }
 }
 
+// Gets the best moves by checking the transposition table
+vector<u32> reconstructMoves(Game::Game game) {
+    vector<u32> moves;
+    bool finished = false;
+    while (!finished) {
+        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        if (transpositionEntry == nullptr) {
+            cout << "Entry not found in transposition table." << endl;
+            break;
+        }
+        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth == 0) {
+            finished = true;
+        }
+        moves.push_back(transpositionEntry->bestMove);
+        game = Move::apply(game, transpositionEntry->bestMove);
+    }
+    return moves;
+}
+
 Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+    auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+    u32 bestMove = NO_MOVE;
+    if (transpositionEntry != nullptr) {
+        if (transpositionEntry->depth >= depth) {
+            return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+        }
+        // Depth doesn't matter if we found a forced checkmate
+        if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
+            return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+        }
+        bestMove = transpositionEntry->bestMove;
+    }
+
     if (depth == 0) {
         int staticEv = staticEvaluation(game);
-        // return Evaluation(staticEv, {});
         int capturesEv = searchEvalOnlyCaptures(game, max(staticEv, alpha), beta);
         if (game.whiteToMove) {
-            return (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
+            auto eval = (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
+            Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+            return eval;
         } else {
-            return (staticEv <= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
-        }
-    }
-    auto moves = getMoves(game);
-    if (moves.size() == 0) {
-        if (isInCheck(game)) {
-            return Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
-        } else {
-            return Evaluation(0, {});
+            auto eval = (staticEv <= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
+            Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+            return eval;
         }
     }
 
-    orderMoves(moves);
+    auto moves = getMoves(game);
+    if (moves.size() == 0) {
+        if (isInCheck(game)) {
+            auto eval = Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
+            Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+            return eval;
+        } else {
+            auto eval = Evaluation(0, {});
+            Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+            return eval;
+        }
+    }
+
+    orderMoves(moves, bestMove);
     vector<Game::Game> nextGames;
     for (u32 move : moves) {
         nextGames.push_back(Move::apply(game, move));
@@ -240,12 +283,13 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
                 }
                 alpha = max(alpha, eval.score);
                 maxEval = eval;
-                maxEval.bestMoves.push_back(moves[i]);
+                maxEval.bestMove = moves[i];
                 if (alpha >= beta) {
                     break;
                 }
             }
         }
+        Transposition::table.updateEntry(game.zobristHash, maxEval.score, depth, maxEval.bestMove);
         return maxEval;
     } else {
         Evaluation minEval = Evaluation(INF, {});
@@ -260,12 +304,13 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
                 }
                 beta = min(beta, eval.score);
                 minEval = eval;
-                minEval.bestMoves.push_back(moves[i]);
+                minEval.bestMove = moves[i];
                 if (alpha >= beta) {
                     break;
                 }
             }
         }
+        Transposition::table.updateEntry(game.zobristHash, minEval.score, depth, minEval.bestMove);
         return minEval;
     }
 }

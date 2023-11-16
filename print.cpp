@@ -33,7 +33,14 @@ string moveString(const u32 &move) {
     return moveString;
 }
 
-void printEval(const Evaluation &eval) {
+void printMoves(const vector<u32> &moves) {
+    for (u32 move : moves) {
+        cout << moveString(move) << " ";
+    }
+    cout << endl;
+}
+
+void printEval(const Evaluation &eval, const vector<u32> &moves = vector<u32>()) {
     string evalString;
     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
         evalString = "M" + to_string((WHITE_WIN - eval.score)/2 + 1);
@@ -45,18 +52,12 @@ void printEval(const Evaluation &eval) {
         evalString = to_string(eval.score);
     }
     cout << "Eval: [" << evalString << "] ";
-    cout << "Best moves: ";
-    for (int i = eval.bestMoves.size() - 1; i >= 0; i--) {
-        cout << moveString(eval.bestMoves[i]) << " ";
+    if (moves.size() == 0) {
+        cout << "Best move: " << moveString(eval.bestMove) << endl;
+    } else {
+        cout << "Best moves: ";
+        printMoves(moves);
     }
-    cout << endl;
-}
-
-void printMoves(const vector<u32> &moves) {
-    for (u32 move : moves) {
-        cout << moveString(move) << " ";
-    }
-    cout << endl;
 }
 
 void printPosition(const Game::Game &game) {

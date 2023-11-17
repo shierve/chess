@@ -1,5 +1,8 @@
 #pragma once
 #include <stdint.h>
+#include <iostream>
+#include <string>
+using namespace std;
 
 typedef uint64_t u64;
 typedef uint32_t u32;
@@ -91,4 +94,15 @@ inline int pop_LSB(u64 &b) {
 }
 inline u64 set_bit_pure(u64 b, int i) {
     return b | (1ULL << i);
+}
+
+string toAlgebraic(const u16 &square) {
+    string squareStr = "";
+    squareStr += 'a' + (square % 8);
+    squareStr += '1' + (square / 8);
+    return squareStr;
+}
+
+u16 fromAlgebraic(const string &square) {
+    return (square[0] - 'a') + 8 * (square[1] - '1');
 }

@@ -4,6 +4,7 @@
 #include "board.cpp"
 #include "movegen.cpp"
 #include "piecetables.cpp"
+#include "game.cpp"
 using namespace std;
 
 struct Evaluation {
@@ -92,62 +93,62 @@ void orderMovesOnlyAttacks(vector<u32> &moves) {
     moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
 }
 
-int staticEvaluation(Game::Game game, int moveSize = 0) {
+int staticEvaluation(Board board, int moveSize = 0) {
     int whiteScore = 0;
     int blackScore = 0;
 
-    while (game.board.WPawn) {
-        int square = pop_LSB(game.board.WPawn);
+    while (board.WPawn) {
+        int square = pop_LSB(board.WPawn);
         whiteScore += Lookup::whitePawnValue(square);
     }
-    while (game.board.WKnight) {
-        int square = pop_LSB(game.board.WKnight);
+    while (board.WKnight) {
+        int square = pop_LSB(board.WKnight);
         whiteScore += Lookup::whiteKnightValue(square);
     }
-    while (game.board.WBishop) {
-        int square = pop_LSB(game.board.WBishop);
+    while (board.WBishop) {
+        int square = pop_LSB(board.WBishop);
         whiteScore += Lookup::whiteBishopValue(square);
     }
-    while (game.board.WRook) {
-        int square = pop_LSB(game.board.WRook);
+    while (board.WRook) {
+        int square = pop_LSB(board.WRook);
         whiteScore += Lookup::whiteRookValue(square);
     }
-    while (game.board.WQueen) {
-        int square = pop_LSB(game.board.WQueen);
+    while (board.WQueen) {
+        int square = pop_LSB(board.WQueen);
         whiteScore += Lookup::whiteQueenValue(square);
     }
 
-    while (game.board.BPawn) {
-        int square = pop_LSB(game.board.BPawn);
+    while (board.BPawn) {
+        int square = pop_LSB(board.BPawn);
         blackScore += Lookup::blackPawnValue(square);
     }
-    while (game.board.BKnight) {
-        int square = pop_LSB(game.board.BKnight);
+    while (board.BKnight) {
+        int square = pop_LSB(board.BKnight);
         blackScore += Lookup::blackKnightValue(square);
     }
-    while (game.board.BBishop) {
-        int square = pop_LSB(game.board.BBishop);
+    while (board.BBishop) {
+        int square = pop_LSB(board.BBishop);
         blackScore += Lookup::blackBishopValue(square);
     }
-    while (game.board.BRook) {
-        int square = pop_LSB(game.board.BRook);
+    while (board.BRook) {
+        int square = pop_LSB(board.BRook);
         blackScore += Lookup::blackRookValue(square);
     }
-    while (game.board.BQueen) {
-        int square = pop_LSB(game.board.BQueen);
+    while (board.BQueen) {
+        int square = pop_LSB(board.BQueen);
         blackScore += Lookup::blackQueenValue(square);
     }
 
-    int whiteKingSquare = get_LSB(game.board.WKing);
+    int whiteKingSquare = get_LSB(board.WKing);
     whiteScore += Lookup::whiteKingValue(whiteKingSquare, (blackScore + whiteScore) <= 3000);
-    int blackKingSquare = get_LSB(game.board.BKing);
+    int blackKingSquare = get_LSB(board.BKing);
     blackScore += Lookup::blackKingValue(blackKingSquare, (blackScore + whiteScore) <= 3000);
 
     return whiteScore - blackScore;
 }
 
 // Gets the best moves by checking the transposition table
-vector<u32> reconstructMoves(Game::Game game) {
+vector<u32> reconstructMoves(Game game) {
     vector<u32> moves;
     bool finished = false;
     while (!finished) {
@@ -160,17 +161,18 @@ vector<u32> reconstructMoves(Game::Game game) {
             finished = true;
         } else {
             moves.push_back(transpositionEntry->bestMove);
-            game = Move::apply(game, transpositionEntry->bestMove);
+            game.makeMove(transpositionEntry->bestMove);
         }
     }
     return moves;
 }
 
-bool isThreefoldRepetition(const Game::Game &g) {
-    if (g.lastPositions.size() >= 2) {
+bool isThreefoldRepetition(const Game &g) {
+    if (g.fullMoveNumber >= 2) {
         int repetitions = 0;
-        for (int i = g.lastPositions.size() - 2; i >= 0; i-=2) {
-            if (g.lastPositions[i] == g.zobristHash) {
+        int size = g.history.size();
+        for (int i = 2; i <= g.halfMoveClock; i+=2) {
+            if (g.history[size - i] == g.zobristHash) {
                 repetitions++;
             }
         }
@@ -181,30 +183,34 @@ bool isThreefoldRepetition(const Game::Game &g) {
     return false;
 }
 
-int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
-    auto moves = getCaptures(game);
+int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+    auto moves = Movegen::getCaptures(game);
     if (lastSquare != NO_SQUARE) {
         onlyMovesTo(moves, lastSquare);
     }
     if (moves.size() == 0) {
         if (isInCheck(game)) {
-            auto allMoves = getMoves(game);
-            if (allMoves.size() == 0) return game.whiteToMove ? BLACK_WIN : WHITE_WIN;
-            else return staticEvaluation(game) + (game.whiteToMove ? -90 : 90); // if it ends in a check we reward it
+            auto allMoves = Movegen::getMoves(game);
+            if (allMoves.size() == 0) {
+                int eval = game.whiteToMove ? BLACK_WIN : WHITE_WIN;
+                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                return eval;
+            }
+            else {
+                int eval = staticEvaluation(game.board) + (game.whiteToMove ? -90 : 90); // if it ends in a check we reward it
+                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+            }
         } else {
-            return staticEvaluation(game);
+            return staticEvaluation(game.board);
         }
     }
 
     orderMovesOnlyAttacks(moves);
-    vector<Game::Game> nextGames;
-    for (u32 move : moves) {
-        nextGames.push_back(Move::apply(game, move));
-    }
     if (game.whiteToMove) {
-        int maxEval = staticEvaluation(game); // give possibility to not do stupid captures
-        for (int i; i < nextGames.size(); i++) {
-            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, Move::to(moves[i]));
+        int maxEval = staticEvaluation(game.board); // give possibility to not do stupid captures
+        for (int i; i < moves.size(); i++) {
+            auto unmakeInfo = game.makeMove(moves[i]);
+            int eval = searchEvalOnlyCaptures(game, alpha, beta, Move::to(moves[i])); // TODO: all attacks??
             if (eval > maxEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -215,15 +221,18 @@ int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = 
                 alpha = max(alpha, eval);
                 maxEval = eval;
                 if (alpha >= beta) {
+                    game.unmakeMove(moves[i], unmakeInfo);
                     break;
                 }
             }
+            game.unmakeMove(moves[i], unmakeInfo);
         }
         return maxEval;
     } else {
-        int minEval = staticEvaluation(game);
-        for (int i; i < nextGames.size(); i++) {
-            int eval = searchEvalOnlyCaptures(nextGames[i], alpha, beta, Move::to(moves[i]));
+        int minEval = staticEvaluation(game.board);
+        for (int i; i < moves.size(); i++) {
+            auto unmakeInfo = game.makeMove(moves[i]);
+            int eval = searchEvalOnlyCaptures(game, alpha, beta, Move::to(moves[i])); // TODO: all attacks??
             if (eval < minEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -234,15 +243,17 @@ int searchEvalOnlyCaptures(const Game::Game &game, int alpha = -INF, int beta = 
                 beta = min(beta, eval);
                 minEval = eval;
                 if (alpha >= beta) {
+                    game.unmakeMove(moves[i], unmakeInfo);
                     break;
                 }
             }
+            game.unmakeMove(moves[i], unmakeInfo);
         }
         return minEval;
     }
 }
 
-Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
+Evaluation searchEval(Game &game, int depth, int currentDepth = 1, int alpha = -INF, int beta = INF, u16 lastSquare = -1) {
     if (isThreefoldRepetition(game)) {
         return Evaluation(DRAW, NO_MOVE);
     }
@@ -260,20 +271,20 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
     }
 
     if (depth == 0) {
-        int staticEv = staticEvaluation(game);
-        int capturesEv = searchEvalOnlyCaptures(game, max(staticEv, alpha), beta);
+        int staticEv = staticEvaluation(game.board);
+        int capturesEv = searchEvalOnlyCaptures(game, 0, max(staticEv, alpha), beta);
         if (game.whiteToMove) {
             auto eval = (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
-            Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+            // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
             return eval;
         } else {
             auto eval = (staticEv <= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
-            Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+            // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
             return eval;
         }
     }
 
-    auto moves = getMoves(game);
+    auto moves = Movegen::getMoves(game);
     if (moves.size() == 0) {
         if (isInCheck(game)) {
             auto eval = Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
@@ -287,14 +298,11 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
     }
 
     orderMoves(moves, bestMove);
-    vector<Game::Game> nextGames;
-    for (u32 move : moves) {
-        nextGames.push_back(Move::apply(game, move));
-    }
     if (game.whiteToMove) {
         Evaluation maxEval = Evaluation(-INF, {});
-        for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
+        for (int i; i < moves.size(); i++) {
+            auto unmakeInfo = game.makeMove(moves[i]);
+            Evaluation eval = searchEval(game, depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
             if (eval.score > maxEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score -= 1;
@@ -306,16 +314,19 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
                 maxEval = eval;
                 maxEval.bestMove = moves[i];
                 if (alpha >= beta) {
+                    game.unmakeMove(moves[i], unmakeInfo);
                     break;
                 }
             }
+            game.unmakeMove(moves[i], unmakeInfo);
         }
         Transposition::table.updateEntry(game.zobristHash, maxEval.score, depth, maxEval.bestMove);
         return maxEval;
     } else {
         Evaluation minEval = Evaluation(INF, {});
-        for (int i; i < nextGames.size(); i++) {
-            Evaluation eval = searchEval(nextGames[i], depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
+        for (int i; i < moves.size(); i++) {
+            auto unmakeInfo = game.makeMove(moves[i]);
+            Evaluation eval = searchEval(game, depth - 1, currentDepth + 1, alpha, beta, Move::to(moves[i]));
             if (eval.score < minEval.score) {
                 if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                     eval.score -= 1;
@@ -327,18 +338,21 @@ Evaluation searchEval(const Game::Game &game, int depth, int currentDepth = 1, i
                 minEval = eval;
                 minEval.bestMove = moves[i];
                 if (alpha >= beta) {
+                    game.unmakeMove(moves[i], unmakeInfo);
                     break;
                 }
             }
+            game.unmakeMove(moves[i], unmakeInfo);
         }
         Transposition::table.updateEntry(game.zobristHash, minEval.score, depth, minEval.bestMove);
         return minEval;
     }
 }
 
-Evaluation iterativeDeepening(const Game::Game &game, int depth) {
+Evaluation iterativeDeepening(Game &game, int depth) {
     Evaluation eval = Evaluation(0, {});
     for (int d = 1; d <= depth; d++) {
+        // cout << d << endl;
         eval = searchEval(game, d);
         if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
             break;
@@ -347,19 +361,19 @@ Evaluation iterativeDeepening(const Game::Game &game, int depth) {
     return eval;
 }
 
-bool isFinished(const Game::Game &g) {
+bool isFinished(const Game &g) {
     if (isThreefoldRepetition(g)) {
         return true;
     }
-    auto moves = getMoves(g);
+    auto moves = Movegen::getMoves(g);
     return moves.size() == 0;
 }
 
-int getResult(const Game::Game &g) {
+int getResult(const Game &g) {
     if (isThreefoldRepetition(g)) {
         return DRAW;
     }
-    auto moves = getMoves(g);
+    auto moves = Movegen::getMoves(g);
     assert(moves.size() == 0);
     if (isInCheck(g)) {
         return g.whiteToMove ? BLACK_WIN : WHITE_WIN;

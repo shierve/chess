@@ -13,8 +13,8 @@ namespace Play {
             Player() {
                 this->moves = vector<u32>();
             }
-            virtual u32 makeMove(const Game::Game &g, bool isRetry = false) = 0;
-            virtual void logMove(const Game::Game &g, u32 move) = 0;
+            virtual u32 makeMove(Game g, bool isRetry = false) = 0;
+            virtual void logMove(const Game &g, u32 move) = 0;
     };
 
     class EnginePlayer : public Player {
@@ -28,13 +28,13 @@ namespace Play {
                 this->depth = depth;
                 this->log = log;
             }
-            u32 makeMove(const Game::Game &g, bool isRetry = false) {
+            u32 makeMove(Game g, bool isRetry = false) {
                 Evaluation eval = iterativeDeepening(g, this->depth);
                 u32 move = eval.bestMove;
                 this->moves.push_back(move);
                 return move;
             }
-            void logMove(const Game::Game &g, u32 move) {
+            void logMove(const Game &g, u32 move) {
                 this->moves.push_back(move);
                 if (log) {
                     cout << "----------" << endl;
@@ -53,7 +53,7 @@ namespace Play {
             ConsolePlayer() {
                 this->moves = vector<u32>();
             }
-            u32 makeMove(const Game::Game &g, bool isRetry = false) {
+            u32 makeMove(Game g, bool isRetry = false) {
                 if (isRetry) {
                     cout << "Invalid move. Try again: ";
                 } else {
@@ -65,23 +65,23 @@ namespace Play {
                 cin >> moveS;
                 cout << endl;
                 try {
-                    u32 move = getMoveFromString(g, moveS);
+                    u32 move = g.getMoveFromString(moveS);
                     return move;
                 } catch (int e) {
                     return 0;
                 }
             }
-            void logMove(const Game::Game &g, u32 move) {
+            void logMove(const Game &g, u32 move) {
                 this->moves.push_back(move);
             }
     };
 
-    Game::Game start(Player &white, Player &black, string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1") {
+    Game start(Player &white, Player &black, string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1") {
         vector<u32> moves = vector<u32>();
-        Game::Game game = Game::fromFEN(fen);
+        Game game = Game::fromFEN(fen);
         bool finished = false;
         while (!finished) {
-            auto allowed = getMoves(game);
+            auto allowed = Movegen::getMoves(game);
             u32 move;
             if (game.whiteToMove) {
                 move = white.makeMove(game);
@@ -97,8 +97,8 @@ namespace Play {
                 black.logMove(game, move);
             }
             moves.push_back(move);
-            game = Move::apply(game, move);
-            finished = isFinished(game); // TODO: detect 3-fold repetition
+            game.makeMove(move);
+            finished = isFinished(game);
         }
         printBoard(game);
         printPosition(game);

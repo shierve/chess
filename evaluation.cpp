@@ -68,26 +68,33 @@ void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void orderMovesOnlyAttacks(vector<u32> &moves) {
+void orderMovesOnlyCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     vector<u32> highValueCaptures;
     vector<u32> pawnCaptures;
     vector<u32> otherCaptures;
+
+    bool bestMoveFound = false;
     for (u32 move : moves) {
+        if (move == bestMove) {
+            bestMoveFound = true;
+            continue;
+        }
         u16 from = Move::from(move);
         u16 to = Move::to(move);
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
-        if (pieceCaptured != NO_PIECE) {
-            if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-                highValueCaptures.push_back(move);
-            } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
-                pawnCaptures.push_back(move);
-            } else {
-                otherCaptures.push_back(move);
-            }
+        if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
+            highValueCaptures.push_back(move);
+        } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
+            pawnCaptures.push_back(move);
+        } else {
+            otherCaptures.push_back(move);
         }
     }
     moves.clear();
+    if (bestMoveFound) {
+        moves.push_back(bestMove);
+    }
     moves.insert(moves.end(), highValueCaptures.begin(), highValueCaptures.end());
     moves.insert(moves.end(), pawnCaptures.begin(), pawnCaptures.end());
     moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
@@ -184,10 +191,24 @@ bool isThreefoldRepetition(const Game &g) {
 }
 
 int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+    auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+    u32 bestMove = NO_MOVE;
+    if (transpositionEntry != nullptr) {
+        if (transpositionEntry->depth >= depth) {
+            return transpositionEntry->score;
+        }
+        // Depth doesn't matter if we found a forced checkmate
+        if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
+            return transpositionEntry->score;
+        }
+        bestMove = transpositionEntry->bestMove;
+    }
+
     auto moves = Movegen::getCaptures(game);
     if (lastSquare != NO_SQUARE) {
         onlyMovesTo(moves, lastSquare);
     }
+
     if (moves.size() == 0) {
         if (isInCheck(game)) {
             auto allMoves = Movegen::getMoves(game);
@@ -201,16 +222,21 @@ int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta
                 Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
             }
         } else {
-            return staticEvaluation(game.board);
+            int eval = staticEvaluation(game.board);
+            Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+            return eval;
         }
     }
 
-    orderMovesOnlyAttacks(moves);
+
+
+    orderMovesOnlyCaptures(moves, bestMove);
     if (game.whiteToMove) {
         int maxEval = staticEvaluation(game.board); // give possibility to not do stupid captures
+        u32 bestMove = NO_MOVE;
         for (int i; i < moves.size(); i++) {
             auto unmakeInfo = game.makeMove(moves[i]);
-            int eval = searchEvalOnlyCaptures(game, alpha, beta, Move::to(moves[i])); // TODO: all attacks??
+            int eval = searchEvalOnlyCaptures(game, alpha, beta, lastSquare);
             if (eval > maxEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -220,6 +246,7 @@ int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta
                 }
                 alpha = max(alpha, eval);
                 maxEval = eval;
+                bestMove = moves[i];
                 if (alpha >= beta) {
                     game.unmakeMove(moves[i], unmakeInfo);
                     break;
@@ -227,12 +254,14 @@ int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta
             }
             game.unmakeMove(moves[i], unmakeInfo);
         }
+        Transposition::table.updateEntry(game.zobristHash, maxEval, depth, bestMove);
         return maxEval;
     } else {
         int minEval = staticEvaluation(game.board);
+        int bestMove = NO_MOVE;
         for (int i; i < moves.size(); i++) {
             auto unmakeInfo = game.makeMove(moves[i]);
-            int eval = searchEvalOnlyCaptures(game, alpha, beta, Move::to(moves[i])); // TODO: all attacks??
+            int eval = searchEvalOnlyCaptures(game, alpha, beta, lastSquare);
             if (eval < minEval) {
                 if (eval > WHITE_CHECKMATE_THRESHOLD) {
                     eval -= 1;
@@ -242,6 +271,7 @@ int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta
                 }
                 beta = min(beta, eval);
                 minEval = eval;
+                bestMove = moves[i];
                 if (alpha >= beta) {
                     game.unmakeMove(moves[i], unmakeInfo);
                     break;
@@ -249,6 +279,7 @@ int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta
             }
             game.unmakeMove(moves[i], unmakeInfo);
         }
+        Transposition::table.updateEntry(game.zobristHash, minEval, depth, bestMove);
         return minEval;
     }
 }

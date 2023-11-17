@@ -49,16 +49,16 @@ void puzzleBenchmark() {
     auto moves = reconstructMoves(game);
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
-    // V0: 35839ms | M1: 32293ms
-    // Attacks only to last move: 11797ms | M1: 10169ms
-    // Better bb static evaluation: 28706ms
-    // With zobrist (no tp tables): 29762ms | M1: 22138ms
-    // With Transposition Tables: M1: 11416ms
-    // With tp (not accessed): M1: 28240ms
-    // Better onlycaptures eval: M1: 7413ms
-    // Iterative deepening: M1: 1265ms
-    // With 3-fold repetition: M1: 3555ms
-    // With makeMove / unmakeMove: M1: 853ms
+    // Benchmark times on M1:
+    // V0: 32293ms
+    // With zobrist (no tp tables): 22138ms
+    // With tp (not accessed): 28240ms
+    // With Transposition Tables: 11416ms
+    // Better onlycaptures eval: 7413ms
+    // Iterative deepening: 1265ms
+    // With 3-fold repetition: 3555ms
+    // With makeMove / unmakeMove: 853ms
+    // make/unmake + allCaptures: 1182ms
 }
 
 void perftTest() {

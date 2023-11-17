@@ -3,9 +3,9 @@
 #include <vector>
 #include <chrono>
 #include <algorithm>
-#include "../movegen.cpp"
-#include "../board.cpp"
-#include "../zobrist/zobrist.cpp"
+#include "../src/movegen.cpp"
+#include "../src/board.cpp"
+#include "../src/evaluation.cpp"
 using namespace std;
 
 u64 movenumber(u32 move) {
@@ -172,7 +172,6 @@ void moveApplicationTests() {
     ui = game.makeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
     assert(game.getFEN() == "5k2/8/3P4/7r/8/8/8/K7 b - - 0 1");
     game.unmakeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true), ui);
-    cout << game.getFEN() << endl;
     assert(game.getFEN() == "5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
 
     // En passant (black)
@@ -248,6 +247,28 @@ void zobristTests() {
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
 }
 
+void puzzleBenchmark() {
+    // Transposition::table.clear();
+    // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
+    Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    auto start = chrono::high_resolution_clock::now();
+    Evaluation eval = iterativeDeepening(game, 8);
+    auto stop = chrono::high_resolution_clock::now();
+    auto moves = reconstructMoves(game);
+    assert(eval.score == whiteMateIn(4));
+    cout << "Benchmark time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
+    // Benchmark times on M1:
+    // V0: 32293ms
+    // With zobrist (no tp tables): 22138ms
+    // With tp (not accessed): 28240ms
+    // With Transposition Tables: 11416ms
+    // Better onlycaptures eval: 7413ms
+    // Iterative deepening: 1265ms
+    // With 3-fold repetition: 3555ms
+    // With makeMove / unmakeMove: 853ms
+    // make/unmake + allCaptures: 1182ms
+}
+
 int main() {
     M42::init();
     Zobrist::init();
@@ -257,6 +278,7 @@ int main() {
     moveApplicationTests();
     perftTests();
     zobristTests();
+    puzzleBenchmark();
     auto stop = chrono::high_resolution_clock::now();
 
     cout << "All tests passed in " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms!" << endl;

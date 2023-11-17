@@ -1,5 +1,6 @@
 #pragma once
-#include <iostream>
+#include <thread>
+#include <condition_variable>
 #include "zobrist/transpositiontable.cpp"
 #include "board.cpp"
 #include "movegen.cpp"
@@ -389,6 +390,30 @@ Evaluation iterativeDeepening(Game &game, int depth) {
             break;
         }
     }
+    return eval;
+}
+
+Evaluation search(Game &game, int time_ms) {
+    auto startTime = chrono::high_resolution_clock::now();
+
+    Evaluation eval = Evaluation(0, {});
+    int depth = 1;
+
+    while (true) {
+        eval = searchEval(game, depth);
+        if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
+            break;
+        }
+        auto currentTime = chrono::high_resolution_clock::now();
+        auto elapsedTime = chrono::duration_cast<chrono::milliseconds>(currentTime - startTime).count();
+        if (elapsedTime >= time_ms) {
+            break;
+        }
+        depth++;
+    }
+
+    cout << "Depth: " << depth << endl;
+
     return eval;
 }
 

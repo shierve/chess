@@ -43,10 +43,10 @@ void printMoves(const vector<u32> &moves) {
 void printEval(const Evaluation &eval, const vector<u32> &moves = vector<u32>()) {
     string evalString;
     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
-        evalString = "M" + to_string((WHITE_WIN - eval.score)/2 + 1);
+        evalString = "M" + to_string((WHITE_WIN - eval.score - 1)/2 + 1);
     }
     else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
-        evalString = "-M" + to_string((WHITE_WIN + eval.score)/2 + 1);
+        evalString = "-M" + to_string((WHITE_WIN + eval.score - 1)/2 + 1);
     }
     else {
         evalString = to_string(eval.score);

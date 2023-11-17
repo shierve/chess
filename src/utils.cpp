@@ -103,6 +103,14 @@ string toAlgebraic(const u16 &square) {
     return squareStr;
 }
 
-u16 fromAlgebraic(const string &square) {
+constexpr u16 fromAlgebraic(const string &square) {
     return (square[0] - 'a') + 8 * (square[1] - '1');
+}
+
+constexpr int whiteMateIn(int moves) {
+    return WHITE_WIN - ((moves - 1) * 2) - 1;
+}
+
+constexpr int wlackMateIn(int moves) {
+    return BLACK_WIN + ((moves - 1) * 2) + 1;
 }

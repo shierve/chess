@@ -3,13 +3,11 @@
 #include <vector>
 #include <algorithm>
 #include <chrono>
-#include "movegen.cpp"
-#include "board.cpp"
-#include "evaluation.cpp"
-#include "print.cpp"
-#include "play/play.cpp"
-#include "zobrist/zobrist.cpp"
-#include "zobrist/transpositiontable.cpp"
+#include "src/movegen.cpp"
+#include "src/board.cpp"
+#include "src/evaluation.cpp"
+#include "src/print.cpp"
+#include "src/play/play.cpp"
 using namespace std;
 
 void evalTest() {

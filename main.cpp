@@ -8,20 +8,22 @@
 #include "src/evaluation.cpp"
 #include "src/print.cpp"
 #include "src/play/play.cpp"
+#include "src/search.cpp"
 using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1");
-
+    Game game = Game::fromFEN("r1bqkbnr/pppn1ppp/8/3Np2Q/3pP3/8/PPPP1PPP/R1B1KBNR w KQkq - 0 1");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-    // game = applyMove(game, Move(fromAlgebraic("e2"), fromAlgebraic("a6"), BISHOP, BISHOP, NO_PIECE, false));
+    // game.makeMove(Move::Move(fromAlgebraic("f1"), fromAlgebraic("b5"), BISHOP, NO_PIECE, NO_PIECE, false));
     // printBoard(game);
     printPosition(game);
 
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = iterativeDeepening(game, 6);
+    Evaluation eval = Search::iterativeDeepening(game, 6);
+    // Evaluation eval = Search::searchEval<true>(game, 6);
+    cout << "6: " << moveString(eval.bestMove) << endl;
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board) << endl;
     auto moves = reconstructMoves(game);
@@ -42,7 +44,7 @@ void puzzleBenchmark() {
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
     // Evaluation eval = searchEval(game, 8);
-    Evaluation eval = iterativeDeepening(game, 8);
+    Evaluation eval = Search::iterativeDeepening(game, 8);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = reconstructMoves(game);
     printEval(eval, moves);
@@ -70,7 +72,7 @@ void perftTest() {
 }
 
 void play() {
-    auto p1 = Play::EnginePlayer(6, true);
+    auto p1 = Play::EnginePlayer(1000, true);
     auto p2 = Play::ConsolePlayer();
     Play::start(p1, p1);
 }
@@ -85,8 +87,8 @@ int main() {
     stop = chrono::high_resolution_clock::now();
     cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 
-    // evalTest();
+    evalTest();
     // play();
-    puzzleBenchmark();
+    // puzzleBenchmark();
     // perftTest();
 }

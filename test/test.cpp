@@ -6,6 +6,7 @@
 #include "../src/movegen.cpp"
 #include "../src/board.cpp"
 #include "../src/evaluation.cpp"
+#include "../src/search.cpp"
 using namespace std;
 
 u64 movenumber(u32 move) {
@@ -252,7 +253,7 @@ void puzzleBenchmark() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = iterativeDeepening(game, 8);
+    Evaluation eval = Search::iterativeDeepening(game, 8);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = reconstructMoves(game);
     assert(eval.score == whiteMateIn(4));

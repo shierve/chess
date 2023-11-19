@@ -61,6 +61,7 @@ const int INF = 1000000000;
 const int WHITE_WIN = 100000000;
 const int BLACK_WIN = -100000000;
 const int DRAW = 0;
+const int NO_EVAL = INF;
 const int WHITE_CHECKMATE_THRESHOLD = 10000000;
 const int BLACK_CHECKMATE_THRESHOLD = -10000000;
 

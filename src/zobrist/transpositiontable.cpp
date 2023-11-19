@@ -13,7 +13,7 @@ struct TranspositionEntry {
 
 class TranspositionTable {
     private:
-        static const size_t maxSize = 10000000; // 24bytes * 10M = 240MB
+        static const size_t maxSize = 20000000; // 24bytes * 20M = 480MB
         std::unordered_map<uint64_t, std::list<TranspositionEntry>::iterator> table;
         std::list<TranspositionEntry> entryList;
     public:
@@ -29,10 +29,16 @@ class TranspositionTable {
                 entryList.splice(entryList.begin(), entryList, it->second);
             } else {
                 if (table.size() >= maxSize) {
-                    auto last = entryList.end();
-                    --last;
-                    table.erase(last->zobristKey);
-                    entryList.pop_back();
+                    // clear 30% of the table
+                    cout << "clearing table" << endl;
+                    for (int i = 0; i < maxSize * 0.3; i++) {
+                        auto last = entryList.end();
+                        --last;
+                        table.erase(last->zobristKey);
+                        entryList.pop_back();
+                    }
+                    // table.clear();
+                    cout << "table cleared" << endl;
                 }
 
                 entryList.push_front({zobristKey, score, depth, bestMove});

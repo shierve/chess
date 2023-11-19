@@ -2,7 +2,9 @@
 #include "../movegen.cpp"
 #include "../board.cpp"
 #include "../print.cpp"
+#include "../search.cpp"
 #include <iostream>
+#include <chrono>
 using namespace std;
 
 namespace Play {
@@ -14,33 +16,36 @@ namespace Play {
                 this->moves = vector<u32>();
             }
             virtual u32 makeMove(Game g, bool isRetry = false) = 0;
-            virtual void logMove(const Game &g, u32 move) = 0;
+            virtual void logMove(const Game &g, u32 move, int time) = 0;
     };
 
     class EnginePlayer : public Player {
         private:
             vector<u32> moves;
-            int depth;
+            int time;
             bool log;
         public:
-            EnginePlayer(int depth, bool log = false) {
+            EnginePlayer(int time_ms, bool log = false) {
                 this->moves = vector<u32>();
-                this->depth = depth;
+                this->time = time_ms;
                 this->log = log;
             }
             u32 makeMove(Game g, bool isRetry = false) {
-                Evaluation eval = iterativeDeepening(g, this->depth);
+                // Evaluation eval = iterativeDeepening(g, this->depth);
+                Evaluation eval = Search::search(g, this->time);
                 u32 move = eval.bestMove;
                 this->moves.push_back(move);
+                Transposition::table.clear();
                 return move;
             }
-            void logMove(const Game &g, u32 move) {
+            void logMove(const Game &g, u32 move, int time) {
                 this->moves.push_back(move);
                 if (log) {
                     cout << "----------" << endl;
                     printBoard(g);
                     printPosition(g);
-                    cout << endl << "Engine move: " << moveString(move) << endl << endl;
+                    cout << endl << "Engine move: " << moveString(move) << endl;
+                    cout << "Played in " << time << "ms" << endl << endl;
                     cout << "----------" << endl;
                 }
             }
@@ -63,7 +68,6 @@ namespace Play {
                 }
                 string moveS;
                 cin >> moveS;
-                cout << endl;
                 try {
                     u32 move = g.getMoveFromString(moveS);
                     return move;
@@ -71,7 +75,8 @@ namespace Play {
                     return 0;
                 }
             }
-            void logMove(const Game &g, u32 move) {
+            void logMove(const Game &g, u32 move, int time) {
+                cout << "Played in " << time << "ms" << endl;
                 this->moves.push_back(move);
             }
     };
@@ -84,25 +89,31 @@ namespace Play {
             auto allowed = Movegen::getMoves(game);
             u32 move;
             if (game.whiteToMove) {
+                auto start = chrono::high_resolution_clock::now();
                 move = white.makeMove(game);
                 while (move == 0 || find(allowed.begin(), allowed.end(), move) == allowed.end()) {
                     move = white.makeMove(game, true);
                 }
-                white.logMove(game, move);
+                auto stop = chrono::high_resolution_clock::now();
+                int time = chrono::duration_cast<chrono::milliseconds>(stop - start).count();
+                white.logMove(game, move, time);
             } else {
+                auto start = chrono::high_resolution_clock::now();
                 move = black.makeMove(game);
                 while (move == 0 || find(allowed.begin(), allowed.end(), move) == allowed.end()) {
                     move = black.makeMove(game, true);
                 }
-                black.logMove(game, move);
+                auto stop = chrono::high_resolution_clock::now();
+                int time = chrono::duration_cast<chrono::milliseconds>(stop - start).count();
+                black.logMove(game, move, time);
             }
             moves.push_back(move);
             game.makeMove(move);
-            finished = isFinished(game);
+            finished = Search::isFinished(game);
         }
         printBoard(game);
         printPosition(game);
-        int result = getResult(game);
+        int result = Search::getResult(game);
         string resultS = (result > 0) ? "1-0" : (result < 0) ? "0-1" : "1/2-1/2";
         cout << endl << "Game finished. Result: " << resultS << endl;
         printMoves(moves);

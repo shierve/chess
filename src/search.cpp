@@ -1,0 +1,306 @@
+#pragma once
+#include "evaluation.cpp"
+
+namespace Search {
+    chrono::steady_clock::time_point startTime;
+    int timer_ms = 0;
+    int bestRootEval = NO_EVAL;
+    u32 bestRootMove = NO_MOVE;
+
+    bool timeOver() {
+        if (timer_ms == 0) {
+            return false;
+        }
+        auto currentTime = chrono::high_resolution_clock::now();
+        auto elapsedTime = chrono::duration_cast<chrono::milliseconds>(currentTime - startTime).count();
+        return elapsedTime >= timer_ms;
+    }
+
+    bool isThreefoldRepetition(const Game &g) {
+        if (g.history.size() >= 2) {
+            int repetitions = 0;
+            int size = g.history.size();
+            for (int i = 2; i <= g.halfMoveClock; i+=2) {
+                if (g.history[size - i] == g.zobristHash) {
+                    repetitions++;
+                }
+            }
+            if (repetitions >= 2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+        if (timeOver()) {
+            return NO_EVAL;
+        }
+        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        u32 bestMove = NO_MOVE;
+        if (transpositionEntry != nullptr) {
+            if (transpositionEntry->depth >= depth) {
+                return transpositionEntry->score;
+            }
+            // Depth doesn't matter if we found a forced checkmate
+            if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
+                return transpositionEntry->score;
+            }
+            bestMove = transpositionEntry->bestMove;
+        }
+
+        auto moves = Movegen::getCaptures(game);
+        if (lastSquare != NO_SQUARE) {
+            onlyMovesTo(moves, lastSquare);
+        }
+
+        if (moves.size() == 0) {
+            if (isInCheck(game)) {
+                auto allMoves = Movegen::getMoves(game);
+                if (allMoves.size() == 0) {
+                    int eval = game.whiteToMove ? BLACK_WIN : WHITE_WIN;
+                    Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                    return eval;
+                }
+                else {
+                    int eval = staticEvaluation(game.board) + (game.whiteToMove ? -90 : 90); // if it ends in a check we reward it
+                    Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                }
+            } else {
+                int eval = staticEvaluation(game.board);
+                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                return eval;
+            }
+        }
+
+
+
+        orderMovesOnlyCaptures(moves, bestMove);
+        if (game.whiteToMove) {
+            int maxEval = staticEvaluation(game.board); // give possibility to not do stupid captures
+            u32 bestMove = NO_MOVE;
+            for (int i; i < moves.size(); i++) {
+                auto unmakeInfo = game.makeMove(moves[i]);
+                int eval = searchEvalOnlyCaptures(game, depth - 1, alpha, beta, lastSquare);
+                if (eval > maxEval && eval != NO_EVAL) {
+                    if (eval > WHITE_CHECKMATE_THRESHOLD) {
+                        eval -= 1;
+                    }
+                    else if (eval < BLACK_CHECKMATE_THRESHOLD) {
+                        eval += 1;
+                    }
+                    alpha = max(alpha, eval);
+                    maxEval = eval;
+                    bestMove = moves[i];
+                    if (alpha >= beta) {
+                        game.unmakeMove(moves[i], unmakeInfo);
+                        break;
+                    }
+                }
+                game.unmakeMove(moves[i], unmakeInfo);
+            }
+            Transposition::table.updateEntry(game.zobristHash, maxEval, depth, bestMove);
+            return maxEval;
+        } else {
+            int minEval = staticEvaluation(game.board);
+            int bestMove = NO_MOVE;
+            for (int i; i < moves.size(); i++) {
+                auto unmakeInfo = game.makeMove(moves[i]);
+                int eval = searchEvalOnlyCaptures(game, depth - 1, alpha, beta, lastSquare);
+                if (eval < minEval && eval != NO_EVAL) {
+                    if (eval > WHITE_CHECKMATE_THRESHOLD) {
+                        eval -= 1;
+                    }
+                    else if (eval < BLACK_CHECKMATE_THRESHOLD) {
+                        eval += 1;
+                    }
+                    beta = min(beta, eval);
+                    minEval = eval;
+                    bestMove = moves[i];
+                    if (alpha >= beta) {
+                        game.unmakeMove(moves[i], unmakeInfo);
+                        break;
+                    }
+                }
+                game.unmakeMove(moves[i], unmakeInfo);
+            }
+            Transposition::table.updateEntry(game.zobristHash, minEval, depth, bestMove);
+            return minEval;
+        }
+    }
+
+    template<bool IsRoot>
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+        if (timeOver()) {
+            return Evaluation(NO_EVAL, NO_MOVE);
+        }
+        if (isThreefoldRepetition(game)) {
+            return Evaluation(DRAW, NO_MOVE);
+        }
+        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        u32 bestMove = NO_MOVE;
+        if (transpositionEntry != nullptr) {
+            if (transpositionEntry->depth >= depth) {
+                return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+            }
+            // Depth doesn't matter if we found a forced checkmate
+            if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
+                return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+            }
+            bestMove = transpositionEntry->bestMove;
+        }
+
+        if (depth == 0) {
+            int staticEv = staticEvaluation(game.board);
+            int capturesEv = searchEvalOnlyCaptures(game, 0, max(staticEv, alpha), beta, lastSquare);
+            if (game.whiteToMove) {
+                auto eval = (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
+                // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+                return eval;
+            } else {
+                auto eval = (staticEv <= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
+                // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
+                return eval;
+            }
+        }
+
+        auto moves = Movegen::getMoves(game);
+        if (moves.size() == 0) {
+            if (isInCheck(game)) {
+                auto eval = Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
+                Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+                return eval;
+            } else {
+                auto eval = Evaluation(0, {});
+                Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+                return eval;
+            }
+        }
+
+        orderMoves(moves, bestMove);
+        if (game.whiteToMove) {
+            Evaluation maxEval = Evaluation(-INF, {});
+            for (int i; i < moves.size(); i++) {
+                auto unmakeInfo = game.makeMove(moves[i]);
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
+                if (eval.score > maxEval.score && eval.score != NO_EVAL) {
+                    if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
+                        eval.score -= 1;
+                    }
+                    else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                        eval.score += 1;
+                    }
+                    alpha = max(alpha, eval.score);
+                    maxEval = eval;
+                    maxEval.bestMove = moves[i];
+                    if constexpr (IsRoot) {
+                        bestRootEval = maxEval.score;
+                        bestRootMove = maxEval.bestMove;
+                    }
+                    if (alpha >= beta) {
+                        game.unmakeMove(moves[i], unmakeInfo);
+                        break;
+                    }
+                }
+                game.unmakeMove(moves[i], unmakeInfo);
+            }
+            Transposition::table.updateEntry(game.zobristHash, maxEval.score, depth, maxEval.bestMove);
+            return maxEval;
+        } else {
+            Evaluation minEval = Evaluation(INF, {});
+            for (int i; i < moves.size(); i++) {
+                auto unmakeInfo = game.makeMove(moves[i]);
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
+                if (eval.score < minEval.score && eval.score != NO_EVAL) {
+                    if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
+                        eval.score -= 1;
+                    }
+                    else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                        eval.score += 1;
+                    }
+                    beta = min(beta, eval.score);
+                    minEval = eval;
+                    minEval.bestMove = moves[i];
+                    if constexpr (IsRoot) {
+                        bestRootEval = minEval.score;
+                        bestRootMove = minEval.bestMove;
+                    }
+                    if (alpha >= beta) {
+                        game.unmakeMove(moves[i], unmakeInfo);
+                        break;
+                    }
+                }
+                game.unmakeMove(moves[i], unmakeInfo);
+            }
+            Transposition::table.updateEntry(game.zobristHash, minEval.score, depth, minEval.bestMove);
+            return minEval;
+        }
+    }
+
+    Evaluation iterativeDeepening(Game &game, int depth) {
+        Evaluation eval = Evaluation(0, NO_MOVE);
+        for (int d = 1; d <= depth; d++) {
+            // cout << d << endl;
+            eval = searchEval<true>(game, d);
+            if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                break;
+            }
+        }
+        return eval;
+    }
+
+    Evaluation search(Game &game, int time_ms) {
+        startTime = chrono::high_resolution_clock::now();
+        timer_ms = time_ms;
+        bestRootEval = NO_EVAL;
+        bestRootMove = NO_MOVE;
+
+        vector<Evaluation> evals;
+        int depth = 1;
+        while (true) {
+            Evaluation eval = searchEval<true>(game, depth);
+            evals.push_back(eval);
+            if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
+                bestRootEval = eval.score;
+                bestRootMove = eval.bestMove;
+                break;
+            }
+            if (timeOver()) {
+                break;
+            }
+            depth++;
+        }
+
+        // cout << "Depth: " << depth << endl;
+
+        Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
+        bestEval = evals[evals.size() - 2];
+
+        int timer_ms = 0;
+        bestRootEval = NO_EVAL;
+        bestRootMove = NO_MOVE;
+
+        return bestEval;
+    }
+
+    bool isFinished(const Game &g) {
+        if (isThreefoldRepetition(g)) {
+            return true;
+        }
+        auto moves = Movegen::getMoves(g);
+        return moves.size() == 0;
+    }
+
+    int getResult(const Game &g) {
+        if (isThreefoldRepetition(g)) {
+            return DRAW;
+        }
+        auto moves = Movegen::getMoves(g);
+        assert(moves.size() == 0);
+        if (isInCheck(g)) {
+            return g.whiteToMove ? BLACK_WIN : WHITE_WIN;
+        } else {
+            return DRAW;
+        }
+    }
+}

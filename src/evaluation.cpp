@@ -175,3 +175,20 @@ vector<u32> reconstructMoves(Game game) {
     return moves;
 }
 
+bool insufficientMaterial(const Board &board) {
+    if (board.WPawn || board.BPawn) return false;
+    if (board.WRook || board.BRook) return false;
+    if (board.BQueen || board.WQueen) return false;
+    if (board.WKnight && board.WBishop) return false;
+    if (board.BKnight && board.BBishop) return false;
+    if (countSetBits(board.WBishop) > 1 || countSetBits(board.BBishop) > 1) return false; // TODO: check if they are different color? very weird case -> requires promoting to bishop
+
+    // 2 knights vs king + minor piece
+    if (countSetBits(board.WKnight) > 1 && (board.BBishop || board.BKnight)) return false;
+    if (countSetBits(board.BKnight) > 1 && (board.WBishop || board.WKnight)) return false;
+
+    // 2+ knights
+    if (countSetBits(board.WKnight) > 2 || countSetBits(board.BKnight) > 2) return false;
+
+    return true; 
+}

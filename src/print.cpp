@@ -3,6 +3,7 @@
 #include <string>
 #include "utils.cpp"
 #include "evaluation.cpp"
+#include "movegen.cpp"
 #include "board.cpp"
 using namespace std;
 
@@ -107,4 +108,105 @@ void printBoard(const Game &game) {
         cout << endl << "  +---+---+---+---+---+---+---+---+" << endl;
     }
     cout << "    a   b   c   d   e   f   g   h" << endl;
+}
+
+string getSanMove(Game game, const u32 &move) {
+    u16 from = Move::from(move);
+    u16 to = Move::to(move);
+    u16 pieceMoved = Move::pieceMoved(move);
+    u16 pieceCaptured = Move::pieceCaptured(move);
+    u16 piecePromoted = Move::promotedTo(move);
+    bool isEnPassant = Move::isEnPassant(move);
+    auto ui = game.makeMove(move);
+    bool isCheck = isInCheck(game);
+    bool isCheckmate = isCheck && Movegen::getMoves(game).size() == 0;
+    game.unmakeMove(move, ui);
+
+    auto moves = Movegen::getMoves(game);
+
+    string san = "";
+    if (pieceMoved == KING) {
+        if (to - from == 2) {
+            return "O-O";
+        } else if (from - to == 2) {
+            return "O-O-O";
+        }
+    }
+    if (pieceMoved != PAWN) {
+        san += pieceString(pieceMoved);
+    }
+    // detect ambiguity
+    bool ambiguous = false;
+    bool differentFile = true;
+    bool differentRank = true;
+    for (u32 move2 : moves) {
+        if (move2 != move && Move::pieceMoved(move2) == pieceMoved && Move::to(move2) == to) {
+            u16 f = Move::from(move2);
+            if (f % 8 == from % 8) {
+                differentFile = false;
+            }
+            if (f / 8 == from / 8) {
+                differentRank = false;
+            }
+            ambiguous = true;
+        }
+    }
+    if (ambiguous && pieceMoved != PAWN) {
+        if (differentFile) {
+            san += from % 8 + 'a';
+        } else if (differentRank) {
+            san += from / 8 + '1';
+        } else {
+            san += toAlgebraic(from);
+        }
+    }
+    if (pieceCaptured != NO_PIECE) {
+        if (pieceMoved == PAWN) {
+            san += from % 8 + 'a';
+        }
+        san += "x";
+    }
+    san += toAlgebraic(to);
+    if (piecePromoted != NO_PIECE) {
+        san += "=";
+        san += pieceString(piecePromoted);
+    }
+    if (isCheckmate) {
+        san += "#";
+    } else if (isCheck) {
+        san += "+";
+    }
+    return san;
+}
+
+string getPgn(vector<u32> moves, string initialFEN = "") {
+    Game game = Game::fromFEN((initialFEN == "") ? START_POSITION : initialFEN);
+    string pgn = "";
+    pgn += "[Event \"?\"]\n";
+    pgn += "[Site \"?\"]\n";
+    pgn += "[Date \"????.??.??\"]\n";
+    pgn += "[Round \"?\"]\n";
+    pgn += "[White \"?\"]\n";
+    pgn += "[Black \"?\"]\n";
+    pgn += "[Result \"*\"]\n";
+    if (initialFEN != "") {
+        pgn += "[SetUp \"1\"]";
+        pgn += "[FEN \"" + initialFEN + "\"]\n";
+    }
+    pgn += "\n";
+    int moveNum = 1;
+    for (int i = 0; i < moves.size(); i++) {
+        if (i % 2 == 0) {
+            pgn += to_string(moveNum) + ". ";
+            moveNum++;
+        }
+        pgn += getSanMove(game, moves[i]);
+        if (i % 2 == 0) {
+            pgn += " ";
+        } else {
+            pgn += "\n";
+        }
+        game.makeMove(moves[i]);
+    }
+    return pgn;
 }

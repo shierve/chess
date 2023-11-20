@@ -1,8 +1,16 @@
 #pragma once
+#include <chrono>
 #include "evaluation.cpp"
 
+struct SearchResult {
+    Evaluation eval;
+    int depth;
+
+    SearchResult(Evaluation eval, int depth) : eval(eval), depth(depth) {}
+};
+
 namespace Search {
-    chrono::steady_clock::time_point startTime;
+    chrono::high_resolution_clock::time_point startTime;
     int timer_ms = 0;
     int bestRootEval = NO_EVAL;
     u32 bestRootMove = NO_MOVE;
@@ -36,14 +44,13 @@ namespace Search {
         if (timeOver()) {
             return NO_EVAL;
         }
+        if (insufficientMaterial(game.board)) {
+            return DRAW;
+        }
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         u32 bestMove = NO_MOVE;
         if (transpositionEntry != nullptr) {
             if (transpositionEntry->depth >= depth) {
-                return transpositionEntry->score;
-            }
-            // Depth doesn't matter if we found a forced checkmate
-            if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
                 return transpositionEntry->score;
             }
             bestMove = transpositionEntry->bestMove;
@@ -99,7 +106,9 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            Transposition::table.updateEntry(game.zobristHash, maxEval, depth, bestMove);
+            if (bestMove != NO_MOVE) {
+                Transposition::table.updateEntry(game.zobristHash, maxEval, depth, bestMove);
+            }
             return maxEval;
         } else {
             int minEval = staticEvaluation(game.board);
@@ -124,7 +133,9 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            Transposition::table.updateEntry(game.zobristHash, minEval, depth, bestMove);
+            if (bestMove != NO_MOVE) {
+                Transposition::table.updateEntry(game.zobristHash, minEval, depth, bestMove);
+            }
             return minEval;
         }
     }
@@ -134,6 +145,9 @@ namespace Search {
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
+        if (insufficientMaterial(game.board)) {
+            return Evaluation(DRAW, NO_MOVE);
+        }
         if (isThreefoldRepetition(game)) {
             return Evaluation(DRAW, NO_MOVE);
         }
@@ -141,10 +155,6 @@ namespace Search {
         u32 bestMove = NO_MOVE;
         if (transpositionEntry != nullptr) {
             if (transpositionEntry->depth >= depth) {
-                return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
-            }
-            // Depth doesn't matter if we found a forced checkmate
-            if (transpositionEntry->score >= WHITE_CHECKMATE_THRESHOLD || transpositionEntry->score <= BLACK_CHECKMATE_THRESHOLD) {
                 return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
             }
             bestMove = transpositionEntry->bestMove;
@@ -179,7 +189,7 @@ namespace Search {
 
         orderMoves(moves, bestMove);
         if (game.whiteToMove) {
-            Evaluation maxEval = Evaluation(-INF, {});
+            Evaluation maxEval = Evaluation(-INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
@@ -204,10 +214,12 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            Transposition::table.updateEntry(game.zobristHash, maxEval.score, depth, maxEval.bestMove);
+            if (maxEval.score != -INF) {
+                Transposition::table.updateEntry(game.zobristHash, maxEval.score, depth, maxEval.bestMove);
+            }
             return maxEval;
         } else {
-            Evaluation minEval = Evaluation(INF, {});
+            Evaluation minEval = Evaluation(INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
@@ -232,12 +244,15 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            Transposition::table.updateEntry(game.zobristHash, minEval.score, depth, minEval.bestMove);
+            if (minEval.score != INF) {
+                Transposition::table.updateEntry(game.zobristHash, minEval.score, depth, minEval.bestMove);
+            }
             return minEval;
         }
     }
 
     Evaluation iterativeDeepening(Game &game, int depth) {
+        Transposition::table.clear();
         Evaluation eval = Evaluation(0, NO_MOVE);
         for (int d = 1; d <= depth; d++) {
             // cout << d << endl;
@@ -249,38 +264,42 @@ namespace Search {
         return eval;
     }
 
-    Evaluation search(Game &game, int time_ms) {
+    SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
         timer_ms = time_ms;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
 
         vector<Evaluation> evals;
+        bool timedOut = false;
         int depth = 1;
         while (true) {
             Evaluation eval = searchEval<true>(game, depth);
             evals.push_back(eval);
+            if (timeOver()) {
+                timedOut = true;
+                break;
+            }
             if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
                 bestRootEval = eval.score;
                 bestRootMove = eval.bestMove;
                 break;
             }
-            if (timeOver()) {
-                break;
-            }
             depth++;
         }
 
-        // cout << "Depth: " << depth << endl;
-
-        Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
-        // bestEval = evals[evals.size() - 2];
+        // for (int i = 0; i < evals.size(); i++) {
+        //     cout << moveString(evals[i].bestMove) << " ";
+        // }
+        // cout << endl;
+        Evaluation bestEval = timedOut && evals.size() >= 2 ? evals[evals.size() - 2] : evals[evals.size() - 1];
+        // Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
 
         int timer_ms = 0;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
 
-        return bestEval;
+        return SearchResult(bestEval, depth);
     }
 
     bool isFinished(const Game &g) {

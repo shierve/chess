@@ -23,28 +23,44 @@ namespace Play {
         private:
             vector<u32> moves;
             int time;
+            int lastDepth;
             bool log;
         public:
             EnginePlayer(int time_ms, bool log = false) {
                 this->moves = vector<u32>();
                 this->time = time_ms;
                 this->log = log;
+                this->lastDepth = 0;
             }
             u32 makeMove(Game g, bool isRetry = false) {
-                // Evaluation eval = iterativeDeepening(g, this->depth);
-                Evaluation eval = Search::search(g, this->time);
-                u32 move = eval.bestMove;
-                this->moves.push_back(move);
-                Transposition::table.clear();
+                auto search = Search::search(g, this->time);
+                u32 move = search.eval.bestMove;
+                if (isRetry) {
+                    cout << endl;
+                    cout << "******************************" << endl;
+                    cout << "invalid move:" << getSanMove(g, move) << endl;
+                    auto transEntry = Transposition::table.getEntry(g.zobristHash);
+                    cout << "transposition entry: " << endl;
+                    cout << "- best move: " << transEntry->bestMove << endl;
+                    cout << "- depth: " << transEntry->depth << endl;
+                    cout << "- score: " << transEntry->score << endl;
+                    cout << "******************************" << endl;
+                    cout << endl;
+                    Transposition::table.clear();
+                    search = Search::search(g, this->time);
+                    u32 move = search.eval.bestMove;
+                }
+                this->lastDepth = search.depth;
                 return move;
             }
             void logMove(const Game &g, u32 move, int time) {
                 this->moves.push_back(move);
                 if (log) {
-                    cout << "----------" << endl;
-                    printBoard(g);
+                    // cout << "----------" << endl;
+                    // printBoard(g);
                     printPosition(g);
                     cout << endl << "Engine move: " << moveString(move) << endl;
+                    cout << "Depth: " << this->lastDepth << endl;
                     cout << "Played in " << time << "ms" << endl << endl;
                     cout << "----------" << endl;
                 }
@@ -87,6 +103,7 @@ namespace Play {
         bool finished = false;
         while (!finished) {
             auto allowed = Movegen::getMoves(game);
+            Transposition::table.clear();
             u32 move;
             if (game.whiteToMove) {
                 auto start = chrono::high_resolution_clock::now();
@@ -115,8 +132,11 @@ namespace Play {
         printPosition(game);
         int result = Search::getResult(game);
         string resultS = (result > 0) ? "1-0" : (result < 0) ? "0-1" : "1/2-1/2";
-        cout << endl << "Game finished. Result: " << resultS << endl;
+        cout << endl << "Game finished. Result: " << resultS << endl << endl;
         printMoves(moves);
+        cout << "PGN:" << endl << endl;
+        string pgn = getPgn(moves);
+        cout << pgn << endl;
         return game;
     }
 }

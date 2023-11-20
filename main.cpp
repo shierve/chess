@@ -13,7 +13,7 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("r1bqkbnr/pppn1ppp/8/3Np2Q/3pP3/8/PPPP1PPP/R1B1KBNR w KQkq - 0 1");
+    Game game = Game::fromFEN("2Q5/4k2K/8/3p4/3B4/4P3/P7/8 w - - 0 1");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("f1"), fromAlgebraic("b5"), BISHOP, NO_PIECE, NO_PIECE, false));
@@ -87,8 +87,8 @@ int main() {
     stop = chrono::high_resolution_clock::now();
     cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 
-    evalTest();
-    // play();
+    // evalTest();
+    play();
     // puzzleBenchmark();
     // perftTest();
 }

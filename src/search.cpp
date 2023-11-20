@@ -274,7 +274,7 @@ namespace Search {
         // cout << "Depth: " << depth << endl;
 
         Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
-        bestEval = evals[evals.size() - 2];
+        // bestEval = evals[evals.size() - 2];
 
         int timer_ms = 0;
         bestRootEval = NO_EVAL;

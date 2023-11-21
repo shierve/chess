@@ -13,7 +13,7 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("2b1R1kr/6p1/7p/1p1p4/r2P4/P5B1/2P2P1P/R5K1 b - - 0 33");
+    Game game = Game::fromFEN("1k4r1/2p1b2p/4b1p1/pB2pp1N/4p3/P3B2P/1PP2PP1/3R2K1 w - - 0 22");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
@@ -23,7 +23,7 @@ void evalTest() {
 
     auto start = chrono::high_resolution_clock::now();
     Evaluation eval = Evaluation(0, NO_MOVE);
-    for (int i = 1; i <= 9; i++) {
+    for (int i = 1; i <= 7; i++) {
         eval = Search::iterativeDeepening(game, i);
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
@@ -65,6 +65,7 @@ void puzzleBenchmark() {
     // With 3-fold repetition: 3555ms
     // With makeMove / unmakeMove: 853ms
     // make/unmake + allCaptures: 1182ms
+    // quiescence limit: 703ms
 }
 
 void perftTest() {
@@ -81,11 +82,13 @@ void play() {
     auto eng1 = Play::EnginePlayer(1000, true);
     auto eng2 = Play::EnginePlayer(1000, true);
     auto p2 = Play::ConsolePlayer();
-    string setup = "6k1/5p2/6p1/8/7p/8/6PP/6K1 b - - 0 0";
+    string setup = START_POSITION;
+    // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";
     Play::start(eng1, eng2, setup);
 }
 
 int main() {
+    PawnMasks::init();
     auto start = chrono::high_resolution_clock::now();
     M42::init();
     auto stop = chrono::high_resolution_clock::now();
@@ -95,8 +98,8 @@ int main() {
     stop = chrono::high_resolution_clock::now();
     cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 
-    // evalTest();
-    play();
+    evalTest();
+    // play();
     // puzzleBenchmark();
     // perftTest();
 }

@@ -39,11 +39,11 @@ namespace Play {
                     cout << endl;
                     cout << "******************************" << endl;
                     cout << "invalid move:" << getSanMove(g, move) << endl;
-                    auto transEntry = Transposition::table.getEntry(g.zobristHash);
-                    cout << "transposition entry: " << endl;
-                    cout << "- best move: " << transEntry->bestMove << endl;
-                    cout << "- depth: " << transEntry->depth << endl;
-                    cout << "- score: " << transEntry->score << endl;
+                    // auto transEntry = Transposition::table.getEntry(g.zobristHash);
+                    // cout << "transposition entry: " << endl;
+                    // cout << "- best move: " << transEntry->bestMove << endl;
+                    // cout << "- depth: " << transEntry->depth << endl;
+                    // cout << "- score: " << transEntry->score << endl;
                     cout << "******************************" << endl;
                     cout << endl;
                     Transposition::table.clear();
@@ -133,7 +133,6 @@ namespace Play {
         int result = Search::getResult(game);
         string resultS = (result > 0) ? "1-0" : (result < 0) ? "0-1" : "1/2-1/2";
         cout << endl << "Game finished. Result: " << resultS << endl << endl;
-        printMoves(moves);
         cout << "PGN:" << endl << endl;
         string pgn = fen == START_POSITION ? getPgn(moves) : getPgn(moves, fen);
         cout << pgn << endl;

@@ -4,9 +4,9 @@
 #include "../utils.cpp"
 using namespace std;
 
-vector<u64> random_numbers = vector<u64>();
-
 namespace Zobrist {
+    vector<u64> random_numbers = vector<u64>();
+
     void init() {
         random_device rd;
         mt19937_64 gen(rd());

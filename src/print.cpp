@@ -190,7 +190,7 @@ string getPgn(vector<u32> moves, string initialFEN = "") {
     pgn += "[Black \"?\"]\n";
     pgn += "[Result \"*\"]\n";
     if (initialFEN != "") {
-        pgn += "[SetUp \"1\"]";
+        pgn += "[SetUp \"1\"]\n";
         pgn += "[FEN \"" + initialFEN + "\"]\n";
     }
     pgn += "\n";

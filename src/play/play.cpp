@@ -97,7 +97,7 @@ namespace Play {
             }
     };
 
-    Game start(Player &white, Player &black, string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1") {
+    Game start(Player &white, Player &black, string fen = START_POSITION) {
         vector<u32> moves = vector<u32>();
         Game game = Game::fromFEN(fen);
         bool finished = false;
@@ -135,7 +135,7 @@ namespace Play {
         cout << endl << "Game finished. Result: " << resultS << endl << endl;
         printMoves(moves);
         cout << "PGN:" << endl << endl;
-        string pgn = getPgn(moves);
+        string pgn = fen == START_POSITION ? getPgn(moves) : getPgn(moves, fen);
         cout << pgn << endl;
         return game;
     }

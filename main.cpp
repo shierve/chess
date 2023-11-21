@@ -13,26 +13,22 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("r2qkbnr/ppp1pppp/2n5/3p1b2/3P1B2/2N1P3/PPP2PPP/R2QKBNR b KQkq - 0 4");
+    Game game = Game::fromFEN("2b1R1kr/6p1/7p/1p1p4/r2P4/P5B1/2P2P1P/R5K1 b - - 0 33");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-    // game.makeMove(Move::Move(fromAlgebraic("f1"), fromAlgebraic("b5"), BISHOP, NO_PIECE, NO_PIECE, false));
-    // printBoard(game);
+    // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
+    // game.makeMove(Move::Move(fromAlgebraic("g7"), fromAlgebraic("g6"), PAWN, NO_PIECE, NO_PIECE, false));
+    printBoard(game);
     printPosition(game);
 
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = Search::iterativeDeepening(game, 1);
-    cout << "1: " << moveString(eval.bestMove) << endl;
-    eval = Search::iterativeDeepening(game, 2);
-    cout << "2: " << moveString(eval.bestMove) << endl;
-    eval = Search::iterativeDeepening(game, 3);
-    cout << "3: " << moveString(eval.bestMove) << endl;
-    eval = Search::iterativeDeepening(game, 4);
-    cout << "4: " << moveString(eval.bestMove) << endl;
-    eval = Search::iterativeDeepening(game, 5);
-    cout << "5: " << moveString(eval.bestMove) << endl;
-    eval = Search::iterativeDeepening(game, 6);
-    cout << "6: " << moveString(eval.bestMove) << endl;
+    Evaluation eval = Evaluation(0, NO_MOVE);
+    for (int i = 1; i <= 9; i++) {
+        eval = Search::iterativeDeepening(game, i);
+        cout << i << ": " << moveString(eval.bestMove) << endl;
+    }
+    // eval = Search::iterativeDeepening(game, 7);
+    // cout << "7: " << moveString(eval.bestMove) << endl;
     // Evaluation eval = Search::searchEval<true>(game, 6);
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board) << endl;
@@ -82,9 +78,11 @@ void perftTest() {
 }
 
 void play() {
-    auto p1 = Play::EnginePlayer(1000, true);
+    auto eng1 = Play::EnginePlayer(1000, true);
+    auto eng2 = Play::EnginePlayer(1000, true);
     auto p2 = Play::ConsolePlayer();
-    Play::start(p1, p1);
+    string setup = "6k1/5p2/6p1/8/7p/8/6PP/6K1 b - - 0 0";
+    Play::start(eng1, eng2, setup);
 }
 
 int main() {

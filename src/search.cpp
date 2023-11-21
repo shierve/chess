@@ -1,6 +1,7 @@
 #pragma once
 #include <chrono>
 #include "evaluation.cpp"
+#include "print.cpp"
 
 struct SearchResult {
     Evaluation eval;
@@ -8,6 +9,9 @@ struct SearchResult {
 
     SearchResult(Evaluation eval, int depth) : eval(eval), depth(depth) {}
 };
+
+const int SEARCH_DEPTH_LIMIT = 64;
+const int QUIESCENCE_DEPTH_LIMIT = -8;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;
@@ -40,12 +44,15 @@ namespace Search {
         return false;
     }
 
-    int searchEvalOnlyCaptures(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+    int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
         if (timeOver()) {
             return NO_EVAL;
         }
         if (insufficientMaterial(game.board)) {
             return DRAW;
+        }
+        if (depth < QUIESCENCE_DEPTH_LIMIT) {
+            return staticEvaluation(game.board);
         }
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         u32 bestMove = NO_MOVE;
@@ -56,23 +63,18 @@ namespace Search {
             bestMove = transpositionEntry->bestMove;
         }
 
-        auto moves = Movegen::getCaptures(game);
+        bool isCheck = isInCheck(game);
+
+        auto moves = isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
         if (lastSquare != NO_SQUARE) {
             onlyMovesTo(moves, lastSquare);
         }
-
         if (moves.size() == 0) {
-            if (isInCheck(game)) {
-                auto allMoves = Movegen::getMoves(game);
-                if (allMoves.size() == 0) {
-                    int eval = game.whiteToMove ? BLACK_WIN : WHITE_WIN;
-                    Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
-                    return eval;
-                }
-                else {
-                    int eval = staticEvaluation(game.board) + (game.whiteToMove ? -90 : 90); // if it ends in a check we reward it
-                    Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
-                }
+            if (isCheck) {
+                // auto allMoves = Movegen::getMoves(game);
+                int eval = game.whiteToMove ? BLACK_WIN : WHITE_WIN;
+                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                return eval;
             } else {
                 int eval = staticEvaluation(game.board);
                 Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
@@ -80,15 +82,25 @@ namespace Search {
             }
         }
 
+        if (isCheck) {
+            orderMoves(moves, bestMove);
+        } else {
+            orderCaptures(moves, bestMove);
+        }
 
-
-        orderMovesOnlyCaptures(moves, bestMove);
         if (game.whiteToMove) {
-            int maxEval = staticEvaluation(game.board); // give possibility to not do stupid captures
+            int maxEval = -INF;
+            if (!isCheck) { // No stand pat if in check
+                maxEval = staticEvaluation(game.board);
+                alpha = max(alpha, maxEval);
+                if (alpha >= beta) {
+                    return maxEval;
+                }
+            }
             u32 bestMove = NO_MOVE;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                int eval = searchEvalOnlyCaptures(game, depth - 1, alpha, beta, lastSquare);
+                int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
                 if (eval > maxEval && eval != NO_EVAL) {
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
                         eval -= 1;
@@ -111,11 +123,18 @@ namespace Search {
             }
             return maxEval;
         } else {
-            int minEval = staticEvaluation(game.board);
+            int minEval = INF;
+            if (!isCheck) { // No stand pat if in check
+                minEval = staticEvaluation(game.board);
+                beta = min(beta, minEval);
+                if (alpha >= beta) {
+                    return minEval;
+                }
+            }
             int bestMove = NO_MOVE;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                int eval = searchEvalOnlyCaptures(game, depth - 1, alpha, beta, lastSquare);
+                int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
                 if (eval < minEval && eval != NO_EVAL) {
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
                         eval -= 1;
@@ -162,7 +181,7 @@ namespace Search {
 
         if (depth == 0) {
             int staticEv = staticEvaluation(game.board);
-            int capturesEv = searchEvalOnlyCaptures(game, 0, max(staticEv, alpha), beta, lastSquare);
+            int capturesEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
             if (game.whiteToMove) {
                 auto eval = (staticEv >= capturesEv) ? Evaluation(staticEv, {}) : Evaluation(capturesEv, {});
                 // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
@@ -192,7 +211,7 @@ namespace Search {
             Evaluation maxEval = Evaluation(-INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta);
                 if (eval.score > maxEval.score && eval.score != NO_EVAL) {
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                         eval.score -= 1;
@@ -204,8 +223,10 @@ namespace Search {
                     maxEval = eval;
                     maxEval.bestMove = moves[i];
                     if constexpr (IsRoot) {
-                        bestRootEval = maxEval.score;
-                        bestRootMove = maxEval.bestMove;
+                        if (!timeOver()) {
+                            bestRootEval = maxEval.score;
+                            bestRootMove = maxEval.bestMove;
+                        }
                     }
                     if (alpha >= beta) {
                         game.unmakeMove(moves[i], unmakeInfo);
@@ -222,7 +243,7 @@ namespace Search {
             Evaluation minEval = Evaluation(INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta);
                 if (eval.score < minEval.score && eval.score != NO_EVAL) {
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                         eval.score -= 1;
@@ -234,8 +255,10 @@ namespace Search {
                     minEval = eval;
                     minEval.bestMove = moves[i];
                     if constexpr (IsRoot) {
-                        bestRootEval = minEval.score;
-                        bestRootMove = minEval.bestMove;
+                        if (!timeOver()) {
+                            bestRootEval = minEval.score;
+                            bestRootMove = minEval.bestMove;
+                        }
                     }
                     if (alpha >= beta) {
                         game.unmakeMove(moves[i], unmakeInfo);
@@ -280,7 +303,7 @@ namespace Search {
                 timedOut = true;
                 break;
             }
-            if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD) {
+            if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD || depth >= SEARCH_DEPTH_LIMIT) {
                 bestRootEval = eval.score;
                 bestRootMove = eval.bestMove;
                 break;
@@ -292,8 +315,8 @@ namespace Search {
         //     cout << moveString(evals[i].bestMove) << " ";
         // }
         // cout << endl;
-        Evaluation bestEval = timedOut && evals.size() >= 2 ? evals[evals.size() - 2] : evals[evals.size() - 1];
-        // Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
+        // Evaluation bestEval = timedOut && evals.size() >= 2 ? evals[evals.size() - 2] : evals[evals.size() - 1];
+        Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
 
         int timer_ms = 0;
         bestRootEval = NO_EVAL;

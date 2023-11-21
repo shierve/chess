@@ -69,7 +69,7 @@ void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void orderMovesOnlyCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
+void orderCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     vector<u32> highValueCaptures;
     vector<u32> pawnCaptures;
     vector<u32> otherCaptures;

@@ -9,11 +9,12 @@
 #include "src/print.cpp"
 #include "src/play/play.cpp"
 #include "src/search.cpp"
+#include "src/uci/uci.cpp"
 using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("1k4r1/2p1b2p/4b1p1/pB2pp1N/4p3/P3B2P/1PP2PP1/3R2K1 w - - 0 22");
+    Game game = Game::fromFEN("1kr5/1p3p2/3p3p/Q2Pp3/4P3/3Pb1PK/R5B1/5q2 b - - 4 38");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
@@ -23,7 +24,7 @@ void evalTest() {
 
     auto start = chrono::high_resolution_clock::now();
     Evaluation eval = Evaluation(0, NO_MOVE);
-    for (int i = 1; i <= 7; i++) {
+    for (int i = 1; i <= 9; i++) {
         eval = Search::iterativeDeepening(game, i);
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
@@ -84,7 +85,7 @@ void play() {
     auto p2 = Play::ConsolePlayer();
     string setup = START_POSITION;
     // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";
-    Play::start(eng1, eng2, setup);
+    Play::start(eng2, p2, setup);
 }
 
 void searchTest() {
@@ -99,19 +100,28 @@ void searchTest() {
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
-int main() {
+void init(bool verbose) {
     PawnMasks::init();
     auto start = chrono::high_resolution_clock::now();
     M42::init();
     auto stop = chrono::high_resolution_clock::now();
-    cout << "M43 init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
+    if (verbose) cout << "M43 init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     start = chrono::high_resolution_clock::now();
     Zobrist::init();
     stop = chrono::high_resolution_clock::now();
-    cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
+    if (verbose) cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
+}
 
+void uci() {
+    UCI::startEngine();
+}
+
+int main() {
+    init(false);
+
+    uci();
     // evalTest();
-    play();
+    // play();
     // searchTest();
     // puzzleBenchmark();
     // perftTest();

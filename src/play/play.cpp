@@ -1,3 +1,4 @@
+#pragma once
 #include "../evaluation.cpp"
 #include "../movegen.cpp"
 #include "../board.cpp"

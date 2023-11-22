@@ -279,7 +279,7 @@ class Game {
         }
 
         // Parses a move written as <from><to> e.g e2e4
-        // For promotions, add the piece to promote to at the end e.g e7e8=Q
+        // For promotions, add the piece to promote to at the end e.g e7e8q
         u32 getMoveFromString(string move) {
             if (move.length() < 4) {
                 return 0;
@@ -295,19 +295,19 @@ class Game {
                 if (move.length() < 5) {
                     return 0;
                 }
-                string piecePromotedS = move.substr(5, 1);
+                char piecePromotedC = move[4];
                 int piecePromoted = NO_PIECE;
-                switch (piecePromotedS[0]) {
-                    case 'Q':
+                switch (piecePromotedC) {
+                    case 'q':
                         piecePromoted = QUEEN;
                         break;
-                    case 'R':
+                    case 'r':
                         piecePromoted = ROOK;
                         break;
-                    case 'N':
+                    case 'n':
                         piecePromoted = KNIGHT;
                         break;
-                    case 'B':
+                    case 'b':
                         piecePromoted = BISHOP;
                         break;
                 }

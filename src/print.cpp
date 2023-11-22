@@ -26,10 +26,29 @@ string pieceString(const int &piece) {
     }
 }
 
+char pieceChar(const int &piece) {
+    switch (piece) {
+        case PAWN:
+            return 'p';
+        case KNIGHT:
+            return 'n';
+        case BISHOP:
+            return 'b';
+        case ROOK:
+            return 'r';
+        case QUEEN:
+            return 'q';
+        case KING:
+            return 'k';
+        default:
+            return '-';
+    }
+}
+
 string moveString(const u32 &move) {
     string moveString = toAlgebraic(Move::from(move)) + toAlgebraic(Move::to(move));
     if (Move::promotedTo(move) != NO_PIECE) {
-        moveString += "=" + pieceString(Move::promotedTo(move));
+        moveString += pieceChar(Move::promotedTo(move));
     }
     return moveString;
 }

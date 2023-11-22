@@ -287,45 +287,6 @@ namespace Search {
         return eval;
     }
 
-    // Search with aspiration windows (Not working ??)
-    // SearchResult search2(Game &game, int time_ms) {
-    //     startTime = chrono::high_resolution_clock::now();
-    //     timer_ms = time_ms;
-    //     bestRootEval = NO_EVAL;
-    //     bestRootMove = NO_MOVE;
-
-    //     bool timedOut = false;
-    //     int depth = 1;
-    //     int alpha = -INF;
-    //     int beta = INF;
-    //     while (true) {
-    //         // Evaluation eval = searchEval<true>(game, depth, alpha, beta);
-    //         Evaluation eval = searchEval<true>(game, depth);
-    //         if (timeOver()) {
-    //             timedOut = true;
-    //             break;
-    //         }
-    //         // if (eval.score <= alpha || eval.score >= beta) {
-    //         //     // cout << "Window fail at depth " << depth << endl;
-    //         //     eval = searchEval<true>(game, depth); // search with open window
-    //         // }
-    //         if (eval.score > WHITE_CHECKMATE_THRESHOLD || eval.score < BLACK_CHECKMATE_THRESHOLD || depth >= SEARCH_DEPTH_LIMIT) {
-    //             break;
-    //         }
-    //         alpha = eval.score - 50;
-    //         beta = eval.score + 50;
-    //         depth++;
-    //     }
-
-    //     Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
-
-    //     int timer_ms = 0;
-    //     bestRootEval = NO_EVAL;
-    //     bestRootMove = NO_MOVE;
-
-    //     return SearchResult(bestEval, depth);
-    // }
-
     SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
         timer_ms = time_ms;

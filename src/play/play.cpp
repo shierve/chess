@@ -85,7 +85,8 @@ namespace Play {
                 string moveS;
                 cin >> moveS;
                 try {
-                    u32 move = g.getMoveFromString(moveS);
+                    u32 move = getMoveFromSan(g, moveS);
+                    // u32 move = g.getMoveFromString(moveS);
                     return move;
                 } catch (int e) {
                     return 0;

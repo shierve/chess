@@ -179,6 +179,16 @@ string getSanMove(Game game, const u32 &move) {
     return san;
 }
 
+u32 getMoveFromSan(Game game, string san) {
+    auto moves = Movegen::getMoves(game);
+    for (u32 move : moves) {
+        if (getSanMove(game, move) == san) {
+            return move;
+        }
+    }
+    return NO_MOVE;
+}
+
 string getPgn(vector<u32> moves, string initialFEN = "") {
     Game game = Game::fromFEN((initialFEN == "") ? START_POSITION : initialFEN);
     string pgn = "";

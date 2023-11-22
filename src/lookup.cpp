@@ -100,7 +100,7 @@ const int kingTableEndgame[64] = {
     -10,  5,  5, 15, 15,  5,  5,-10,
     -10,  0, 10, 15, 15, 10,  0,-10,
     -10, 10, 10, 10, 10, 10, 10,-10,
-    -10,  5,  0,  0,  0,  0,  5,-10,
+    -10,  5,  0,  5,  5,  0,  5,-10,
     -10, -5, -5, -5, -5, -5, -5,-10
 };
 
@@ -151,12 +151,14 @@ namespace PawnMasks {
 }
 
 namespace Lookup {
-    int whitePawnValue(const int &square, const int &piecesLeftScore) {
-        if (piecesLeftScore <= 3500) return basePieceValue[PAWN] + pawnTableEndgame[63 - square];
+    template <bool endgame>
+    int whitePawnValue(const int &square) {
+        if constexpr (endgame) return basePieceValue[PAWN] + pawnTableEndgame[63 - square];
         return basePieceValue[PAWN] + pawnTable[63 - square];
     }
-    int blackPawnValue(const int &square, const int &piecesLeftScore) {
-        if (piecesLeftScore <= 3500) return basePieceValue[PAWN] + pawnTableEndgame[square];
+    template <bool endgame>
+    int blackPawnValue(const int &square) {
+        if constexpr (endgame) return basePieceValue[PAWN] + pawnTableEndgame[square];
         return basePieceValue[PAWN] + pawnTable[square];
     }
     int whiteKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[63 - square]; }
@@ -167,16 +169,14 @@ namespace Lookup {
     int blackRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[square]; }
     int whiteQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[63 - square]; }
     int blackQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[square]; }
-    int whiteKingValue(const int &square, const int &piecesLeftScore) {
-        if (piecesLeftScore <= 3000) {
-            return kingTableEndgame[63 - square];
-        }
+    template <bool endgame>
+    int whiteKingValue(const int &square) {
+        if constexpr (endgame) return basePieceValue[KING] + kingTableEndgame[63 - square];
         return kingTable[63 - square];
     }
-    int blackKingValue(const int &square, const int &piecesLeftScore) {
-        if (piecesLeftScore <= 3000) {
-            return kingTableEndgame[square];
-        }
+    template <bool endgame>
+    int blackKingValue(const int &square) {
+        if constexpr (endgame) return basePieceValue[KING] + kingTableEndgame[square];
         return kingTable[square];
     }
 

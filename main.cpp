@@ -87,6 +87,18 @@ void play() {
     Play::start(eng1, eng2, setup);
 }
 
+void searchTest() {
+    Game game = Game::fromFEN("1k4r1/2p1b2p/4b1p1/pB2pp1N/4p3/P3B2P/1PP2PP1/3R2K1 w - - 0 22");
+    printBoard(game);
+    printPosition(game);
+
+    auto start = chrono::high_resolution_clock::now();
+    auto eval = Search::search(game, 2500);
+    auto stop = chrono::high_resolution_clock::now();
+    cout << "depth searched: " << eval.depth << endl;
+    cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
+}
+
 int main() {
     PawnMasks::init();
     auto start = chrono::high_resolution_clock::now();
@@ -98,8 +110,9 @@ int main() {
     stop = chrono::high_resolution_clock::now();
     cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 
-    evalTest();
-    // play();
+    // evalTest();
+    play();
+    // searchTest();
     // puzzleBenchmark();
     // perftTest();
 }

@@ -101,7 +101,22 @@ void orderCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
     moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
 }
 
+const int pawnPhase = 0;
+const int knightPhase = 1;
+const int bishopPhase = 1;
+const int rookPhase = 2;
+const int queenPhase = 4;
+const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
+
 int staticEvaluation(Board board, int moveSize = 0) {
+    int phase = totalPhase;
+    // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
+    phase -= countSetBits(board.WKnight | board.BKnight) * knightPhase;
+    phase -= countSetBits(board.WBishop | board.BBishop) * bishopPhase;
+    phase -= countSetBits(board.WRook | board.BRook) * rookPhase;
+    phase -= countSetBits(board.WQueen | board.BQueen) * queenPhase;
+    phase = (phase * 256 + (totalPhase / 2)) / totalPhase;
+
     int whiteBaseScore = 0;
     int blackBaseScore = 0;
     int whiteMobilityScore = 0;
@@ -125,7 +140,7 @@ int staticEvaluation(Board board, int moveSize = 0) {
         int square = pop_LSB(board.WRook);
         whiteBaseScore += Lookup::whiteRookValue(square);
         int moves = countSetBits(M42::rook_attacks(square, board.Occupied) & ~board.White);
-        whiteMobilityScore += moves * 4;
+        whiteMobilityScore += moves * 5;
         bool isOnOpenFile = (board.WPawn & FILES[square % 8]) == 0;
         if (isOnOpenFile) whiteMobilityScore += 10;
     }
@@ -152,7 +167,7 @@ int staticEvaluation(Board board, int moveSize = 0) {
         int square = pop_LSB(board.BRook);
         blackBaseScore += Lookup::blackRookValue(square);
         int moves = countSetBits(M42::rook_attacks(square, board.Occupied) & ~board.Black);
-        blackMobilityScore += moves * 4;
+        blackMobilityScore += moves * 5;
         bool isOnOpenFile = (board.BPawn & FILES[square % 8]) == 0;
         if (isOnOpenFile) blackMobilityScore += 10;
     }
@@ -167,37 +182,54 @@ int staticEvaluation(Board board, int moveSize = 0) {
     u64 bP = board.BPawn;
     u64 pawns = wP | bP;
 
+    int wOpeningScore = 0;
+    int wEndgameScore = 0;
+    int bOpeningScore = 0;
+    int bEndgameScore = 0;
     while (board.WPawn) {
         int square = pop_LSB(board.WPawn);
-        whiteBaseScore += Lookup::whitePawnValue(square, blackBaseScore + whiteBaseScore);
+        wOpeningScore += Lookup::whitePawnValue<false>(square);
+        wEndgameScore += Lookup::whitePawnValue<true>(square);
         // Pawn structure
         bool isPassed = Lookup::isPassedPawn<true>(square, bP);
         bool isIsolated = Lookup::isIsolatedPawn(square, wP);
         bool isDoubled = Lookup::isDoubledPawn<true>(square, wP);
-        if (isPassed) whitePawnScore += (blackBaseScore + whiteBaseScore < 3500) ? 90 : 50;
+        if (isPassed) {
+            wOpeningScore += 35;
+            wEndgameScore += 60;
+        }
         if (isIsolated) whitePawnScore -= 20;
         if (isDoubled) whitePawnScore -= 20;
     }
     while (board.BPawn) {
         int square = pop_LSB(board.BPawn);
-        blackBaseScore += Lookup::blackPawnValue(square, blackBaseScore + whiteBaseScore);
+        bOpeningScore += Lookup::blackPawnValue<false>(square);
+        bEndgameScore += Lookup::blackPawnValue<true>(square);
         // Pawn structure
         bool isPassed = Lookup::isPassedPawn<false>(square, wP);
         bool isIsolated = Lookup::isIsolatedPawn(square, bP);
         bool isDoubled = Lookup::isDoubledPawn<false>(square, bP);
-        if (isPassed) blackPawnScore += (blackBaseScore + whiteBaseScore < 3500) ? 90 : 50;
+        if (isPassed) {
+            bOpeningScore += 35;
+            bEndgameScore += 60;
+        }
         if (isIsolated) blackPawnScore -= 20;
         if (isDoubled) blackPawnScore -= 20;
     }
 
     int whiteKingSquare = get_LSB(board.WKing);
-    whiteBaseScore += Lookup::whiteKingValue(whiteKingSquare, blackBaseScore + whiteBaseScore);
+    wOpeningScore += Lookup::whiteKingValue<false>(whiteKingSquare);
+    wEndgameScore += Lookup::whiteKingValue<true>(whiteKingSquare);
     int blackKingSquare = get_LSB(board.BKing);
-    blackBaseScore += Lookup::blackKingValue(blackKingSquare, blackBaseScore + whiteBaseScore);
+    bOpeningScore += Lookup::blackKingValue<false>(blackKingSquare);
+    bEndgameScore += Lookup::blackKingValue<true>(blackKingSquare);
+
+    int whiteScore = ((wOpeningScore * (256 - phase)) + (wEndgameScore * phase)) / 256;
+    int blackScore = ((bOpeningScore * (256 - phase)) + (bEndgameScore * phase)) / 256;
 
     return
-        (whiteBaseScore + whitePawnScore + whiteMobilityScore) -
-        (blackBaseScore + blackPawnScore + blackMobilityScore);
+        (whiteBaseScore + whitePawnScore + whiteMobilityScore + whiteScore) -
+        (blackBaseScore + blackPawnScore + blackMobilityScore + blackScore);
 }
 
 // Gets the best moves by checking the transposition table

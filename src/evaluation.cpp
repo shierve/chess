@@ -80,8 +80,8 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove =
     moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
-    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
     moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
+    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 

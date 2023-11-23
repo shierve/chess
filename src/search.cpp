@@ -98,10 +98,12 @@ namespace Search {
                 }
             }
             u32 bestMove = NO_MOVE;
+            bool moveFound = false;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
                 if (eval > maxEval && eval != NO_EVAL) {
+                    moveFound = true;
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
                         eval -= 1;
                     }
@@ -118,7 +120,7 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            if (bestMove != NO_MOVE) {
+            if (moveFound) {
                 Transposition::table.updateEntry(game.zobristHash, maxEval, depth, bestMove);
             }
             return maxEval;
@@ -132,10 +134,12 @@ namespace Search {
                 }
             }
             int bestMove = NO_MOVE;
+            bool moveFound = false;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
                 if (eval < minEval && eval != NO_EVAL) {
+                    moveFound = true;
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
                         eval -= 1;
                     }
@@ -152,7 +156,7 @@ namespace Search {
                 }
                 game.unmakeMove(moves[i], unmakeInfo);
             }
-            if (bestMove != NO_MOVE) {
+            if (moveFound) {
                 Transposition::table.updateEntry(game.zobristHash, minEval, depth, bestMove);
             }
             return minEval;
@@ -289,6 +293,7 @@ namespace Search {
 
     SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
+        Transposition::table.clear();
         timer_ms = time_ms;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;

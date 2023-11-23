@@ -14,7 +14,7 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("1kr5/1p3p2/3p3p/Q2Pp3/4P3/3Pb1PK/R5B1/5q2 b - - 4 38");
+    Game game = Game::fromFEN("8/8/2k5/8/8/1r6/8/K7 w - - 66 34");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
@@ -22,9 +22,10 @@ void evalTest() {
     printBoard(game);
     printPosition(game);
 
-    auto start = chrono::high_resolution_clock::now();
     Evaluation eval = Evaluation(0, NO_MOVE);
-    for (int i = 1; i <= 9; i++) {
+    auto start = chrono::high_resolution_clock::now();
+    for (int i = 1; i <= 10; i++) {
+        Transposition::table.clear();
         eval = Search::iterativeDeepening(game, i);
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
@@ -34,6 +35,7 @@ void evalTest() {
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board) << endl;
     auto moves = reconstructMoves(game);
+    cout << "eval" << endl;
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     // reverse(eval.bestMoves.begin(), eval.bestMoves.end());

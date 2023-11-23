@@ -29,9 +29,9 @@ class TranspositionTable {
                 entryList.splice(entryList.begin(), entryList, it->second);
             } else {
                 if (table.size() >= maxSize) {
-                    // clear 30% of the table
+                    // clear 5% of the table
                     cout << "clearing table" << endl;
-                    for (int i = 0; i < maxSize * 0.3; i++) {
+                    for (int i = 0; i < maxSize * 0.05; i++) {
                         auto last = entryList.end();
                         --last;
                         table.erase(last->zobristKey);

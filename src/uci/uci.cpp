@@ -5,6 +5,8 @@
 #include <vector>
 using namespace std;
 
+const int DEFAULT_TIME = 1000;
+
 namespace UCI {
     vector<string> readCommand() {
         string command;
@@ -40,7 +42,7 @@ namespace UCI {
     }
 
     void id() {
-        cout << "id name " << "SengCheng1" << endl;
+        cout << "id name " << "SCv1-2s" << endl;
         cout << "id author " << "Sergi Canal" << endl;
         uciok();
     }
@@ -89,6 +91,46 @@ namespace UCI {
         }
     }
 
+    void evalInfo(bool white, Evaluation eval) {
+        if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
+            int matemoves = WHITE_WIN - eval.score;
+            if (!white) {
+                matemoves *= -1;
+            }
+            cout << "info score mate " << WHITE_CHECKMATE_THRESHOLD - eval.score << endl;
+        } else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
+            int matemoves = abs(WHITE_WIN - eval.score);
+            if (white) {
+                matemoves *= -1;
+            }
+            cout << "info depth score mate " << BLACK_CHECKMATE_THRESHOLD - eval.score << endl;
+        } else {
+            cout << "info score cp " << eval.score << endl;
+        }
+    }
+
+    void evalInfo(bool white, SearchResult eval) {
+        if (eval.eval.score > WHITE_CHECKMATE_THRESHOLD) {
+            int matemoves = WHITE_WIN - eval.eval.score;
+            if (!white) {
+                matemoves *= -1;
+            }
+            cout << "info depth " << eval.depth << " score mate " << WHITE_CHECKMATE_THRESHOLD - eval.eval.score << endl;
+        } else if (eval.eval.score < BLACK_CHECKMATE_THRESHOLD) {
+            int matemoves = abs(WHITE_WIN - eval.eval.score);
+            if (white) {
+                matemoves *= -1;
+            }
+            cout << "info depth " << eval.depth << " score mate " << BLACK_CHECKMATE_THRESHOLD - eval.eval.score << endl;
+        } else {
+            cout << "info depth " << eval.depth << " score cp " << eval.eval.score << endl;
+        }
+    }
+
+    void bestmove(const string &move) {
+        cout << "bestmove " << move << endl;
+    }
+
     string go(const vector<string> &tokens, Game &game) {
         int wtime = -1, btime = -1, winc = -1, binc = -1, movestogo = -1, depth = -1, nodes = -1, mate = -1, movetime = -1;
         bool infinite = false;
@@ -118,7 +160,19 @@ namespace UCI {
         if (infinite) {
             // TODO
         } else if (depth != -1) {
-            auto eval = Search::iterativeDeepening(game, depth);
+            bool valid = false;
+            Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
+            while (!valid) {
+                eval = Search::iterativeDeepening(game, depth);
+                auto moves = Movegen::getMoves(game);
+                if (find(moves.begin(), moves.end(), eval.bestMove) != moves.end()) {
+                    valid = true;
+                } else {
+                    Transposition::table.clear();
+                }
+            }
+            evalInfo(game.whiteToMove, eval);
+            bestmove(moveString(eval.bestMove));
             return moveString(eval.bestMove);
         } else if (nodes != -1) {
             // TODO
@@ -128,23 +182,32 @@ namespace UCI {
             bool valid = false;
             SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0);
             while (!valid) {
-                eval = Search::search(game, movetime);
+                eval = Search::search(game, 2000);
+                // eval = Search::search(game, movetime);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
                     valid = true;
+                } else {
+                    Transposition::table.clear();
                 }
             }
+            evalInfo(game.whiteToMove, eval);
+            bestmove(moveString(eval.eval.bestMove));
             return moveString(eval.eval.bestMove);
         } else {
             bool valid = false;
             SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0);
             while (!valid) {
-                eval = Search::search(game, 2000);
+                eval = Search::search(game, DEFAULT_TIME);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
                     valid = true;
+                } else {
+                    Transposition::table.clear();
                 }
             }
+            evalInfo(game.whiteToMove, eval);
+            bestmove(moveString(eval.eval.bestMove));
             return moveString(eval.eval.bestMove);
         }
         return "0000";
@@ -166,10 +229,6 @@ namespace UCI {
 
     void readyok() {
         cout << "readyok" << endl;
-    }
-
-    void bestmove(const string &move) {
-        cout << "bestmove " << move << endl;
     }
 
     void info(const string &info) {
@@ -202,8 +261,7 @@ namespace UCI {
             } else if (tokens[0] == "position") {
                 position(tokens, game);
             } else if (tokens[0] == "go") {
-                string move = go(tokens, game);
-                bestmove(move);
+                go(tokens, game);
             } else if (tokens[0] == "stop") {
                 stop();
             } else if (tokens[0] == "ponderhit") {

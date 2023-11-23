@@ -1,6 +1,7 @@
 #pragma once
 #include <thread>
 #include <condition_variable>
+#include <vector>
 #include "zobrist/transpositiontable.cpp"
 #include "board.cpp"
 #include "movegen.cpp"
@@ -236,17 +237,24 @@ int staticEvaluation(Board board, int moveSize = 0) {
 vector<u32> reconstructMoves(Game game) {
     vector<u32> moves;
     bool finished = false;
-    while (!finished) {
+    vector<u64> visited;
+    while (true) {
+        visited.push_back(game.zobristHash);
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        cout << transpositionEntry->depth << endl;
         if (transpositionEntry == nullptr) {
             cout << "Entry not found in transposition table." << endl;
             break;
         }
-        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth == 0) {
-            finished = true;
+        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth <= 0) {
+            break;
         } else {
             moves.push_back(transpositionEntry->bestMove);
             game.makeMove(transpositionEntry->bestMove);
+            // detect loop
+            if (find(visited.begin(), visited.end(), game.zobristHash) != visited.end()) {
+                break;
+            }
         }
     }
     return moves;

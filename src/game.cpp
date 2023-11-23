@@ -199,7 +199,7 @@ class Game {
             return g;
         }
 
-        string getFEN() {
+        string getFEN() const {
             string fen = "";
             int emptySquares = 0;
             for (int rank = 7; rank >= 0; rank--) {
@@ -274,13 +274,13 @@ class Game {
             return fen;
         }
 
-        int getPieceAt(const u16 &square) {
+        int getPieceAt(const u16 &square) const {
             return board.getPieceAt(square);
         }
 
         // Parses a move written as <from><to> e.g e2e4
         // For promotions, add the piece to promote to at the end e.g e7e8q
-        u32 getMoveFromString(string move) {
+        u32 getMoveFromString(string move) const {
             if (move.length() < 4) {
                 return 0;
             }

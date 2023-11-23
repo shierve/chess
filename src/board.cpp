@@ -57,7 +57,7 @@ struct Board {
         Occupied = Black | White;
     }
 
-    int getPieceAt(const u16 &square) {
+    int getPieceAt(const u16 &square) const {
 
         if (get_bit(WPawn, square)) return PAWN;
         if (get_bit(WRook, square)) return ROOK;

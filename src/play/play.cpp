@@ -25,6 +25,8 @@ namespace Play {
             vector<u32> moves;
             int time;
             int lastDepth;
+            int lastNodes;
+            u32 lastMove;
             bool log;
         public:
             EnginePlayer(int time_ms, bool log = false) {
@@ -32,26 +34,28 @@ namespace Play {
                 this->time = time_ms;
                 this->log = log;
                 this->lastDepth = 0;
+                this->lastNodes = 0;
+                this->lastMove = NO_MOVE;
             }
             u32 makeMove(Game g, bool isRetry = false) {
-                auto search = Search::search(g, this->time);
-                u32 move = search.eval.bestMove;
+                SearchResult search = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
+                u32 move;
                 if (isRetry) {
                     cout << endl;
                     cout << "******************************" << endl;
-                    cout << "invalid move:" << getSanMove(g, move) << endl;
-                    // auto transEntry = Transposition::table.getEntry(g.zobristHash);
-                    // cout << "transposition entry: " << endl;
-                    // cout << "- best move: " << transEntry->bestMove << endl;
-                    // cout << "- depth: " << transEntry->depth << endl;
-                    // cout << "- score: " << transEntry->score << endl;
+                    cout << "invalid move:" << getSanMove(g, this->lastMove) << endl;
                     cout << "******************************" << endl;
                     cout << endl;
                     Transposition::table.clear();
                     search = Search::search(g, this->time);
-                    u32 move = search.eval.bestMove;
+                    move = search.eval.bestMove;
+                } else {
+                    search = Search::search(g, this->time);
+                    move = search.eval.bestMove;
                 }
                 this->lastDepth = search.depth;
+                this->lastNodes = search.nodes;
+                this->lastMove = move;
                 return move;
             }
             void logMove(const Game &g, u32 move, int time) {
@@ -59,10 +63,12 @@ namespace Play {
                 if (log) {
                     // cout << "----------" << endl;
                     // printBoard(g);
-                    printPosition(g);
-                    cout << endl << "Engine move: " << moveString(move) << endl;
+                    // printPosition(g);
+                    cout << g.getFEN() << endl;
                     cout << "Depth: " << this->lastDepth << endl;
+                    cout << "Nodes: " << this->lastNodes << endl;
                     cout << "Played in " << time << "ms" << endl << endl;
+                    cout << endl << "Engine move: " << moveString(move) << endl;
                     cout << "----------" << endl;
                 }
             }

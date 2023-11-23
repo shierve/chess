@@ -6,8 +6,11 @@
 struct SearchResult {
     Evaluation eval;
     int depth;
+    int nodes;
+    int time;
 
-    SearchResult(Evaluation eval, int depth) : eval(eval), depth(depth) {}
+    SearchResult(Evaluation eval, int depth, int nodes, int time) :
+        eval(eval), depth(depth), nodes(nodes),  time(time) {}
 };
 
 const int SEARCH_DEPTH_LIMIT = 64;
@@ -18,14 +21,20 @@ namespace Search {
     int timer_ms = 0;
     int bestRootEval = NO_EVAL;
     u32 bestRootMove = NO_MOVE;
+    int nodesVisited = 0;
+    int timerQueries = 0;
+    bool timedOver = false;
 
     bool timeOver() {
-        if (timer_ms == 0) {
+        if (timedOver) return true;
+        if (timer_ms == 0 || timerQueries++ < 100) {
             return false;
         }
+        timerQueries = 0;
         auto currentTime = chrono::high_resolution_clock::now();
         auto elapsedTime = chrono::duration_cast<chrono::milliseconds>(currentTime - startTime).count();
-        return elapsedTime >= timer_ms;
+        timedOver = elapsedTime >= timer_ms;
+        return timedOver;
     }
 
     bool isThreefoldRepetition(const Game &g) {
@@ -62,13 +71,11 @@ namespace Search {
             }
             bestMove = transpositionEntry->bestMove;
         }
+        nodesVisited++;
 
         bool isCheck = isInCheck(game);
 
         auto moves = isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
-        if (lastSquare != NO_SQUARE) {
-            onlyMovesTo(moves, lastSquare);
-        }
         if (moves.size() == 0) {
             if (isCheck) {
                 // auto allMoves = Movegen::getMoves(game);
@@ -83,9 +90,9 @@ namespace Search {
         }
 
         if (isCheck) {
-            orderMoves(moves, bestMove);
+            orderMoves(moves, lastSquare, bestMove);
         } else {
-            orderCaptures(moves, bestMove);
+            orderCaptures(moves, lastSquare, bestMove);
         }
 
         if (game.whiteToMove) {
@@ -101,7 +108,7 @@ namespace Search {
             bool moveFound = false;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
+                int eval = quiescenceSearch(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval > maxEval && eval != NO_EVAL) {
                     moveFound = true;
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
@@ -137,7 +144,7 @@ namespace Search {
             bool moveFound = false;
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                int eval = quiescenceSearch(game, depth - 1, alpha, beta, lastSquare);
+                int eval = quiescenceSearch(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval < minEval && eval != NO_EVAL) {
                     moveFound = true;
                     if (eval > WHITE_CHECKMATE_THRESHOLD) {
@@ -182,6 +189,7 @@ namespace Search {
             }
             bestMove = transpositionEntry->bestMove;
         }
+        nodesVisited++;
 
         if (depth == 0) {
             int staticEv = staticEvaluation(game.board);
@@ -210,12 +218,12 @@ namespace Search {
             }
         }
 
-        orderMoves(moves, bestMove);
+        orderMoves(moves, lastSquare, bestMove);
         if (game.whiteToMove) {
             Evaluation maxEval = Evaluation(-INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta);
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval.score > maxEval.score && eval.score != NO_EVAL) {
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                         eval.score -= 1;
@@ -247,7 +255,7 @@ namespace Search {
             Evaluation minEval = Evaluation(INF, NO_MOVE);
             for (int i; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
-                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta);
+                Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval.score < minEval.score && eval.score != NO_EVAL) {
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
                         eval.score -= 1;
@@ -295,6 +303,9 @@ namespace Search {
         startTime = chrono::high_resolution_clock::now();
         Transposition::table.clear();
         timer_ms = time_ms;
+        timerQueries = 0;
+        nodesVisited = 0;
+        timedOver = false;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
 
@@ -316,11 +327,15 @@ namespace Search {
 
         Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
 
-        int timer_ms = 0;
+        timer_ms = 0;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
+        timerQueries = 0;
+        timedOver = false;
 
-        return SearchResult(bestEval, depth);
+        int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
+
+        return SearchResult(bestEval, depth, nodesVisited, time);
     }
 
     bool isFinished(const Game &g) {

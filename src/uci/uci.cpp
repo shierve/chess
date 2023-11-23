@@ -6,6 +6,7 @@
 using namespace std;
 
 const int DEFAULT_TIME = 1000;
+const string NAME = "SCv2-1s";
 
 namespace UCI {
     vector<string> readCommand() {
@@ -42,7 +43,7 @@ namespace UCI {
     }
 
     void id() {
-        cout << "id name " << "SCv1-2s" << endl;
+        cout << "id name " << NAME << endl;
         cout << "id author " << "Sergi Canal" << endl;
         uciok();
     }
@@ -180,7 +181,7 @@ namespace UCI {
             // TODO
         } else if (movetime != -1) {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0);
+            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
             while (!valid) {
                 eval = Search::search(game, 2000);
                 // eval = Search::search(game, movetime);
@@ -196,7 +197,7 @@ namespace UCI {
             return moveString(eval.eval.bestMove);
         } else {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0);
+            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
             while (!valid) {
                 eval = Search::search(game, DEFAULT_TIME);
                 auto moves = Movegen::getMoves(game);

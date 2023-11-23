@@ -24,12 +24,13 @@ void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     }
 }
 
-void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
+void orderMoves(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
     vector<u32> promotions;
-    vector<u32> highValueCaptures;
-    vector<u32> pawnCaptures;
-    vector<u32> otherCaptures;
+    vector<u32> capturesToSquare;
+    vector<u32> goodCaptures;
+    vector<u32> equalCaptures;
     vector<u32> otherMoves;
+    vector<u32> badCaptures;
     vector<u32> kingMoves;
     bool bestMoveFound = false;
     for (u32 move : moves) {
@@ -37,8 +38,8 @@ void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
             bestMoveFound = true;
             continue;
         }
-        u16 from = Move::from(move);
-        u16 to = Move::to(move);
+        // u16 from = Move::from(move);
+        // u16 to = Move::to(move);
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
         if (Move::promotedTo(move) != NO_PIECE) {
@@ -47,33 +48,48 @@ void orderMoves(vector<u32> &moves, u32 bestMove = NO_MOVE) {
         }
         if (pieceCaptured != NO_PIECE) {
             if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-                highValueCaptures.push_back(move);
-            } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
-                pawnCaptures.push_back(move);
+                if (Move::to(move) == lastSquare) {
+                    capturesToSquare.push_back(move);
+                } else {
+                    auto it = goodCaptures.begin();
+                    while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
+                        it++;
+                    }
+                    goodCaptures.insert(it, move);
+                }
+            } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
+                if (Move::to(move) == lastSquare) {
+                    capturesToSquare.push_back(move);
+                } else {
+                    equalCaptures.push_back(move);
+                }
             } else {
-                otherCaptures.push_back(move);
+                badCaptures.push_back(move);
             }
         } else {
             if (pieceMoved == KING) kingMoves.push_back(move);
             else otherMoves.push_back(move);
         }
     }
+
     moves.clear();
     if (bestMoveFound) {
         moves.push_back(bestMove);
     }
     moves.insert(moves.end(), promotions.begin(), promotions.end());
-    moves.insert(moves.end(), highValueCaptures.begin(), highValueCaptures.end());
-    moves.insert(moves.end(), pawnCaptures.begin(), pawnCaptures.end());
-    moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
+    moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
+    moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
+    moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
+    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
     moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void orderCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
-    vector<u32> highValueCaptures;
-    vector<u32> pawnCaptures;
-    vector<u32> otherCaptures;
+void orderCaptures(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
+    vector<u32> capturesToSquare;
+    vector<u32> goodCaptures;
+    vector<u32> equalCaptures;
+    vector<u32> badCaptures;
 
     bool bestMoveFound = false;
     for (u32 move : moves) {
@@ -81,25 +97,36 @@ void orderCaptures(vector<u32> &moves, u32 bestMove = NO_MOVE) {
             bestMoveFound = true;
             continue;
         }
-        u16 from = Move::from(move);
-        u16 to = Move::to(move);
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
         if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-            highValueCaptures.push_back(move);
-        } else if (pieceMoved == PAWN && pieceCaptured == PAWN) {
-            pawnCaptures.push_back(move);
+            if (Move::to(move) == lastSquare) {
+                capturesToSquare.push_back(move);
+            } else {
+                auto it = goodCaptures.begin();
+                while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
+                    it++;
+                }
+                goodCaptures.insert(it, move);
+            }
+        } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
+            if (Move::to(move) == lastSquare) {
+                capturesToSquare.push_back(move);
+            } else {
+                equalCaptures.push_back(move);
+            }
         } else {
-            otherCaptures.push_back(move);
+            badCaptures.push_back(move);
         }
     }
     moves.clear();
     if (bestMoveFound) {
         moves.push_back(bestMove);
     }
-    moves.insert(moves.end(), highValueCaptures.begin(), highValueCaptures.end());
-    moves.insert(moves.end(), pawnCaptures.begin(), pawnCaptures.end());
-    moves.insert(moves.end(), otherCaptures.begin(), otherCaptures.end());
+    moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
+    moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
+    moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
+    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
 }
 
 const int pawnPhase = 0;
@@ -241,7 +268,6 @@ vector<u32> reconstructMoves(Game game) {
     while (true) {
         visited.push_back(game.zobristHash);
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
-        cout << transpositionEntry->depth << endl;
         if (transpositionEntry == nullptr) {
             cout << "Entry not found in transposition table." << endl;
             break;

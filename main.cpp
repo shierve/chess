@@ -87,7 +87,7 @@ void play() {
     auto p2 = Play::ConsolePlayer();
     string setup = START_POSITION;
     // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";
-    Play::start(eng2, p2, setup);
+    Play::start(eng1, eng2, setup);
 }
 
 void searchTest() {
@@ -114,6 +114,25 @@ void init(bool verbose) {
     if (verbose) cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 }
 
+void moveSortTest() {
+    vector<u32> moves = {
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("a3"), PAWN, NO_PIECE, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, PAWN, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a7"), fromAlgebraic("a8"), PAWN, NO_PIECE, QUEEN, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, ROOK, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, KNIGHT, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), KNIGHT, BISHOP, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, KNIGHT, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, QUEEN, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, ROOK, NO_PIECE, false),
+        Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, QUEEN, NO_PIECE, false),
+    };
+    orderMoves(moves, NO_SQUARE, NO_MOVE);
+    for (u32 move : moves) {
+        cout << Move::from(move) << Move::to(move) << ":" << pieceChar(Move::pieceMoved(move)) << "x" << pieceChar(Move::pieceCaptured(move)) << endl;
+    }
+}
+
 void uci() {
     UCI::startEngine();
 }
@@ -122,6 +141,7 @@ int main() {
     init(false);
 
     uci();
+    // moveSortTest();
     // evalTest();
     // play();
     // searchTest();

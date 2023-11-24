@@ -133,17 +133,12 @@ void moveSortTest() {
     }
 }
 
-void uci() {
-    UCI::startEngine();
-}
-
 int main() {
     init(false);
 
-    uci();
     // moveSortTest();
     // evalTest();
-    // play();
+    play();
     // searchTest();
     // puzzleBenchmark();
     // perftTest();

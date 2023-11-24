@@ -25,7 +25,7 @@ void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     }
 }
 
-void orderMoves(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
+void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE) {
     vector<u32> promotions;
     vector<u32> capturesToSquare;
     vector<u32> goodCaptures;

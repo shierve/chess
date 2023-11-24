@@ -89,7 +89,7 @@ const int kingTable[64] = {
     -30,-40,-40,-50,-50,-40,-40,-30,
     -20,-30,-30,-40,-40,-30,-30,-20,
     -10,-20,-20,-20,-20,-20,-20,-10,
-    20, 20,  0,  0,  0,  0, 20, 20,
+    20, 20, -5, -5, -5, -5, 20, 20,
     20, 40, 20,  0,  0, 10, 40, 20
 };
 
@@ -104,12 +104,14 @@ const int kingTableEndgame[64] = {
     -10, -5, -5, -5, -5, -5, -5,-10
 };
 
-namespace PawnMasks {
+namespace Masks {
     vector<u64> whitePassedPawnMasks = vector<u64>();
     vector<u64> blackPassedPawnMasks = vector<u64>();
     vector<u64> isolatedPawnMasks = vector<u64>();
     vector<u64> whiteDoubledPawnMasks = vector<u64>();
     vector<u64> blackDoubledPawnMasks = vector<u64>();
+
+    vector<u64> kingSurroundingMasks = vector<u64>();
 
     void init() {
         for (int i = 0; i < 64; i++) {
@@ -146,6 +148,20 @@ namespace PawnMasks {
             }
             whiteDoubledPawnMasks.push_back(whiteDoubledPawnMask);
             blackDoubledPawnMasks.push_back(blackDoubledPawnMask);
+
+            // King surrounding masks
+            u64 kingSurroundingMask = 0;
+            u64 kingSurroundingMaskFiles = FILES[file];
+            u64 kingSurroundingMaskRanks = RANKS[rank];
+
+            if (file > 0) kingSurroundingMaskFiles |= FILES[file - 1];
+            if (file < 7) kingSurroundingMaskFiles |= FILES[file + 1];
+            if (rank > 0) kingSurroundingMaskRanks |= RANKS[rank - 1];
+            if (rank > 1) kingSurroundingMaskRanks |= RANKS[rank - 2];
+            if (rank < 7) kingSurroundingMaskRanks |= RANKS[rank + 1];
+            if (rank < 6) kingSurroundingMaskRanks |= RANKS[rank + 2];
+            kingSurroundingMask = kingSurroundingMaskFiles & kingSurroundingMaskRanks;
+            kingSurroundingMasks.push_back(kingSurroundingMask);
         }
     }
 }
@@ -181,22 +197,39 @@ namespace Lookup {
     }
 
     bool isIsolatedPawn(const u16 &square, const u64 &friendlyPawns) {
-        return !(PawnMasks::isolatedPawnMasks[square] & friendlyPawns);
+        return !(Masks::isolatedPawnMasks[square] & friendlyPawns);
     }
 
     template<bool isWhite>
     bool isPassedPawn(const u16 &square, const u64 &enemyPawns) {
         if constexpr (isWhite) {
-            return !(PawnMasks::whitePassedPawnMasks[square] & enemyPawns);
+            return !(Masks::whitePassedPawnMasks[square] & enemyPawns);
         }
-        return !(PawnMasks::blackPassedPawnMasks[square] & enemyPawns);
+        return !(Masks::blackPassedPawnMasks[square] & enemyPawns);
     }
 
     template<bool isWhite>
     bool isDoubledPawn(const u16 &square, const u64 &friendlyPawns) {
         if constexpr (isWhite) {
-            return (PawnMasks::whiteDoubledPawnMasks[square] & friendlyPawns);
+            return (Masks::whiteDoubledPawnMasks[square] & friendlyPawns);
         }
-        return (PawnMasks::blackDoubledPawnMasks[square] & friendlyPawns);
+        return (Masks::blackDoubledPawnMasks[square] & friendlyPawns);
+    }
+
+    int pawnsAroundKing(const u16 &square, const u64 &friendlyPawns) {
+        return countSetBits(Masks::kingSurroundingMasks[square] & friendlyPawns);
+    }
+
+    int openFilesAround(const u16 &square, const u64 &friendlyPawns) {
+        int file = square % 8;
+        int open = 0;
+        if (file > 0)  {
+            if (!(friendlyPawns & FILES[file - 1])) open++;
+        }
+        if (file < 7) {
+            if (!(friendlyPawns & FILES[file + 1])) open++;
+        }
+        if (!(friendlyPawns & FILES[file])) open++;
+        return open;
     }
 }

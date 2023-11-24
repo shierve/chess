@@ -271,7 +271,7 @@ void puzzleBenchmark() {
 }
 
 int main() {
-    PawnMasks::init();
+    Masks::init();
     M42::init();
     Zobrist::init();
 

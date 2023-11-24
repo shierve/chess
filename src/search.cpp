@@ -57,12 +57,6 @@ namespace Search {
         if (timeOver()) {
             return NO_EVAL;
         }
-        if (insufficientMaterial(game.board)) {
-            return DRAW;
-        }
-        if (depth < QUIESCENCE_DEPTH_LIMIT) {
-            return staticEvaluation(game.board);
-        }
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         u32 bestMove = NO_MOVE;
         if (transpositionEntry != nullptr) {
@@ -72,6 +66,16 @@ namespace Search {
             bestMove = transpositionEntry->bestMove;
         }
         nodesVisited++;
+        if (insufficientMaterial(game.board)) {
+            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
+            return DRAW;
+        }
+        if (depth < QUIESCENCE_DEPTH_LIMIT) {
+            nodesVisited++;
+            int eval = staticEvaluation(game.board);
+            Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+            return eval;
+        }
 
         bool isCheck = isInCheck(game);
 
@@ -175,9 +179,6 @@ namespace Search {
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
-        if (insufficientMaterial(game.board)) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
         if (isThreefoldRepetition(game)) {
             return Evaluation(DRAW, NO_MOVE);
         }
@@ -190,6 +191,10 @@ namespace Search {
             bestMove = transpositionEntry->bestMove;
         }
         nodesVisited++;
+        if (insufficientMaterial(game.board)) {
+            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
+            return Evaluation(DRAW, NO_MOVE);
+        }
 
         if (depth == 0) {
             int staticEv = staticEvaluation(game.board);

@@ -103,7 +103,7 @@ void searchTest() {
 }
 
 void init(bool verbose) {
-    PawnMasks::init();
+    Masks::init();
     auto start = chrono::high_resolution_clock::now();
     M42::init();
     auto stop = chrono::high_resolution_clock::now();

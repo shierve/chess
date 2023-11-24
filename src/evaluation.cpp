@@ -2,6 +2,7 @@
 #include <thread>
 #include <condition_variable>
 #include <vector>
+#include <algorithm>
 #include "zobrist/transpositiontable.cpp"
 #include "board.cpp"
 #include "movegen.cpp"
@@ -47,16 +48,15 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove =
             continue;
         }
         if (pieceCaptured != NO_PIECE) {
+            if (Move::to(move) == lastSquare) {
+                capturesToSquare.push_back(move);
+            }
             if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-                if (Move::to(move) == lastSquare) {
-                    capturesToSquare.push_back(move);
-                } else {
-                    auto it = goodCaptures.begin();
-                    while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
-                        it++;
-                    }
-                    goodCaptures.insert(it, move);
+                auto it = goodCaptures.begin();
+                while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
+                    it++;
                 }
+                goodCaptures.insert(it, move);
             } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
                 if (Move::to(move) == lastSquare) {
                     capturesToSquare.push_back(move);
@@ -80,8 +80,8 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMove =
     moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
-    moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
     moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
+    moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
@@ -99,16 +99,15 @@ void orderCaptures(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMov
         }
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
+        if (Move::to(move) == lastSquare) {
+            capturesToSquare.push_back(move);
+        }
         if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-            if (Move::to(move) == lastSquare) {
-                capturesToSquare.push_back(move);
-            } else {
-                auto it = goodCaptures.begin();
-                while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
-                    it++;
-                }
-                goodCaptures.insert(it, move);
+            auto it = goodCaptures.begin();
+            while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
+                it++;
             }
+            goodCaptures.insert(it, move);
         } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
             if (Move::to(move) == lastSquare) {
                 capturesToSquare.push_back(move);
@@ -127,6 +126,22 @@ void orderCaptures(vector<u32> &moves, const u16 &lastSquare, const u32 &bestMov
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
     moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
+}
+
+template <bool white>
+int winEval(const Board &board) {
+    // TODO: add more winning endgames
+    if constexpr (white) {
+        if (board.BPawn) return 0;
+        if (board.WQueen) return 1000;
+        if (board.WRook) return 1000;
+        return 0;
+    } else {
+        if (board.WPawn) return 0;
+        if (board.BQueen) return 1000;
+        if (board.BRook) return 1000;
+        return 0;
+    }
 }
 
 const int pawnPhase = 0;
@@ -175,8 +190,12 @@ int staticEvaluation(Board board, int moveSize = 0) {
     while (board.WQueen) {
         int square = pop_LSB(board.WQueen);
         whiteBaseScore += Lookup::whiteQueenValue(square);
-        // int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
-        // whiteMobilityScore += moves * 5;
+        int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
+        whiteMobilityScore += moves;
+    }
+
+    if (whiteBaseScore < 100) {
+        blackBaseScore += winEval<false>(board);
     }
 
     while (board.BKnight) {
@@ -202,8 +221,12 @@ int staticEvaluation(Board board, int moveSize = 0) {
     while (board.BQueen) {
         int square = pop_LSB(board.BQueen);
         blackBaseScore += Lookup::blackQueenValue(square);
-        // int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
-        // blackMobilityScore += moves * 5;
+        int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
+        blackMobilityScore += moves;
+    }
+
+    if (blackBaseScore < 100) {
+        whiteBaseScore += winEval<true>(board);
     }
 
     u64 wP = board.WPawn;
@@ -238,26 +261,43 @@ int staticEvaluation(Board board, int moveSize = 0) {
         bool isIsolated = Lookup::isIsolatedPawn(square, bP);
         bool isDoubled = Lookup::isDoubledPawn<false>(square, bP);
         if (isPassed) {
-            bOpeningScore += 35;
-            bEndgameScore += 60;
+            bOpeningScore += 30;
+            bEndgameScore += 50;
         }
-        if (isIsolated) blackPawnScore -= 20;
-        if (isDoubled) blackPawnScore -= 20;
+        if (isIsolated) blackPawnScore -= 15;
+        if (isDoubled) blackPawnScore -= 15;
     }
 
-    int whiteKingSquare = get_LSB(board.WKing);
-    wOpeningScore += Lookup::whiteKingValue<false>(whiteKingSquare);
-    wEndgameScore += Lookup::whiteKingValue<true>(whiteKingSquare);
-    int blackKingSquare = get_LSB(board.BKing);
-    bOpeningScore += Lookup::blackKingValue<false>(blackKingSquare);
-    bEndgameScore += Lookup::blackKingValue<true>(blackKingSquare);
+    {
+        int whiteKingSquare = get_LSB(board.WKing);
+        wOpeningScore += Lookup::whiteKingValue<false>(whiteKingSquare);
+        wEndgameScore += Lookup::whiteKingValue<true>(whiteKingSquare);
+        int blackKingSquare = get_LSB(board.BKing);
+        bOpeningScore += Lookup::blackKingValue<false>(blackKingSquare);
+        bEndgameScore += Lookup::blackKingValue<true>(blackKingSquare);
 
-    int whiteScore = ((wOpeningScore * (256 - phase)) + (wEndgameScore * phase)) / 256;
-    int blackScore = ((bOpeningScore * (256 - phase)) + (bEndgameScore * phase)) / 256;
+        // King safety
+        int whiteKingVision = countSetBits(M42::queen_attacks(whiteKingSquare, board.White));
+        int blackKingVision = countSetBits(M42::queen_attacks(blackKingSquare, board.Black));
+        wOpeningScore -= whiteKingVision * 10;
+        bOpeningScore -= blackKingVision * 10;
 
-    return
-        (whiteBaseScore + whitePawnScore + whiteMobilityScore + whiteScore) -
-        (blackBaseScore + blackPawnScore + blackMobilityScore + blackScore);
+        // Pawn shield, open files
+        int whiteKingShield = 0;
+        int blackKingShield = 0;
+        whiteKingShield += Lookup::pawnsAroundKing(whiteKingSquare, wP) * 20;
+        blackKingShield += Lookup::pawnsAroundKing(blackKingSquare, bP) * 20;
+        whiteKingShield -= Lookup::openFilesAround(whiteKingSquare, wP) * 50;
+        blackKingShield -= Lookup::openFilesAround(blackKingSquare, bP) * 50;
+
+        wOpeningScore += whiteKingShield;
+        bOpeningScore += blackKingShield;
+    }
+
+    int openingScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wOpeningScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bOpeningScore);
+    int endgameScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wEndgameScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bEndgameScore);
+
+    return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
 }
 
 // Gets the best moves by checking the transposition table
@@ -292,14 +332,18 @@ bool insufficientMaterial(const Board &board) {
     if (board.BQueen || board.WQueen) return false;
     if (board.WKnight && board.WBishop) return false;
     if (board.BKnight && board.BBishop) return false;
-    if (countSetBits(board.WBishop) > 1 || countSetBits(board.BBishop) > 1) return false; // TODO: check if they are different color? very weird case -> requires promoting to bishop
-
+    int wBishops = countSetBits(board.WBishop);
+    int bBishops = countSetBits(board.BBishop);
+    if (wBishops > 1 || bBishops > 1) return false; // TODO: check if they are different color? very weird case -> requires promoting to bishop
+    
+    int wKnights = countSetBits(board.WKnight);
+    int bKnights = countSetBits(board.BKnight);
     // 2 knights vs king + minor piece
-    if (countSetBits(board.WKnight) > 1 && (board.BBishop || board.BKnight)) return false;
-    if (countSetBits(board.BKnight) > 1 && (board.WBishop || board.WKnight)) return false;
+    if (wKnights > 1 && (board.BBishop || board.BKnight)) return false;
+    if (bKnights > 1 && (board.WBishop || board.WKnight)) return false;
 
     // 2+ knights
-    if (countSetBits(board.WKnight) > 2 || countSetBits(board.BKnight) > 2) return false;
+    if (wKnights > 2 || bKnights > 2) return false;
 
     return true; 
 }

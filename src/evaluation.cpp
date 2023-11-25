@@ -25,6 +25,51 @@ void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     }
 }
 
+void orderMovesSimple(vector<u32> &moves, const u32 &bestMove = NO_MOVE) {
+    vector<u32> promotions;
+    vector<u32> goodCaptures;
+    vector<u32> equalCaptures;
+    vector<u32> badCaptures;
+    vector<u32> otherMoves;
+    vector<u32> kingMoves;
+    bool bestMoveFound = false;
+    for (u32 move : moves) {
+        if (move == bestMove) {
+            bestMoveFound = true;
+            continue;
+        }
+        u16 pieceMoved = Move::pieceMoved(move);
+        u16 pieceCaptured = Move::pieceCaptured(move);
+        if (Move::promotedTo(move) != NO_PIECE) {
+            promotions.push_back(move);
+            continue;
+        }
+        if (pieceCaptured != NO_PIECE) {
+            if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
+                goodCaptures.push_back(move);
+            } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
+                equalCaptures.push_back(move);
+            } else {
+                badCaptures.push_back(move);
+            }
+        } else {
+            if (pieceMoved == KING) kingMoves.push_back(move);
+            else otherMoves.push_back(move);
+        }
+    }
+
+    moves.clear();
+    if (bestMoveFound) {
+        moves.push_back(bestMove);
+    }
+    moves.insert(moves.end(), promotions.begin(), promotions.end());
+    moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
+    moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
+    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
+    moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
+    moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
+}
+
 void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE) {
     vector<u32> promotions;
     vector<u32> capturesToSquare;
@@ -32,6 +77,7 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
     vector<u32> equalCaptures;
     vector<u32> otherMoves;
     vector<u32> badCaptures;
+    vector<u32> castlingMoves;
     vector<u32> kingMoves;
     bool bestMoveFound = false;
     for (u32 move : moves) {
@@ -67,7 +113,14 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
                 badCaptures.push_back(move);
             }
         } else {
-            if (pieceMoved == KING) kingMoves.push_back(move);
+            if (pieceMoved == KING) {
+                if (Move::to(move) - Move::from(move) == 2) {
+                    castlingMoves.push_back(move);
+                } else if (Move::to(move) - Move::from(move) == -2) {
+                    castlingMoves.push_back(move);
+                }
+                kingMoves.push_back(move);
+            }
             else otherMoves.push_back(move);
         }
     }
@@ -81,6 +134,7 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
     moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
+    moves.insert(moves.end(), castlingMoves.begin(), castlingMoves.end());
     moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }

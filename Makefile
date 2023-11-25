@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++20 -O3 -finline-functions -finline-functions-called-once -fstrict-aliasing -ftree-vectorize -funroll-loops -march=native
+CXXFLAGS = -std=c++20 -O3 -finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
 OUTPUT_DIR = bin
 
 # For building UCI version
@@ -16,11 +16,11 @@ uci: $(OUTPUT_DIR)/$(NAME)
 
 test: $(TEST_NAME)
 
-$(OUTPUT_DIR)/$(NAME): $(UCI_SRC)
+$(OUTPUT_DIR)/$(NAME): $(UCI_SRC) **/*.cpp **/**/*.cpp
 	@mkdir -p $(OUTPUT_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-$(TEST_NAME): $(TEST_SRC)
+$(TEST_NAME): $(TEST_SRC) **/*.cpp **/**/*.cpp
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 clean:

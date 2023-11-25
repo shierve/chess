@@ -233,7 +233,7 @@ namespace Search {
                     if constexpr (IsRoot) {
                         if (!timeOver()) {
                             bestRootEval = eval.score;
-                            bestRootMove = eval.bestMove;
+                            bestRootMove = moves[i];
                         }
                     }
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
@@ -270,7 +270,7 @@ namespace Search {
                     if constexpr (IsRoot) {
                         if (!timeOver()) {
                             bestRootEval = eval.score;
-                            bestRootMove = eval.bestMove;
+                            bestRootMove = moves[i];
                         }
                     }
                     if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
@@ -310,11 +310,13 @@ namespace Search {
         if (isThreefoldRepetition(game)) {
             return Evaluation(DRAW, NO_MOVE);
         }
+        u32 bestMove = NO_MOVE;
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         if (transpositionEntry != nullptr) {
             if (transpositionEntry->depth >= depth) {
                 return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
             }
+            bestMove = transpositionEntry->bestMove;
         }
         nodesVisited++;
         if (insufficientMaterial(game.board)) {
@@ -336,7 +338,7 @@ namespace Search {
             return eval;
         }
 
-        orderMoves(moves);
+        orderMovesSimple(moves, bestMove);
         if (game.whiteToMove) {
             int bestEval = -INF;
             u32 bestMove = NO_MOVE;

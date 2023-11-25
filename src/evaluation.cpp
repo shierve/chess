@@ -205,6 +205,7 @@ const int rookPhase = 2;
 const int queenPhase = 4;
 const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
 
+// template <bool white>
 int staticEvaluation(Board board, int moveSize = 0) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
@@ -351,6 +352,10 @@ int staticEvaluation(Board board, int moveSize = 0) {
     int openingScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wOpeningScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bOpeningScore);
     int endgameScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wEndgameScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bEndgameScore);
 
+    // if constexpr (!white) {
+    //     openingScore = -openingScore;
+    //     endgameScore = -endgameScore;
+    // }
     return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
 }
 

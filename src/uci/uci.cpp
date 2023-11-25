@@ -93,36 +93,36 @@ namespace UCI {
     }
 
     void evalInfo(bool white, Evaluation eval) {
-        if (eval.score > WHITE_CHECKMATE_THRESHOLD) {
-            int matemoves = WHITE_WIN - eval.score;
+        if (eval.score > CHECKMATE_THRESHOLD) {
+            int matemoves = CHECKMATE - eval.score;
             if (!white) {
                 matemoves *= -1;
             }
-            cout << "info score mate " << WHITE_CHECKMATE_THRESHOLD - eval.score << endl;
-        } else if (eval.score < BLACK_CHECKMATE_THRESHOLD) {
-            int matemoves = abs(WHITE_WIN - eval.score);
+            cout << "info score mate " << CHECKMATE_THRESHOLD - eval.score << endl;
+        } else if (eval.score < -CHECKMATE_THRESHOLD) {
+            int matemoves = abs(CHECKMATE - eval.score);
             if (white) {
                 matemoves *= -1;
             }
-            cout << "info depth score mate " << BLACK_CHECKMATE_THRESHOLD - eval.score << endl;
+            cout << "info depth score mate " << -CHECKMATE_THRESHOLD - eval.score << endl;
         } else {
             cout << "info score cp " << eval.score << endl;
         }
     }
 
     void evalInfo(bool white, SearchResult eval) {
-        if (eval.eval.score > WHITE_CHECKMATE_THRESHOLD) {
-            int matemoves = WHITE_WIN - eval.eval.score;
+        if (eval.eval.score > CHECKMATE_THRESHOLD) {
+            int matemoves = CHECKMATE - eval.eval.score;
             if (!white) {
                 matemoves *= -1;
             }
-            cout << "info depth " << eval.depth << " score mate " << WHITE_CHECKMATE_THRESHOLD - eval.eval.score << endl;
-        } else if (eval.eval.score < BLACK_CHECKMATE_THRESHOLD) {
-            int matemoves = abs(WHITE_WIN - eval.eval.score);
+            cout << "info depth " << eval.depth << " score mate " << CHECKMATE_THRESHOLD - eval.eval.score << endl;
+        } else if (eval.eval.score < -CHECKMATE_THRESHOLD) {
+            int matemoves = abs(CHECKMATE - eval.eval.score);
             if (white) {
                 matemoves *= -1;
             }
-            cout << "info depth " << eval.depth << " score mate " << BLACK_CHECKMATE_THRESHOLD - eval.eval.score << endl;
+            cout << "info depth " << eval.depth << " score mate " << -CHECKMATE_THRESHOLD - eval.eval.score << endl;
         } else {
             cout << "info depth " << eval.depth << " score cp " << eval.eval.score << endl;
         }

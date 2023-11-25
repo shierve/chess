@@ -14,11 +14,11 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("8/8/2k5/8/8/1r6/8/K7 w - - 66 34");
+    Game game = Game::fromFEN("8/5kp1/1P2R3/3P4/2P2q2/1PK1p3/5p2/8 w - - 0 48");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
-    // game.makeMove(Move::Move(fromAlgebraic("g7"), fromAlgebraic("g6"), PAWN, NO_PIECE, NO_PIECE, false));
+    game.makeMove(Move::Move(fromAlgebraic("c4"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
     printBoard(game);
     printPosition(game);
 
@@ -71,6 +71,7 @@ void puzzleBenchmark() {
     // make/unmake moves: 1182ms
     // quiescence limit: 703ms
     // Better eval, move order: 2503ms
+    // Negamax: 1367ms
     // With findMate: 269ms
 }
 
@@ -155,9 +156,9 @@ int main() {
 
     // moveSortTest();
     // evalTest();
-    // play();
+    play();
     // searchTest();
-    puzzleBenchmark();
+    // puzzleBenchmark();
     // puzzleBenchmark2();
     // perftTest();
 }

@@ -43,7 +43,8 @@ namespace Play {
                 if (isRetry) {
                     cout << endl;
                     cout << "******************************" << endl;
-                    cout << "invalid move:" << getSanMove(g, this->lastMove) << endl;
+                    cout << g.getFEN() << endl;
+                    cout << "invalid move: " << moveString(this->lastMove) << "(" << getSanMove(g, this->lastMove) << ")" << endl;
                     cout << "******************************" << endl;
                     cout << endl;
                     Transposition::table.clear();

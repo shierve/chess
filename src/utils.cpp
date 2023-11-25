@@ -60,12 +60,10 @@ const u32 NO_MOVE = 0;
 
 // Evaluation
 const int INF = 1000000000;
-const int WHITE_WIN = 100000000;
-const int BLACK_WIN = -100000000;
+const int CHECKMATE = 100000000;
 const int DRAW = 0;
 const int NO_EVAL = INF;
-const int WHITE_CHECKMATE_THRESHOLD = 10000000;
-const int BLACK_CHECKMATE_THRESHOLD = -10000000;
+const int CHECKMATE_THRESHOLD = 10000000;
 
 // Pieces
 const int WHITE_PIECE = 10;
@@ -122,9 +120,9 @@ constexpr u16 fromAlgebraic(const string &square) {
 }
 
 constexpr int whiteMateIn(int moves) {
-    return WHITE_WIN - ((moves - 1) * 2) - 1;
+    return CHECKMATE - ((moves - 1) * 2) - 1;
 }
 
 constexpr int wlackMateIn(int moves) {
-    return BLACK_WIN + ((moves - 1) * 2) + 1;
+    return -CHECKMATE + ((moves - 1) * 2) + 1;
 }

@@ -49,14 +49,16 @@ void evalTest() {
 void puzzleBenchmark() {
     // Transposition::table.clear();
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
-    Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    // Game game = Game::fromFEN("6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1"); // M5
+    Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0"); // M4
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
     // Evaluation eval = searchEval(game, 8);
-    Evaluation eval = Search::iterativeDeepening(game, 8);
+    // Evaluation eval = Search::iterativeDeepening(game, 8);
+    auto eval = Search::search(game, 5000);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = reconstructMoves(game);
-    printEval(eval, moves);
+    printEval(eval.eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     // Benchmark times on M1:
     // V0: 32293ms
@@ -66,9 +68,10 @@ void puzzleBenchmark() {
     // Better onlycaptures eval: 7413ms
     // Iterative deepening: 1265ms
     // With 3-fold repetition: 3555ms
-    // With makeMove / unmakeMove: 853ms
-    // make/unmake + allCaptures: 1182ms
+    // make/unmake moves: 1182ms
     // quiescence limit: 703ms
+    // Better eval, move order: 2503ms
+    // With findMate: 269ms
 }
 
 void perftTest() {
@@ -135,10 +138,12 @@ void moveSortTest() {
 
 void puzzleBenchmark2() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
-    Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    // Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    // Game game = Game::fromFEN("r6k/2qr4/6pb/Pb5P/1Pp1P2P/2P5/1Q2BK1N/2R2R2 b - - 2 41"); // M8
+    Game game = Game::fromFEN("6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1"); // M5
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = Search::findMate(game, 10);
+    Evaluation eval = Search::findMate(game, 20);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = reconstructMoves(game);
     printEval(eval, moves);

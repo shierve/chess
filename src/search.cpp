@@ -110,7 +110,7 @@ namespace Search {
             }
             u32 bestMove = NO_MOVE;
             bool moveFound = false;
-            for (int i; i < moves.size(); i++) {
+            for (int i = 0; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 int eval = quiescenceSearch(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval > maxEval && eval != NO_EVAL) {
@@ -146,7 +146,7 @@ namespace Search {
             }
             int bestMove = NO_MOVE;
             bool moveFound = false;
-            for (int i; i < moves.size(); i++) {
+            for (int i = 0; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 int eval = quiescenceSearch(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval < minEval && eval != NO_EVAL) {
@@ -198,20 +198,13 @@ namespace Search {
 
         if (depth == 0) {
             int staticEv = staticEvaluation(game.board);
-            int capturesEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
-            if (game.whiteToMove) {
-                auto eval = (staticEv >= capturesEv) ? Evaluation(staticEv, NO_MOVE) : Evaluation(capturesEv, NO_MOVE);
-                // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
-                return eval;
-            } else {
-                auto eval = (staticEv <= capturesEv) ? Evaluation(staticEv, NO_MOVE) : Evaluation(capturesEv, NO_MOVE);
-                // Transposition::table.updateEntry(game.zobristHash, eval.score, 0, NO_MOVE);
-                return eval;
-            }
+            int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
+            int eval = game.whiteToMove ? max(staticEv, qEv) : min(staticEv, qEv);
+            return Evaluation(eval, NO_MOVE);
         }
 
         auto moves = Movegen::getMoves(game);
-        if (moves.size() == 0) {
+        if (moves.empty()) {
             if (isInCheck(game)) {
                 auto eval = Evaluation(game.whiteToMove ? BLACK_WIN : WHITE_WIN, {});
                 Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
@@ -226,7 +219,7 @@ namespace Search {
         orderMoves(moves, lastSquare, bestMove);
         if (game.whiteToMove) {
             Evaluation maxEval = Evaluation(-INF, NO_MOVE);
-            for (int i; i < moves.size(); i++) {
+            for (int i = 0; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval.score > maxEval.score && eval.score != NO_EVAL) {
@@ -263,7 +256,7 @@ namespace Search {
             return maxEval;
         } else {
             Evaluation minEval = Evaluation(INF, NO_MOVE);
-            for (int i; i < moves.size(); i++) {
+            for (int i = 0; i < moves.size(); i++) {
                 auto unmakeInfo = game.makeMove(moves[i]);
                 Evaluation eval = searchEval<false>(game, depth - 1, alpha, beta, Move::to(moves[i]));
                 if (eval.score < minEval.score && eval.score != NO_EVAL) {

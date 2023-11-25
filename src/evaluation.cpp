@@ -132,9 +132,9 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
     moves.insert(moves.end(), promotions.begin(), promotions.end());
     moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
+    moves.insert(moves.end(), castlingMoves.begin(), castlingMoves.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
     moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
-    moves.insert(moves.end(), castlingMoves.begin(), castlingMoves.end());
     moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }

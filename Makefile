@@ -10,17 +10,19 @@ NAME ?= test
 TEST_SRC = main.cpp
 TEST_NAME ?= chess
 
+SOURCES := $(wildcard *.cpp) $($wildcard */*.cpp) $(wildcard */*/*.cpp)
+
 all: uci test
 
 uci: $(OUTPUT_DIR)/$(NAME)
 
 test: $(TEST_NAME)
 
-$(OUTPUT_DIR)/$(NAME): $(UCI_SRC) **/*.cpp **/**/*.cpp
+$(OUTPUT_DIR)/$(NAME): $(UCI_SRC) $(SOURCES)
 	@mkdir -p $(OUTPUT_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-$(TEST_NAME): $(TEST_SRC) **/*.cpp **/**/*.cpp
+$(TEST_NAME): $(TEST_SRC) $(SOURCES)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 clean:

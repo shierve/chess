@@ -70,7 +70,13 @@ void orderMovesSimple(vector<u32> &moves, const u32 &bestMove = NO_MOVE) {
     moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
 }
 
-void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE) {
+bool isKillerMove(const u32 &move, const vector<u32> &killerMoves) {
+    if (killerMoves.size() > 0 && killerMoves[0] == move) return true;
+    if (killerMoves.size() > 1 && killerMoves[1] == move) return true;
+    return false;
+}
+
+void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const vector<u32> &killerMoves = {}) {
     vector<u32> promotions;
     vector<u32> capturesToSquare;
     vector<u32> goodCaptures;
@@ -79,36 +85,36 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
     vector<u32> badCaptures;
     vector<u32> castlingMoves;
     vector<u32> kingMoves;
+    vector<u32> validKillerMoves;
+
     bool bestMoveFound = false;
     for (u32 move : moves) {
         if (move == bestMove) {
             bestMoveFound = true;
             continue;
         }
-        // u16 from = Move::from(move);
-        // u16 to = Move::to(move);
+
         u16 pieceMoved = Move::pieceMoved(move);
         u16 pieceCaptured = Move::pieceCaptured(move);
         if (Move::promotedTo(move) != NO_PIECE) {
             promotions.push_back(move);
             continue;
         }
+        if (isKillerMove(move, killerMoves)) {
+            validKillerMoves.push_back(move);
+            continue;
+        }
         if (pieceCaptured != NO_PIECE) {
-            if (Move::to(move) == lastSquare) {
-                capturesToSquare.push_back(move);
-            }
             if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
                 auto it = goodCaptures.begin();
                 while (it != goodCaptures.end() && basePieceValue[Move::pieceCaptured(*it)] - basePieceValue[Move::pieceMoved(*it)] > basePieceValue[pieceCaptured] - basePieceValue[pieceMoved]) {
                     it++;
                 }
                 goodCaptures.insert(it, move);
+            } else if (Move::to(move) == lastSquare) {
+                capturesToSquare.push_back(move);
             } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
-                if (Move::to(move) == lastSquare) {
-                    capturesToSquare.push_back(move);
-                } else {
-                    equalCaptures.push_back(move);
-                }
+                equalCaptures.push_back(move);
             } else {
                 badCaptures.push_back(move);
             }
@@ -116,12 +122,13 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
             if (pieceMoved == KING) {
                 if (Move::to(move) - Move::from(move) == 2) {
                     castlingMoves.push_back(move);
+                    continue;
                 } else if (Move::to(move) - Move::from(move) == -2) {
                     castlingMoves.push_back(move);
+                    continue;
                 }
                 kingMoves.push_back(move);
-            }
-            else otherMoves.push_back(move);
+            } else otherMoves.push_back(move);
         }
     }
 
@@ -130,8 +137,9 @@ void orderMoves(vector<u32> &moves, const u16 &lastSquare = NO_SQUARE, const u32
         moves.push_back(bestMove);
     }
     moves.insert(moves.end(), promotions.begin(), promotions.end());
-    moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
+    moves.insert(moves.end(), validKillerMoves.begin(), validKillerMoves.end());
     moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
+    moves.insert(moves.end(), capturesToSquare.begin(), capturesToSquare.end());
     moves.insert(moves.end(), castlingMoves.begin(), castlingMoves.end());
     moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
     moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
@@ -205,7 +213,6 @@ const int rookPhase = 2;
 const int queenPhase = 4;
 const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
 
-// template <bool white>
 int staticEvaluation(Board board, int moveSize = 0) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
@@ -301,11 +308,11 @@ int staticEvaluation(Board board, int moveSize = 0) {
         bool isIsolated = Lookup::isIsolatedPawn(square, wP);
         bool isDoubled = Lookup::isDoubledPawn<true>(square, wP);
         if (isPassed) {
-            wOpeningScore += 35;
-            wEndgameScore += 60;
+            wOpeningScore += 20;
+            wEndgameScore += 35;
         }
-        if (isIsolated) whitePawnScore -= 20;
-        if (isDoubled) whitePawnScore -= 20;
+        if (isIsolated) whitePawnScore -= 15;
+        if (isDoubled) whitePawnScore -= 15;
     }
     while (board.BPawn) {
         int square = pop_LSB(board.BPawn);
@@ -316,8 +323,8 @@ int staticEvaluation(Board board, int moveSize = 0) {
         bool isIsolated = Lookup::isIsolatedPawn(square, bP);
         bool isDoubled = Lookup::isDoubledPawn<false>(square, bP);
         if (isPassed) {
-            bOpeningScore += 30;
-            bEndgameScore += 50;
+            bOpeningScore += 20;
+            bEndgameScore += 35;
         }
         if (isIsolated) blackPawnScore -= 15;
         if (isDoubled) blackPawnScore -= 15;
@@ -342,8 +349,8 @@ int staticEvaluation(Board board, int moveSize = 0) {
         int blackKingShield = 0;
         whiteKingShield += Lookup::pawnsAroundKing(whiteKingSquare, wP) * 20;
         blackKingShield += Lookup::pawnsAroundKing(blackKingSquare, bP) * 20;
-        whiteKingShield -= Lookup::openFilesAround(whiteKingSquare, wP) * 50;
-        blackKingShield -= Lookup::openFilesAround(blackKingSquare, bP) * 50;
+        whiteKingShield -= Lookup::openFilesAround(whiteKingSquare, wP) * 45;
+        blackKingShield -= Lookup::openFilesAround(blackKingSquare, bP) * 45;
 
         wOpeningScore += whiteKingShield;
         bOpeningScore += blackKingShield;
@@ -352,10 +359,6 @@ int staticEvaluation(Board board, int moveSize = 0) {
     int openingScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wOpeningScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bOpeningScore);
     int endgameScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wEndgameScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bEndgameScore);
 
-    // if constexpr (!white) {
-    //     openingScore = -openingScore;
-    //     endgameScore = -endgameScore;
-    // }
     return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
 }
 

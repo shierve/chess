@@ -70,9 +70,11 @@ void puzzleBenchmark() {
     // With 3-fold repetition: 3555ms
     // make/unmake moves: 1182ms
     // quiescence limit: 703ms
-    // Better eval, move order: 2503ms
+    // Better eval, move order: 2503ms -> Better king safety, slower for puzzle solving
     // Negamax: 1367ms
-    // With findMate: 269ms
+    // Killer heuristic: 543ms
+
+    // (With findMate: 269ms)
 }
 
 void perftTest() {
@@ -156,9 +158,10 @@ int main() {
 
     // moveSortTest();
     // evalTest();
+    puzzleBenchmark();
+    cout << "----------" << endl;
     play();
     // searchTest();
-    // puzzleBenchmark();
     // puzzleBenchmark2();
     // perftTest();
 }

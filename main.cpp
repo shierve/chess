@@ -14,11 +14,10 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("r1b2rk1/p4ppp/3pp3/1Nbn4/1n6/1P1BPN2/1BPP1PPP/R4RK1 w - - 2 14");
+    Game game = Game::fromFEN("r1bqk3/2p2p1p/2n2nr1/pp1p4/3Pp2Q/1BP1P3/P1P2PPP/R1B1K1NR w KQq - 0 14");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("c4"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
     printBoard(game);
     printPosition(game);
 
@@ -74,6 +73,7 @@ void puzzleBenchmark() {
     // Better eval, move order: 2503ms -> Better king safety, slower for puzzle solving
     // Negamax: 1367ms
     // Killer heuristic: 543ms
+    // Null-move pruning: 246ms
 }
 
 void perftTest() {
@@ -87,8 +87,8 @@ void perftTest() {
 }
 
 void play() {
-    auto eng1 = Play::EnginePlayer(1000, true);
-    auto eng2 = Play::EnginePlayer(1000, true);
+    auto eng1 = Play::EnginePlayer(1500, true);
+    auto eng2 = Play::EnginePlayer(1500, true);
     auto p2 = Play::ConsolePlayer();
     string setup = START_POSITION;
     // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";
@@ -96,7 +96,7 @@ void play() {
 }
 
 void searchTest() {
-    Game game = Game::fromFEN("r1b2rk1/p4ppp/3pp3/1Nbn4/1n6/1P1BPN2/1BPP1PPP/R4RK1 w - - 2 14");
+    Game game = Game::fromFEN("r1b1k1nr/pppp1ppp/3bpn2/1B6/4P2q/P1NP3N/1PP2PPP/R1BQ1RK1 b kq - 2 8");
     printBoard(game);
     printPosition(game);
 

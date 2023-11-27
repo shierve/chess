@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <array>
 #include "evaluation.cpp"
 #include "print.cpp"
 
@@ -173,13 +174,13 @@ namespace Search {
             return Evaluation(eval, NO_MOVE);
         }
         // Null move pruning
-        if ((depth > NULL_MOVE_R + 1) && !isInCheck(game) && !nullMove) {
+        if ((depth > NULL_MOVE_R + 1) && !isInCheck(game) && !nullMove && !IsRoot) {
             if (not noNullMove(game.board, game.whiteToMove)) {
                 auto ui = game.makeNullMove();
                 Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_SQUARE, true);
                 eval.score = -eval.score;
                 game.unmakeNullMove(ui);
-                if (eval.score >= beta) {
+                if (eval.score >= beta && eval.score != NO_EVAL) {
                     Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
                     return eval;
                 }

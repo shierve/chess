@@ -824,4 +824,37 @@ class Game {
             }
             board.resetCombined();
         }
+
+        UnmakeInfo makeNullMove() {
+            UnmakeInfo unmakeInfo = {
+                whiteCanCastleKingside,
+                whiteCanCastleQueenside,
+                blackCanCastleKingside,
+                blackCanCastleQueenside,
+                enPassantSquare,
+                halfMoveClock,
+                zobristHash
+            };
+
+            history.push_back(zobristHash);
+            if (enPassantSquare != NO_SQUARE) {
+                zobristHash ^= Zobrist::getEnPassantFile(enPassantSquare % 8);
+            }
+
+            fullMoveNumber = whiteToMove ? fullMoveNumber : fullMoveNumber + 1;
+            enPassantSquare = NO_SQUARE;
+            halfMoveClock = halfMoveClock + 1;
+            whiteToMove = !whiteToMove;
+            zobristHash ^= Zobrist::getBlackTurn();
+            return unmakeInfo;
+        }
+
+        void unmakeNullMove(const UnmakeInfo &info) {
+            history.pop_back();
+            whiteToMove = !whiteToMove;
+            fullMoveNumber = whiteToMove ? fullMoveNumber : fullMoveNumber - 1;
+            zobristHash = info.zobristHash;
+            enPassantSquare = info.enPassantSquare;
+            halfMoveClock = info.halfMoveClock;
+        }
 };

@@ -59,4 +59,30 @@ class TranspositionTable {
 
 namespace Transposition {
     TranspositionTable table;
+
+    // Gets the best moves by checking the transposition table
+    vector<u32> bestMoves(Game game) {
+        vector<u32> moves;
+        bool finished = false;
+        vector<u64> visited;
+        while (true) {
+            visited.push_back(game.zobristHash);
+            auto transpositionEntry = table.getEntry(game.zobristHash);
+            if (transpositionEntry == nullptr) {
+                cout << "Entry not found in transposition table." << endl;
+                break;
+            }
+            if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth <= 0) {
+                break;
+            } else {
+                moves.push_back(transpositionEntry->bestMove);
+                game.makeMove(transpositionEntry->bestMove);
+                // detect loop
+                if (find(visited.begin(), visited.end(), game.zobristHash) != visited.end()) {
+                    break;
+                }
+            }
+        }
+        return moves;
+    }
 }

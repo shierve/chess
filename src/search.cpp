@@ -15,6 +15,7 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
+const int NULL_MOVE_R = 2;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;
@@ -142,7 +143,7 @@ namespace Search {
 
     // Do not call directly
     template<bool IsRoot>
-    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE, bool nullMove = false) {
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
@@ -170,6 +171,19 @@ namespace Search {
             if (!game.whiteToMove) staticEv = -staticEv;
             int eval = max(staticEv, qEv);
             return Evaluation(eval, NO_MOVE);
+        }
+        // Null move pruning
+        if ((depth > NULL_MOVE_R + 1) && !isInCheck(game) && !nullMove) {
+            if (not noNullMove(game.board, game.whiteToMove)) {
+                auto ui = game.makeNullMove();
+                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_SQUARE, true);
+                eval.score = -eval.score;
+                game.unmakeNullMove(ui);
+                if (eval.score >= beta) {
+                    Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+                    return eval;
+                }
+            }
         }
         // Checkmate / Draw
         auto moves = Movegen::getMoves(game);
@@ -236,83 +250,6 @@ namespace Search {
             eval.score = -eval.score;
             return eval;
         }
-    }
-
-    // Do not call directly -> will not return shortest mate without iterative deepening
-    Evaluation findMateIn(Game &game, int depth, int alpha = -INF, int beta = INF) {
-        if (timeOver()) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
-        if (isThreefoldRepetition(game)) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
-        u32 bestMove = NO_MOVE;
-        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
-        if (transpositionEntry != nullptr) {
-            if (transpositionEntry->depth >= depth) {
-                return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
-            }
-            bestMove = transpositionEntry->bestMove;
-        }
-        nodesVisited++;
-        if (insufficientMaterial(game.board)) {
-            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
-            return Evaluation(DRAW, NO_MOVE);
-        }
-
-        auto moves = Movegen::getMoves(game);
-
-        if (moves.size() == 0 && isInCheck(game)) {
-            return Evaluation(game.whiteToMove ? -CHECKMATE : CHECKMATE, NO_MOVE);
-        }
-        if (depth == 0) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
-        if (moves.size() == 0) {
-            auto eval = Evaluation(DRAW, NO_MOVE);
-            Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
-            return eval;
-        }
-
-        orderMovesSimple(moves, bestMove);
-        int bestEval = -INF;
-        bestMove = NO_MOVE;
-        for (const auto &move : moves) {
-            auto unmakeInfo = game.makeMove(move);
-            Evaluation eval = findMateIn(game, depth - 1, alpha, beta);
-            game.unmakeMove(move, unmakeInfo);
-            if (eval.score > bestEval) {
-                if (eval.score > CHECKMATE_THRESHOLD) {
-                    eval.score -= 1;
-                    Transposition::table.updateEntry(game.zobristHash, eval.score, depth, move);
-                    return eval;
-                }
-                else if (eval.score < -CHECKMATE_THRESHOLD) {
-                    eval.score += 1;
-                }
-                bestEval = eval.score;
-                bestMove = move;
-                alpha = max(alpha, eval.score);
-                if (alpha >= beta) {
-                    break;
-                }
-            }
-        }
-        Transposition::table.updateEntry(game.zobristHash, bestEval, depth, bestMove);
-        return Evaluation(bestEval, bestMove);
-    }
-
-    Evaluation findMate(Game &game, int maxDepth) {
-        Transposition::table.clear();
-        Evaluation eval = Evaluation(DRAW, NO_MOVE);
-        for (int d = 1; d <= maxDepth; d++) {
-            eval = findMateIn(game, d);
-            if (!game.whiteToMove) eval.score = -eval.score;
-            if (eval.score > CHECKMATE_THRESHOLD || eval.score < -CHECKMATE_THRESHOLD) {
-                break;
-            }
-        }
-        return eval;
     }
 
     Evaluation iterativeDeepening(Game &game, int depth) {

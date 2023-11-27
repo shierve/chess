@@ -3,3 +3,4 @@ test/test
 .vscode/
 *.exe
 **/*.exe
+bin/

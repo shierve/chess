@@ -14,7 +14,7 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("8/5kp1/1P2R3/3P4/2P2q2/1PK1p3/5p2/8 w - - 0 48");
+    Game game = Game::fromFEN("r1b2rk1/p4ppp/3pp3/1Nbn4/1n6/1P1BPN2/1BPP1PPP/R4RK1 w - - 2 14");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
@@ -34,7 +34,7 @@ void evalTest() {
     // Evaluation eval = Search::searchEval<true>(game, 6);
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board) << endl;
-    auto moves = reconstructMoves(game);
+    auto moves = Transposition::bestMoves(game);
     cout << "eval" << endl;
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
@@ -51,13 +51,14 @@ void puzzleBenchmark() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     // Game game = Game::fromFEN("6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1"); // M5
     Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0"); // M4
+    // Game game = Game::fromFEN("8/7K/8/8/8/8/R7/7k w - - 0 1"); // M8
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
     // Evaluation eval = searchEval(game, 8);
     // Evaluation eval = Search::iterativeDeepening(game, 8);
-    auto eval = Search::search(game, 5000);
+    auto eval = Search::search(game, 20000);
     auto stop = chrono::high_resolution_clock::now();
-    auto moves = reconstructMoves(game);
+    auto moves = Transposition::bestMoves(game);
     printEval(eval.eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     // Benchmark times on M1:
@@ -73,8 +74,6 @@ void puzzleBenchmark() {
     // Better eval, move order: 2503ms -> Better king safety, slower for puzzle solving
     // Negamax: 1367ms
     // Killer heuristic: 543ms
-
-    // (With findMate: 269ms)
 }
 
 void perftTest() {
@@ -97,13 +96,15 @@ void play() {
 }
 
 void searchTest() {
-    Game game = Game::fromFEN("1k4r1/2p1b2p/4b1p1/pB2pp1N/4p3/P3B2P/1PP2PP1/3R2K1 w - - 0 22");
+    Game game = Game::fromFEN("r1b2rk1/p4ppp/3pp3/1Nbn4/1n6/1P1BPN2/1BPP1PPP/R4RK1 w - - 2 14");
     printBoard(game);
     printPosition(game);
 
     auto start = chrono::high_resolution_clock::now();
-    auto eval = Search::search(game, 2500);
+    auto eval = Search::search(game, 1000);
     auto stop = chrono::high_resolution_clock::now();
+    cout << endl;
+    printEval(eval.eval, Transposition::bestMoves(game));
     cout << "depth searched: " << eval.depth << endl;
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
@@ -139,27 +140,13 @@ void moveSortTest() {
     }
 }
 
-void puzzleBenchmark2() {
-    // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
-    // Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    // Game game = Game::fromFEN("r6k/2qr4/6pb/Pb5P/1Pp1P2P/2P5/1Q2BK1N/2R2R2 b - - 2 41"); // M8
-    Game game = Game::fromFEN("6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1"); // M5
-    printPosition(game);
-    auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = Search::findMate(game, 20);
-    auto stop = chrono::high_resolution_clock::now();
-    auto moves = reconstructMoves(game);
-    printEval(eval, moves);
-    cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
-}
-
 int main() {
     init(false);
 
     // moveSortTest();
     // evalTest();
-    puzzleBenchmark();
-    cout << "----------" << endl;
+    // puzzleBenchmark();
+    // cout << "----------" << endl;
     play();
     // searchTest();
     // puzzleBenchmark2();

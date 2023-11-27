@@ -25,51 +25,6 @@ void onlyMovesTo(vector<u32> &moves, const u16 &to) {
     }
 }
 
-void orderMovesSimple(vector<u32> &moves, const u32 &bestMove = NO_MOVE) {
-    vector<u32> promotions;
-    vector<u32> goodCaptures;
-    vector<u32> equalCaptures;
-    vector<u32> badCaptures;
-    vector<u32> otherMoves;
-    vector<u32> kingMoves;
-    bool bestMoveFound = false;
-    for (u32 move : moves) {
-        if (move == bestMove) {
-            bestMoveFound = true;
-            continue;
-        }
-        u16 pieceMoved = Move::pieceMoved(move);
-        u16 pieceCaptured = Move::pieceCaptured(move);
-        if (Move::promotedTo(move) != NO_PIECE) {
-            promotions.push_back(move);
-            continue;
-        }
-        if (pieceCaptured != NO_PIECE) {
-            if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] > 0) {
-                goodCaptures.push_back(move);
-            } else if (basePieceValue[pieceCaptured] - basePieceValue[pieceMoved] == 0) {
-                equalCaptures.push_back(move);
-            } else {
-                badCaptures.push_back(move);
-            }
-        } else {
-            if (pieceMoved == KING) kingMoves.push_back(move);
-            else otherMoves.push_back(move);
-        }
-    }
-
-    moves.clear();
-    if (bestMoveFound) {
-        moves.push_back(bestMove);
-    }
-    moves.insert(moves.end(), promotions.begin(), promotions.end());
-    moves.insert(moves.end(), goodCaptures.begin(), goodCaptures.end());
-    moves.insert(moves.end(), equalCaptures.begin(), equalCaptures.end());
-    moves.insert(moves.end(), badCaptures.begin(), badCaptures.end());
-    moves.insert(moves.end(), otherMoves.begin(), otherMoves.end());
-    moves.insert(moves.end(), kingMoves.begin(), kingMoves.end());
-}
-
 bool isKillerMove(const u32 &move, const vector<u32> &killerMoves) {
     if (killerMoves.size() > 0 && killerMoves[0] == move) return true;
     if (killerMoves.size() > 1 && killerMoves[1] == move) return true;
@@ -362,32 +317,6 @@ int staticEvaluation(Board board, int moveSize = 0) {
     return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
 }
 
-// Gets the best moves by checking the transposition table
-vector<u32> reconstructMoves(Game game) {
-    vector<u32> moves;
-    bool finished = false;
-    vector<u64> visited;
-    while (true) {
-        visited.push_back(game.zobristHash);
-        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
-        if (transpositionEntry == nullptr) {
-            cout << "Entry not found in transposition table." << endl;
-            break;
-        }
-        if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth <= 0) {
-            break;
-        } else {
-            moves.push_back(transpositionEntry->bestMove);
-            game.makeMove(transpositionEntry->bestMove);
-            // detect loop
-            if (find(visited.begin(), visited.end(), game.zobristHash) != visited.end()) {
-                break;
-            }
-        }
-    }
-    return moves;
-}
-
 bool insufficientMaterial(const Board &board) {
     if (board.WPawn || board.BPawn) return false;
     if (board.WRook || board.BRook) return false;
@@ -408,4 +337,17 @@ bool insufficientMaterial(const Board &board) {
     if (wKnights > 2 || bKnights > 2) return false;
 
     return true; 
+}
+
+// Evaluates if there is too little material to apply null move pruning
+bool noNullMove(const Board &board, const bool &white) {
+    if (white) {
+        int totalPieces = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
+        if (totalPieces <= 2) return true;
+        return false;
+    } else {
+        int totalPieces = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
+        if (totalPieces <= 2) return true;
+        return false;
+    }
 }

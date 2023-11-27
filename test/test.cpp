@@ -255,7 +255,7 @@ void puzzleBenchmark() {
     auto start = chrono::high_resolution_clock::now();
     Evaluation eval = Search::iterativeDeepening(game, 8);
     auto stop = chrono::high_resolution_clock::now();
-    auto moves = reconstructMoves(game);
+    auto moves = getBestMoves(game);
     assert(eval.score == whiteMateIn(4));
     cout << "Benchmark time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
     // Benchmark times on M1:

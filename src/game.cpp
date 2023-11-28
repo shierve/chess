@@ -3,31 +3,31 @@
 #include "utils.cpp"
 
 namespace Move {
-    u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
+    inline constexpr u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
         return (from) | (to << 6) | (pieceMoved << 12) | (pieceCaptured << 16) | (promotedTo << 20) | (isEnPassant << 24);
     }
 
-    u16 to(const u32 &move) {
+    inline constexpr u16 to(const u32 &move) {
         return (move >> 6) & 0x3F;
     }
 
-    u16 from(const u32 &move) {
+    inline constexpr u16 from(const u32 &move) {
         return move & 0x3F;
     }
 
-    int pieceMoved(const u32 &move) {
+    inline constexpr int pieceMoved(const u32 &move) {
         return (move >> 12) & 0xF;
     }
 
-    int pieceCaptured(const u32 &move) {
+    inline constexpr int pieceCaptured(const u32 &move) {
         return (move >> 16) & 0xF;
     }
 
-    int promotedTo(const u32 &move) {
+    inline constexpr int promotedTo(const u32 &move) {
         return (move >> 20) & 0xF;
     }
 
-    bool isEnPassant(const u32 &move) {
+    inline constexpr bool isEnPassant(const u32 &move) {
         return (move >> 24);
     }
 }
@@ -57,7 +57,7 @@ class Game {
         u64 zobristHash;
         vector<u64> history; // Zobrist hash of previous positions
 
-        Game(const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
+        constexpr Game(const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
             bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
             u16 fullMoveNumber, u64 zobristHash = 0, vector<u64> history = vector<u64>()) :
             board(board), whiteToMove(whiteToMove), whiteCanCastleKingside(whiteCanCastleKingside), whiteCanCastleQueenside(whiteCanCastleQueenside),
@@ -69,13 +69,13 @@ class Game {
             }
         }
 
-        Game(const Game &other) :
+        constexpr Game(const Game &other) :
             board(other.board), whiteToMove(other.whiteToMove), whiteCanCastleKingside(other.whiteCanCastleKingside), whiteCanCastleQueenside(other.whiteCanCastleQueenside),
             blackCanCastleKingside(other.blackCanCastleKingside), blackCanCastleQueenside(other.blackCanCastleQueenside), enPassantSquare(other.enPassantSquare),
             halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), history(other.history)
         {}
 
-        Game& operator=(const Game& other) {
+        constexpr Game& operator=(const Game& other) {
             if (this != &other) {
                 board = other.board;
                 whiteToMove = other.whiteToMove;
@@ -350,9 +350,11 @@ class Game {
                 halfMoveClock = 0;
                 if (whiteToMove) {
                     clear_bit(board.BPawn, (to - 8));
+                    board.pieces[to - 8] = NO_PIECE;
                     zobristHash ^= Zobrist::getBlackPieceHash(PAWN, (to - 8));
                 } else {
                     clear_bit(board.WPawn, (to + 8));
+                    board.pieces[to + 8] = NO_PIECE;
                     zobristHash ^= Zobrist::getWhitePieceHash(PAWN, (to + 8));
                 }
             }
@@ -480,12 +482,16 @@ class Game {
                             case ROOK:
                                 if (whiteToMove) {
                                     clear_bit(board.WPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.WRook, to);
+                                    board.pieces[to] = ROOK;
                                     zobristHash ^= Zobrist::getWhitePieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getWhitePieceHash(ROOK, to);
                                 } else {
                                     clear_bit(board.BPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.BRook, to);
+                                    board.pieces[to] = BROOK;
                                     zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getBlackPieceHash(ROOK, to);
                                 }
@@ -493,12 +499,16 @@ class Game {
                             case KNIGHT:
                                 if (whiteToMove) {
                                     clear_bit(board.WPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.WKnight, to);
+                                    board.pieces[to] = KNIGHT;
                                     zobristHash ^= Zobrist::getWhitePieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getWhitePieceHash(KNIGHT, to);
                                 } else {
                                     clear_bit(board.BPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.BKnight, to);
+                                    board.pieces[to] = BKNIGHT;
                                     zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getBlackPieceHash(KNIGHT, to);
                                 }
@@ -506,12 +516,16 @@ class Game {
                             case BISHOP:
                                 if (whiteToMove) {
                                     clear_bit(board.WPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.WBishop, to);
+                                    board.pieces[to] = BISHOP;
                                     zobristHash ^= Zobrist::getWhitePieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getWhitePieceHash(BISHOP, to);
                                 } else {
                                     clear_bit(board.BPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.BBishop, to);
+                                    board.pieces[to] = BBISHOP;
                                     zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getBlackPieceHash(BISHOP, to);
                                 }
@@ -519,12 +533,16 @@ class Game {
                             case QUEEN:
                                 if (whiteToMove) {
                                     clear_bit(board.WPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.WQueen, to);
+                                    board.pieces[to] = QUEEN;
                                     zobristHash ^= Zobrist::getWhitePieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getWhitePieceHash(QUEEN, to);
                                 } else {
                                     clear_bit(board.BPawn, from);
+                                    board.pieces[from] = NO_PIECE;
                                     set_bit(board.BQueen, to);
+                                    board.pieces[to] = BQUEEN;
                                     zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
                                     zobristHash ^= Zobrist::getBlackPieceHash(QUEEN, to);
                                 }
@@ -533,12 +551,16 @@ class Game {
                     } else {
                         if (whiteToMove) {
                             clear_bit(board.WPawn, from);
+                            board.pieces[from] = NO_PIECE;
                             set_bit(board.WPawn, to);
+                            board.pieces[to] = PAWN;
                             zobristHash ^= Zobrist::getWhitePieceHash(PAWN, from);
                             zobristHash ^= Zobrist::getWhitePieceHash(PAWN, to);
                         } else {
                             clear_bit(board.BPawn, from);
+                            board.pieces[from] = NO_PIECE;
                             set_bit(board.BPawn, to);
+                            board.pieces[to] = BPAWN;
                             zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
                             zobristHash ^= Zobrist::getBlackPieceHash(PAWN, to);
                         }
@@ -547,12 +569,16 @@ class Game {
                 case ROOK:
                     if (whiteToMove) {
                         clear_bit(board.WRook, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.WRook, to);
+                        board.pieces[to] = ROOK;
                         zobristHash ^= Zobrist::getWhitePieceHash(ROOK, from);
                         zobristHash ^= Zobrist::getWhitePieceHash(ROOK, to);
                     } else {
                         clear_bit(board.BRook, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.BRook, to);
+                        board.pieces[to] = BROOK;
                         zobristHash ^= Zobrist::getBlackPieceHash(ROOK, from);
                         zobristHash ^= Zobrist::getBlackPieceHash(ROOK, to);
                     }
@@ -560,12 +586,16 @@ class Game {
                 case KNIGHT:
                     if (whiteToMove) {
                         clear_bit(board.WKnight, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.WKnight, to);
+                        board.pieces[to] = KNIGHT;
                         zobristHash ^= Zobrist::getWhitePieceHash(KNIGHT, from);
                         zobristHash ^= Zobrist::getWhitePieceHash(KNIGHT, to);
                     } else {
                         clear_bit(board.BKnight, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.BKnight, to);
+                        board.pieces[to] = BKNIGHT;
                         zobristHash ^= Zobrist::getBlackPieceHash(KNIGHT, from);
                         zobristHash ^= Zobrist::getBlackPieceHash(KNIGHT, to);
                     }
@@ -573,12 +603,16 @@ class Game {
                 case BISHOP:
                     if (whiteToMove) {
                         clear_bit(board.WBishop, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.WBishop, to);
+                        board.pieces[to] = BISHOP;
                         zobristHash ^= Zobrist::getWhitePieceHash(BISHOP, from);
                         zobristHash ^= Zobrist::getWhitePieceHash(BISHOP, to);
                     } else {
                         clear_bit(board.BBishop, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.BBishop, to);
+                        board.pieces[to] = BBISHOP;
                         zobristHash ^= Zobrist::getBlackPieceHash(BISHOP, from);
                         zobristHash ^= Zobrist::getBlackPieceHash(BISHOP, to);
                     }
@@ -586,12 +620,16 @@ class Game {
                 case QUEEN:
                     if (whiteToMove) {
                         clear_bit(board.WQueen, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.WQueen, to);
+                        board.pieces[to] = QUEEN;
                         zobristHash ^= Zobrist::getWhitePieceHash(QUEEN, from);
                         zobristHash ^= Zobrist::getWhitePieceHash(QUEEN, to);
                     } else {
                         clear_bit(board.BQueen, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.BQueen, to);
+                        board.pieces[to] = BQUEEN;
                         zobristHash ^= Zobrist::getBlackPieceHash(QUEEN, from);
                         zobristHash ^= Zobrist::getBlackPieceHash(QUEEN, to);
                     }
@@ -599,36 +637,48 @@ class Game {
                 case KING:
                     if (whiteToMove) {
                         clear_bit(board.WKing, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.WKing, to);
+                        board.pieces[to] = KING;
                         zobristHash ^= Zobrist::getWhitePieceHash(KING, from);
                         zobristHash ^= Zobrist::getWhitePieceHash(KING, to);
                     } else {
                         clear_bit(board.BKing, from);
+                        board.pieces[from] = NO_PIECE;
                         set_bit(board.BKing, to);
+                        board.pieces[to] = BKING;
                         zobristHash ^= Zobrist::getBlackPieceHash(KING, from);
                         zobristHash ^= Zobrist::getBlackPieceHash(KING, to);
                     }
                     if (to - from == 2) {
                         if (whiteToMove) {
                             clear_bit(board.WRook, H1);
+                            board.pieces[H1] = NO_PIECE;
                             set_bit(board.WRook, F1);
+                            board.pieces[F1] = ROOK;
                             zobristHash ^= Zobrist::getWhitePieceHash(ROOK, H1);
                             zobristHash ^= Zobrist::getWhitePieceHash(ROOK, F1);
                         } else {
                             clear_bit(board.BRook, H8);
+                            board.pieces[H8] = NO_PIECE;
                             set_bit(board.BRook, F8);
+                            board.pieces[F8] = BROOK;
                             zobristHash ^= Zobrist::getBlackPieceHash(ROOK, H8);
                             zobristHash ^= Zobrist::getBlackPieceHash(ROOK, F8);
                         }
                     } else if (from - to == 2) {
                         if (whiteToMove) {
                             clear_bit(board.WRook, A1);
+                            board.pieces[A1] = NO_PIECE;
                             set_bit(board.WRook, D1);
+                            board.pieces[D1] = ROOK;
                             zobristHash ^= Zobrist::getWhitePieceHash(ROOK, A1);
                             zobristHash ^= Zobrist::getWhitePieceHash(ROOK, D1);
                         } else {
                             clear_bit(board.BRook, A8);
+                            board.pieces[A8] = NO_PIECE;
                             set_bit(board.BRook, D8);
+                            board.pieces[D8] = BROOK;
                             zobristHash ^= Zobrist::getBlackPieceHash(ROOK, A8);
                             zobristHash ^= Zobrist::getBlackPieceHash(ROOK, D8);
                         }
@@ -663,8 +713,10 @@ class Game {
             if (isEnPassant) {
                 if (whiteToMove) {
                     set_bit(board.BPawn, (to - 8));
+                    board.pieces[to - 8] = BPAWN;
                 } else {
                     set_bit(board.WPawn, (to + 8));
+                    board.pieces[to + 8] = PAWN;
                 }
             }
             if (pCaptured != NO_PIECE) {
@@ -715,109 +767,157 @@ class Game {
                             case ROOK:
                                 if (whiteToMove) {
                                     set_bit(board.WPawn, from);
+                                    board.pieces[from] = PAWN;
                                     clear_bit(board.WRook, to);
+                                    board.pieces[to] = -pCaptured;
                                 } else {
                                     set_bit(board.BPawn, from);
+                                    board.pieces[from] = BPAWN;
                                     clear_bit(board.BRook, to);
+                                    board.pieces[to] = pCaptured;
                                 }
                                 break;
                             case KNIGHT:
                                 if (whiteToMove) {
                                     set_bit(board.WPawn, from);
+                                    board.pieces[from] = PAWN;
                                     clear_bit(board.WKnight, to);
+                                    board.pieces[to] = -pCaptured;
                                 } else {
                                     set_bit(board.BPawn, from);
+                                    board.pieces[from] = BPAWN;
                                     clear_bit(board.BKnight, to);
+                                    board.pieces[to] = pCaptured;
                                 }
                                 break;
                             case BISHOP:
                                 if (whiteToMove) {
                                     set_bit(board.WPawn, from);
+                                    board.pieces[from] = PAWN;
                                     clear_bit(board.WBishop, to);
+                                    board.pieces[to] = -pCaptured;
                                 } else {
                                     set_bit(board.BPawn, from);
+                                    board.pieces[from] = BPAWN;
                                     clear_bit(board.BBishop, to);
+                                    board.pieces[to] = pCaptured;
                                 }
                                 break;
                             case QUEEN:
                                 if (whiteToMove) {
                                     set_bit(board.WPawn, from);
+                                    board.pieces[from] = PAWN;
                                     clear_bit(board.WQueen, to);
+                                    board.pieces[to] = -pCaptured;
                                 } else {
                                     set_bit(board.BPawn, from);
+                                    board.pieces[from] = BPAWN;
                                     clear_bit(board.BQueen, to);
+                                    board.pieces[to] = pCaptured;
                                 }
                                 break;
                         }
                     } else {
                         if (whiteToMove) {
                             set_bit(board.WPawn, from);
+                            board.pieces[from] = PAWN;
                             clear_bit(board.WPawn, to);
+                            board.pieces[to] = isEnPassant ? NO_PIECE : -pCaptured;
                         } else {
                             set_bit(board.BPawn, from);
+                            board.pieces[from] = BPAWN;
                             clear_bit(board.BPawn, to);
+                            board.pieces[to] = isEnPassant ? NO_PIECE : pCaptured;
                         }
                     }
                     break;
                 case ROOK:
                     if (whiteToMove) {
                         set_bit(board.WRook, from);
+                        board.pieces[from] = ROOK;
                         clear_bit(board.WRook, to);
+                        board.pieces[to] = -pCaptured;
                     } else {
                         set_bit(board.BRook, from);
+                        board.pieces[from] = BROOK;
                         clear_bit(board.BRook, to);
+                        board.pieces[to] = pCaptured;
                     }
                     break;
                 case KNIGHT:
                     if (whiteToMove) {
                         set_bit(board.WKnight, from);
+                        board.pieces[from] = KNIGHT;
                         clear_bit(board.WKnight, to);
+                        board.pieces[to] = -pCaptured;
                     } else {
                         set_bit(board.BKnight, from);
+                        board.pieces[from] = BKNIGHT;
                         clear_bit(board.BKnight, to);
+                        board.pieces[to] = pCaptured;
                     }
                     break;
                 case BISHOP:
                     if (whiteToMove) {
                         set_bit(board.WBishop, from);
+                        board.pieces[from] = BISHOP;
                         clear_bit(board.WBishop, to);
+                        board.pieces[to] = -pCaptured;
                     } else {
                         set_bit(board.BBishop, from);
+                        board.pieces[from] = BBISHOP;
                         clear_bit(board.BBishop, to);
+                        board.pieces[to] = pCaptured;
                     }
                     break;
                 case QUEEN:
                     if (whiteToMove) {
                         set_bit(board.WQueen, from);
+                        board.pieces[from] = QUEEN;
                         clear_bit(board.WQueen, to);
+                        board.pieces[to] = -pCaptured;
                     } else {
                         set_bit(board.BQueen, from);
+                        board.pieces[from] = BQUEEN;
                         clear_bit(board.BQueen, to);
+                        board.pieces[to] = pCaptured;
                     }
                     break;
                 case KING:
                     if (whiteToMove) {
                         set_bit(board.WKing, from);
+                        board.pieces[from] = KING;
                         clear_bit(board.WKing, to);
+                        board.pieces[to] = -pCaptured;
                     } else {
                         set_bit(board.BKing, from);
+                        board.pieces[from] = BKING;
                         clear_bit(board.BKing, to);
+                        board.pieces[to] = pCaptured;
                     }
                     if (to - from == 2) {
                         if (whiteToMove) {
                             set_bit(board.WRook, H1);
+                            board.pieces[H1] = ROOK;
                             clear_bit(board.WRook, F1);
+                            board.pieces[F1] = NO_PIECE;
                         } else {
                             set_bit(board.BRook, H8);
+                            board.pieces[H8] = BROOK;
                             clear_bit(board.BRook, F8);
+                            board.pieces[F8] = NO_PIECE;
                         }
                     } else if (from - to == 2) {
                         if (whiteToMove) {
                             set_bit(board.WRook, A1);
+                            board.pieces[A1] = ROOK;
                             clear_bit(board.WRook, D1);
+                            board.pieces[D1] = NO_PIECE;
                         } else {
                             set_bit(board.BRook, A8);
+                            board.pieces[A8] = BROOK;
                             clear_bit(board.BRook, D8);
+                            board.pieces[D8] = NO_PIECE;
                         }
                     }
                     break;

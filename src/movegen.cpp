@@ -91,29 +91,6 @@ u64 sees(const bool &isWhite, const u64 &pawns, const u64 &knights, u64 bishops,
     return enemy;
 }
 
-// checks for king
-int getPieceAt(const u16 &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &king) {
-    u64 squareBitboard = 1ULL << square;
-    if (pawns & squareBitboard) return PAWN;
-    if (knights & squareBitboard) return KNIGHT;
-    if (bishops & squareBitboard) return BISHOP;
-    if (rooks & squareBitboard) return ROOK;
-    if (queens & squareBitboard) return QUEEN;
-    if (king & squareBitboard) return KING;
-    return NO_PIECE;
-}
-
-// checks without king
-int getPieceAt(const u16 &square, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks, const u64 &queens) {
-    u64 squareBitboard = 1ULL << square;
-    if (pawns & squareBitboard) return PAWN;
-    if (knights & squareBitboard) return KNIGHT;
-    if (bishops & squareBitboard) return BISHOP;
-    if (rooks & squareBitboard) return ROOK;
-    if (queens & squareBitboard) return QUEEN;
-    return NO_PIECE;
-}
-
 bool isInCheck(
     const bool &isWhite, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks,
     const u64 &queens, const u64 &king, const u64 &occupied, const u64 &enemyKing
@@ -209,7 +186,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     if (to >= 56 || to <= 7) {
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
@@ -259,7 +236,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -288,7 +265,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -317,7 +294,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -346,7 +323,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -363,7 +340,7 @@ namespace Movegen {
             u64 captures = ka & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                int pieceCaptured = abs(game.getPieceAt(to));
                 allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
             }
         }
@@ -446,7 +423,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     if (to >= 56 || to <= 7) {
                         // Only queen and knight promotions are useful
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
@@ -486,7 +463,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -504,7 +481,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -522,7 +499,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -540,7 +517,7 @@ namespace Movegen {
                     !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
                 if (!isCheck) {
-                    int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                    int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
                 }
             }
@@ -552,7 +529,7 @@ namespace Movegen {
             u64 captures = ka & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                int pieceCaptured = getPieceAt(to, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens);
+                int pieceCaptured = abs(game.getPieceAt(to));
                 allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
             }
         }

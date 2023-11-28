@@ -14,6 +14,8 @@ struct Board {
 
     u64 Black; u64 White; u64 Occupied;
 
+    int pieces[64];
+
     constexpr Board(
         u64 wp, u64 wr, u64 wn, u64 wb, u64 wq, u64 wk,
         u64 bp, u64 br, u64 bn, u64 bb, u64 bq, u64 bk) :
@@ -22,12 +24,8 @@ struct Board {
         Black(bp | br | bn | bb | bq | bk),
         White(wp | wr | wn | wb | wq | wk),
         Occupied(Black | White)
-    {}
-
-    template<bool IsWhite> u64 EnemyOrEmpty(const Board& brd) // removed _Compiletime
     {
-        if constexpr (IsWhite) return ~brd.White;
-        return ~brd.Black;
+        initPieces();
     }
 
     Board& operator=(const Board& other) {
@@ -47,18 +45,18 @@ struct Board {
             Black = other.Black;
             White = other.White;
             Occupied = other.Occupied;
+            for (int i = 0; i < 64; i++) {
+                pieces[i] = other.pieces[i];
+            }
         }
         return *this;
     }
 
-    void resetCombined() {
-        Black = BPawn | BRook | BKnight | BBishop | BQueen | BKing;
-        White = WPawn | WRook | WKnight | WBishop | WQueen | WKing;
-        Occupied = Black | White;
+    int getPieceAt(const u16 &square) const {
+        return pieces[square];
     }
 
-    int getPieceAt(const u16 &square) const {
-
+    int getPieceAtBB(const u16 &square) const {
         if (get_bit(WPawn, square)) return PAWN;
         if (get_bit(WRook, square)) return ROOK;
         if (get_bit(WKnight, square)) return KNIGHT;
@@ -72,6 +70,18 @@ struct Board {
         if (get_bit(BQueen, square)) return BQUEEN;
         if (get_bit(BKing, square)) return BKING;
         return NO_PIECE;
+    }
+
+    constexpr void initPieces() {
+        for (int i = 0; i < 64; i++) {
+            pieces[i] = getPieceAtBB(i);
+        }
+    }
+
+    void resetCombined() {
+        Black = BPawn | BRook | BKnight | BBishop | BQueen | BKing;
+        White = WPawn | WRook | WKnight | WBishop | WQueen | WKing;
+        Occupied = Black | White;
     }
 };
 

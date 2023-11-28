@@ -138,7 +138,7 @@ string getSanMove(Game game, const u32 &move) {
     bool isEnPassant = Move::isEnPassant(move);
     auto ui = game.makeMove(move);
     bool isCheck = isInCheck(game);
-    bool isCheckmate = isCheck && Movegen::getMoves(game).size() == 0;
+    bool isCheckmate = isCheck && Movegen::getMoves(game).size() == 0 && game.halfMoveClock < 100;
     game.unmakeMove(move, ui);
 
     auto moves = Movegen::getMoves(game);

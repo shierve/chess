@@ -74,6 +74,7 @@ void puzzleBenchmark() {
     // Negamax: 1367ms
     // Killer heuristic: 543ms
     // Null-move pruning: 246ms
+    // Futility pruning:
 }
 
 void perftTest() {
@@ -87,8 +88,8 @@ void perftTest() {
 }
 
 void play() {
-    auto eng1 = Play::EnginePlayer(1500, true);
-    auto eng2 = Play::EnginePlayer(1500, true);
+    auto eng1 = Play::EnginePlayer(1000, true);
+    auto eng2 = Play::EnginePlayer(1000, true);
     auto p2 = Play::ConsolePlayer();
     string setup = START_POSITION;
     // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";

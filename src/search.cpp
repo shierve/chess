@@ -16,7 +16,9 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
+const int MAX_EXTENSION = 4;
 const int NULL_MOVE_R = 2;
+const int FUTILITY_MARGIN = 150;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;
@@ -58,6 +60,7 @@ namespace Search {
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
+        // TODO apply reductions to qSearch
         if (timeOver()) {
             return NO_EVAL;
         }
@@ -142,9 +145,8 @@ namespace Search {
         return bestEval;
     }
 
-    // Do not call directly
     template<bool IsRoot>
-    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE, bool nullMove = false) {
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE, bool nullMove = false, int extension = 0) {
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
@@ -165,19 +167,25 @@ namespace Search {
             Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
             return Evaluation(DRAW, NO_MOVE);
         }
+        bool isCheck = isInCheck(game);
         // Qsearch
         if (depth == 0) {
-            int staticEv = staticEvaluation(game.board);
-            int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
-            if (!game.whiteToMove) staticEv = -staticEv;
-            int eval = max(staticEv, qEv);
-            return Evaluation(eval, NO_MOVE);
+            if (isCheck && extension < MAX_EXTENSION) {
+                depth++;
+                extension++;
+            } else {
+                int staticEv = staticEvaluation(game.board);
+                int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
+                if (!game.whiteToMove) staticEv = -staticEv;
+                int eval = max(staticEv, qEv);
+                return Evaluation(eval, NO_MOVE);
+            }
         }
         // Null move pruning
-        if ((depth > NULL_MOVE_R + 1) && !isInCheck(game) && !nullMove && !IsRoot) {
+        if ((depth > NULL_MOVE_R + 1) && !isCheck && !nullMove && !IsRoot) {
             if (not noNullMove(game.board, game.whiteToMove)) {
                 auto ui = game.makeNullMove();
-                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_SQUARE, true);
+                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_SQUARE, true, extension);
                 eval.score = -eval.score;
                 game.unmakeNullMove(ui);
                 if (eval.score >= beta && eval.score != NO_EVAL) {
@@ -186,10 +194,31 @@ namespace Search {
                 }
             }
         }
-        // Checkmate / Draw
         auto moves = Movegen::getMoves(game);
+        // Futility pruning
+        if (depth == 1 && !isCheck && !moves.empty()) {
+            int staticEv = staticEvaluation(game.board);
+            if (!game.whiteToMove) staticEv = -staticEv;
+            if (staticEv + FUTILITY_MARGIN < alpha) {
+                vector<u32> nonQuietMoves;
+                for (auto move : moves) {
+                    if (!isQuietMove(move, game.whiteToMove, game.board)) {
+                        nonQuietMoves.push_back(move);
+                    }
+                }
+                if (nonQuietMoves.empty()) {
+                    int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
+                    int eval = max(staticEv, qEv);
+                    Transposition::table.updateEntry(game.zobristHash, eval, 1, NO_MOVE);
+                    return Evaluation(eval, NO_MOVE);
+                }
+                moves = nonQuietMoves;
+            }
+        }
+        // Checkmate / Draw
         if (moves.empty()) {
-            auto eval = isInCheck(game) ? Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
+            auto eval = isCheck && game.halfMoveClock < 100 ?
+                Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
             return eval;
         }
@@ -198,7 +227,7 @@ namespace Search {
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
         for (const auto &move : moves) {
             auto unmakeInfo = game.makeMove(move);
-            Evaluation eval = searchEval<false>(game, depth - 1, -beta, -alpha, Move::to(move));
+            Evaluation eval = searchEval<false>(game, depth - 1, -beta, -alpha, Move::to(move), false, extension);
             eval.score = -eval.score;
             game.unmakeMove(move, unmakeInfo);
 

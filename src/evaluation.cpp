@@ -168,7 +168,7 @@ const int rookPhase = 2;
 const int queenPhase = 4;
 const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
 
-int staticEvaluation(Board board, int moveSize = 0) {
+int staticEvaluation(Board board) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
     phase -= countSetBits(board.WKnight | board.BKnight) * knightPhase;
@@ -350,4 +350,38 @@ bool noNullMove(const Board &board, const bool &white) {
         if (totalPieces <= 2) return true;
         return false;
     }
+}
+
+bool isQuietMove(const u32 &move, const bool &white, const Board &board) {
+    u16 pieceMoved = Move::pieceMoved(move);
+    u16 pieceCaptured = Move::pieceCaptured(move);
+    if (pieceCaptured) return false;
+    if (pieceMoved == PAWN) {
+        if (Move::promotedTo(move) != NO_PIECE) return false;
+        u16 to = Move::to(move);
+        u64 toBit = 1ULL << to;
+        if (pawnSees(white, toBit) & board.BKing) return false;
+        return true;
+    }
+    if (pieceMoved == KNIGHT) {
+        u16 to = Move::to(move);
+        if (M42::knight_attacks(to) & board.BKing) return false;
+        return true;
+    }
+    if (pieceMoved == BISHOP) {
+        u16 to = Move::to(move);
+        if (M42::bishop_attacks(to, board.Occupied) & board.BKing) return false;
+        return true;
+    }
+    if (pieceMoved == ROOK) {
+        u16 to = Move::to(move);
+        if (M42::rook_attacks(to, board.Occupied) & board.BKing) return false;
+        return true;
+    }
+    if (pieceMoved == QUEEN) {
+        u16 to = Move::to(move);
+        if (M42::queen_attacks(to, board.Occupied) & board.BKing) return false;
+        return true;
+    }
+    return true;
 }

@@ -168,7 +168,7 @@ const int rookPhase = 2;
 const int queenPhase = 4;
 const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
 
-int staticEvaluation(Board board) {
+int staticEvaluation(const Board &board) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
     phase -= countSetBits(board.WKnight | board.BKnight) * knightPhase;
@@ -184,28 +184,32 @@ int staticEvaluation(Board board) {
     int whitePawnScore = 0;
     int blackPawnScore = 0;
 
-    while (board.WKnight) {
-        int square = pop_LSB(board.WKnight);
+    u64 wKnight = board.WKnight;
+    while (wKnight) {
+        int square = pop_LSB(wKnight);
         whiteBaseScore += Lookup::whiteKnightValue(square);
         int moves = countSetBits(M42::knight_attacks(square) & ~board.White);
         whiteMobilityScore += moves * 5;
     }
-    while (board.WBishop) {
-        int square = pop_LSB(board.WBishop);
+    u64 wBishop = board.WBishop;
+    while (wBishop) {
+        int square = pop_LSB(wBishop);
         whiteBaseScore += Lookup::whiteBishopValue(square);
         int moves = countSetBits(M42::bishop_attacks(square, board.Occupied) & ~board.White);
         whiteMobilityScore += moves * 5;
     }
-    while (board.WRook) {
-        int square = pop_LSB(board.WRook);
+    u64 wRook = board.WRook;
+    while (wRook) {
+        int square = pop_LSB(wRook);
         whiteBaseScore += Lookup::whiteRookValue(square);
         int moves = countSetBits(M42::rook_attacks(square, board.Occupied) & ~board.White);
         whiteMobilityScore += moves * 5;
         bool isOnOpenFile = (board.WPawn & FILES[square % 8]) == 0;
         if (isOnOpenFile) whiteMobilityScore += 10;
     }
-    while (board.WQueen) {
-        int square = pop_LSB(board.WQueen);
+    u64 wQueen = board.WQueen;
+    while (wQueen) {
+        int square = pop_LSB(wQueen);
         whiteBaseScore += Lookup::whiteQueenValue(square);
         int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
         whiteMobilityScore += moves;
@@ -215,28 +219,32 @@ int staticEvaluation(Board board) {
         blackBaseScore += winEval<false>(board);
     }
 
-    while (board.BKnight) {
-        int square = pop_LSB(board.BKnight);
+    u64 bKnight = board.BKnight;
+    while (bKnight) {
+        int square = pop_LSB(bKnight);
         blackBaseScore += Lookup::blackKnightValue(square);
         int moves = countSetBits(M42::knight_attacks(square) & ~board.Black);
         blackMobilityScore += moves * 5;
     }
-    while (board.BBishop) {
-        int square = pop_LSB(board.BBishop);
+    u64 bBishop = board.BBishop;
+    while (bBishop) {
+        int square = pop_LSB(bBishop);
         blackBaseScore += Lookup::blackBishopValue(square);
         int moves = countSetBits(M42::bishop_attacks(square, board.Occupied) & ~board.Black);
         blackMobilityScore += moves * 5;
     }
-    while (board.BRook) {
-        int square = pop_LSB(board.BRook);
+    u64 bRook = board.BRook;
+    while (bRook) {
+        int square = pop_LSB(bRook);
         blackBaseScore += Lookup::blackRookValue(square);
         int moves = countSetBits(M42::rook_attacks(square, board.Occupied) & ~board.Black);
         blackMobilityScore += moves * 5;
         bool isOnOpenFile = (board.BPawn & FILES[square % 8]) == 0;
         if (isOnOpenFile) blackMobilityScore += 10;
     }
-    while (board.BQueen) {
-        int square = pop_LSB(board.BQueen);
+    u64 bQueen = board.BQueen;
+    while (bQueen) {
+        int square = pop_LSB(bQueen);
         blackBaseScore += Lookup::blackQueenValue(square);
         int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
         blackMobilityScore += moves;
@@ -246,22 +254,22 @@ int staticEvaluation(Board board) {
         whiteBaseScore += winEval<true>(board);
     }
 
-    u64 wP = board.WPawn;
-    u64 bP = board.BPawn;
-    u64 pawns = wP | bP;
+    u64 wPawn = board.WPawn;
+    u64 bPawn = board.BPawn;
+    u64 pawns = wPawn | bPawn;
 
     int wOpeningScore = 0;
     int wEndgameScore = 0;
     int bOpeningScore = 0;
     int bEndgameScore = 0;
-    while (board.WPawn) {
-        int square = pop_LSB(board.WPawn);
+    while (wPawn) {
+        int square = pop_LSB(wPawn);
         wOpeningScore += Lookup::whitePawnValue<false>(square);
         wEndgameScore += Lookup::whitePawnValue<true>(square);
         // Pawn structure
-        bool isPassed = Lookup::isPassedPawn<true>(square, bP);
-        bool isIsolated = Lookup::isIsolatedPawn(square, wP);
-        bool isDoubled = Lookup::isDoubledPawn<true>(square, wP);
+        bool isPassed = Lookup::isPassedPawn<true>(square, board.BPawn);
+        bool isIsolated = Lookup::isIsolatedPawn(square, board.WPawn);
+        bool isDoubled = Lookup::isDoubledPawn<true>(square, board.WPawn);
         if (isPassed) {
             wOpeningScore += 20;
             wEndgameScore += 35;
@@ -269,14 +277,14 @@ int staticEvaluation(Board board) {
         if (isIsolated) whitePawnScore -= 15;
         if (isDoubled) whitePawnScore -= 15;
     }
-    while (board.BPawn) {
-        int square = pop_LSB(board.BPawn);
+    while (bPawn) {
+        int square = pop_LSB(bPawn);
         bOpeningScore += Lookup::blackPawnValue<false>(square);
         bEndgameScore += Lookup::blackPawnValue<true>(square);
         // Pawn structure
-        bool isPassed = Lookup::isPassedPawn<false>(square, wP);
-        bool isIsolated = Lookup::isIsolatedPawn(square, bP);
-        bool isDoubled = Lookup::isDoubledPawn<false>(square, bP);
+        bool isPassed = Lookup::isPassedPawn<false>(square, board.WPawn);
+        bool isIsolated = Lookup::isIsolatedPawn(square, board.BPawn);
+        bool isDoubled = Lookup::isDoubledPawn<false>(square, board.BPawn);
         if (isPassed) {
             bOpeningScore += 20;
             bEndgameScore += 35;
@@ -302,10 +310,10 @@ int staticEvaluation(Board board) {
         // Pawn shield, open files
         int whiteKingShield = 0;
         int blackKingShield = 0;
-        whiteKingShield += Lookup::pawnsAroundKing(whiteKingSquare, wP) * 20;
-        blackKingShield += Lookup::pawnsAroundKing(blackKingSquare, bP) * 20;
-        whiteKingShield -= Lookup::openFilesAround(whiteKingSquare, wP) * 45;
-        blackKingShield -= Lookup::openFilesAround(blackKingSquare, bP) * 45;
+        whiteKingShield += Lookup::pawnsAroundKing(whiteKingSquare, board.WPawn) * 20;
+        blackKingShield += Lookup::pawnsAroundKing(blackKingSquare, board.BPawn) * 20;
+        whiteKingShield -= Lookup::openFilesAround(whiteKingSquare, board.WPawn) * 45;
+        blackKingShield -= Lookup::openFilesAround(blackKingSquare, board.BPawn) * 45;
 
         wOpeningScore += whiteKingShield;
         bOpeningScore += blackKingShield;

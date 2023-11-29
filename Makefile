@@ -1,31 +1,39 @@
 CXX = g++
 CXXFLAGS = -std=c++20 -O3 -finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
-OUTPUT_DIR = bin
 
 # For building UCI version
+OUTPUT_DIR = bin
 UCI_SRC = src/uci/main-uci.cpp
-NAME ?= test
+NAME ?= uci
 
-# For testing version
-TEST_SRC = main.cpp
-TEST_NAME ?= chess
+# For test
+TEST_DIR = test
+TEST_SRC = test/test.cpp
+TEST_NAME ?= test
 
-SOURCES := $(wildcard *.cpp) $($wildcard */*.cpp) $(wildcard */*/*.cpp)
+# For main
+MAIN_SRC = main.cpp
+MAIN_NAME ?= chess
 
-all: uci test
+SOURCES := $(wildcard src/*.cpp) $(wildcard src/*/*.cpp) $(wildcard src/*/*/*.cpp)
+
+all: uci test main
+
+test: $(TEST_DIR)/$(TEST_NAME)
+	./$<
 
 uci: $(OUTPUT_DIR)/$(NAME)
 
-test: $(TEST_NAME)
+main: $(MAIN_NAME)
+
+$(TEST_DIR)/$(TEST_NAME): $(TEST_SRC) $(SOURCES)
+	$(CXX) $(CXXFLAGS) $< -o $@
 
 $(OUTPUT_DIR)/$(NAME): $(UCI_SRC) $(SOURCES)
 	@mkdir -p $(OUTPUT_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-$(TEST_NAME): $(TEST_SRC) $(SOURCES)
+$(MAIN_NAME): $(MAIN_SRC) $(SOURCES)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-clean:
-	rm -rf $(OUTPUT_DIR) $(TEST_NAME)
-
-.PHONY: all uci test clean
+.PHONY: all test uci main

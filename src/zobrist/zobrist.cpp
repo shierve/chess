@@ -16,36 +16,36 @@ namespace Zobrist {
         }
     }
 
-    u64 getWhitePieceHash(const int &piece, const u16 &square) {
+    u64& getWhitePieceHash(const int &piece, const u16 &square) {
         return random_numbers[64 * (piece - 1) + square];
     }
 
-    u64 getBlackPieceHash(const int &piece, const u16 &square) {
+    u64& getBlackPieceHash(const int &piece, const u16 &square) {
         return random_numbers[64 * (abs(piece)-1) + 384 + square];
     }
 
-    u64 getBlackTurn() {
+    u64& getBlackTurn() {
         return random_numbers[768];
     }
 
-    u64 getWhiteCastleKingside() {
+    u64& getWhiteCastleKingside() {
         return random_numbers[769];
     }
 
-    u64 getWhiteCastleQueenside() {
+    u64& getWhiteCastleQueenside() {
         return random_numbers[770];
     }
 
-    u64 getBlackCastleKingside() {
+    u64& getBlackCastleKingside() {
         return random_numbers[771];
     }
 
-    u64 getBlackCastleQueenside() {
+    u64& getBlackCastleQueenside() {
         return random_numbers[772];
     }
 
     // file 0-7
-    u64 getEnPassantFile(const int &file) {
+    u64& getEnPassantFile(const int &file) {
         return random_numbers[773 + file];
     }
 }

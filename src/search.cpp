@@ -19,6 +19,7 @@ const int Q_MAX_DEPTH = -8;
 const int MAX_EXTENSION = 4;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
+const int DELTA_MARGIN = 200;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;
@@ -85,6 +86,17 @@ namespace Search {
         }
 
         bool isCheck = isInCheck(game);
+        bool endgame = noDelta(game.board);
+
+        int staticEv = -INF;
+        if (!isCheck) {
+            staticEv = staticEvaluation(game.board);
+            if (!game.whiteToMove) staticEv = -staticEv;
+            alpha = max(alpha, staticEv);
+            if (alpha >= beta) {
+                return staticEv;
+            }
+        }
 
         auto moves = isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
         if (moves.empty()) {
@@ -104,21 +116,17 @@ namespace Search {
         } else {
             orderCaptures(moves, lastSquare, bestMove);
         }
-
-        int bestEval = -INF;
+        int bestEval = isCheck ? -INF : staticEv;
         bestMove = NO_MOVE;
         bool moveFound = false;
-        if (!isCheck) {
-            int staticEv = staticEvaluation(game.board);
-            if (!game.whiteToMove) staticEv = -staticEv;
-            bestEval = staticEv;
-            alpha = max(alpha, staticEv);
-            if (alpha >= beta) {
-                return staticEv;
-            }
-        }
-
         for (const auto &move : moves) {
+            // delta pruning
+            if (!isCheck) {
+                int eval = staticEv + basePieceValue[Move::pieceCaptured(move)] + DELTA_MARGIN;
+                if (eval <= alpha && !endgame && !Move::promotedTo(move)) {
+                    continue;
+                }
+            }
             auto unmakeInfo = game.makeMove(move);
             int eval = quiescenceSearch(game, depth - 1, -beta, -alpha, Move::to(move));
             game.unmakeMove(move, unmakeInfo);
@@ -348,7 +356,8 @@ namespace Search {
         auto moves = Movegen::getMoves(g);
         assert(moves.size() == 0);
         if (isInCheck(g)) {
-            return g.whiteToMove ? -CHECKMATE : CHECKMATE;
+            if (g.halfMoveClock < 100) return g.whiteToMove ? -CHECKMATE : CHECKMATE;
+            else return DRAW;
         } else {
             return DRAW;
         }

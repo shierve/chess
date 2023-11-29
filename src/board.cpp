@@ -30,30 +30,6 @@ struct Board {
         }
     }
 
-    // Board& operator=(const Board& other) {
-    //     if (this != &other) {
-    //         WPawn = other.WPawn;
-    //         WRook = other.WRook;
-    //         WKnight = other.WKnight;
-    //         WBishop = other.WBishop;
-    //         WQueen = other.WQueen;
-    //         WKing = other.WKing;
-    //         BPawn = other.BPawn;
-    //         BRook = other.BRook;
-    //         BKnight = other.BKnight;
-    //         BBishop = other.BBishop;
-    //         BQueen = other.BQueen;
-    //         BKing = other.BKing;
-    //         Black = other.Black;
-    //         White = other.White;
-    //         Occupied = other.Occupied;
-    //         for (int i = 0; i < 64; i++) {
-    //             pieces[i] = other.pieces[i];
-    //         }
-    //     }
-    //     return *this;
-    // }
-
     Board(const Board& other) {
         WPawn = other.WPawn;
         WRook = other.WRook;

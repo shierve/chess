@@ -360,6 +360,14 @@ bool noNullMove(const Board &board, const bool &white) {
     }
 }
 
+bool noDelta(const Board &board) {
+    int totalPiecesW = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
+    int totalPiecesB = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
+    if (totalPiecesW <= 3) return true;
+    if (totalPiecesB <= 3) return true;
+    return false;
+}
+
 bool isQuietMove(const u32 &move, const bool &white, const Board &board) {
     u16 pieceMoved = Move::pieceMoved(move);
     u16 pieceCaptured = Move::pieceCaptured(move);

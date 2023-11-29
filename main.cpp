@@ -75,6 +75,7 @@ void puzzleBenchmark() {
     // Killer heuristic: 543ms
     // Null-move pruning: 246ms
     // Futility pruning:
+    // Delta pruning: 
 }
 
 void perftTest() {

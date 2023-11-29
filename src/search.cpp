@@ -18,7 +18,7 @@ const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
 const int MAX_EXTENSION = 4;
 const int NULL_MOVE_R = 2;
-const int FUTILITY_MARGIN = 150;
+const int FUTILITY_MARGIN = 110;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;

@@ -181,7 +181,7 @@ namespace UCI {
             // TODO
         } else if (movetime != -1) {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
+            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
             while (!valid) {
                 eval = Search::search(game, 2000);
                 // eval = Search::search(game, movetime);
@@ -197,7 +197,7 @@ namespace UCI {
             return moveString(eval.eval.bestMove);
         } else {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
+            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
             while (!valid) {
                 eval = Search::search(game, DEFAULT_TIME);
                 auto moves = Movegen::getMoves(game);

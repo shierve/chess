@@ -8,10 +8,11 @@ struct SearchResult {
     Evaluation eval;
     int depth;
     int nodes;
+    int qnodes;
     int time;
 
-    SearchResult(Evaluation eval, int depth, int nodes, int time) :
-        eval(eval), depth(depth), nodes(nodes),  time(time) {}
+    SearchResult(Evaluation eval, int depth, int nodes, int qnodes, int time) :
+        eval(eval), depth(depth), nodes(nodes), qnodes(qnodes), time(time) {}
 };
 
 const int MAX_DEPTH = 64;
@@ -27,6 +28,7 @@ namespace Search {
     int bestRootEval = NO_EVAL;
     u32 bestRootMove = NO_MOVE;
     int nodesVisited = 0;
+    int qnodesVisited = 0;
     int timerQueries = 0;
     bool timedOver = false;
 
@@ -73,7 +75,7 @@ namespace Search {
             }
             bestMove = transpositionEntry->bestMove;
         }
-        nodesVisited++;
+        qnodesVisited++;
         if (insufficientMaterial(game.board)) {
             Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
             return DRAW;
@@ -309,6 +311,7 @@ namespace Search {
         timer_ms = time_ms;
         timerQueries = 0;
         nodesVisited = 0;
+        qnodesVisited = 0;
         timedOver = false;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
@@ -339,7 +342,7 @@ namespace Search {
 
         int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
 
-        return SearchResult(bestEval, depth, nodesVisited, time);
+        return SearchResult(bestEval, depth, nodesVisited + qnodesVisited, qnodesVisited, time);
     }
 
     bool isFinished(const Game &g) {

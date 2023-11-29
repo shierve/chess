@@ -26,6 +26,7 @@ namespace Play {
             int time;
             int lastDepth;
             int lastNodes;
+            int lastqNodes;
             u32 lastMove;
             bool log;
         public:
@@ -35,10 +36,11 @@ namespace Play {
                 this->log = log;
                 this->lastDepth = 0;
                 this->lastNodes = 0;
+                this->lastqNodes = 0;
                 this->lastMove = NO_MOVE;
             }
             u32 makeMove(Game g, bool isRetry = false) {
-                SearchResult search = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0);
+                SearchResult search = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
                 u32 move;
                 if (isRetry) {
                     cout << endl;
@@ -56,6 +58,7 @@ namespace Play {
                 }
                 this->lastDepth = search.depth;
                 this->lastNodes = search.nodes;
+                this->lastqNodes = search.qnodes;
                 this->lastMove = move;
                 return move;
             }
@@ -68,6 +71,7 @@ namespace Play {
                     cout << g.getFEN() << endl;
                     cout << "Depth: " << this->lastDepth << endl;
                     cout << "Nodes: " << this->lastNodes << endl;
+                    cout << "q-Nodes: " << this->lastqNodes << endl;
                     cout << "Played in " << time << "ms" << endl << endl;
                     cout << endl << "Engine move: " << moveString(move) << endl;
                     cout << "----------" << endl;

@@ -147,9 +147,9 @@ int main() {
 
     // moveSortTest();
     // evalTest();
-    puzzleBenchmark();
+    // puzzleBenchmark();
     // cout << "----------" << endl;
-    // play();
+    play();
     // searchTest();
     // puzzleBenchmark2();
     // perftTest();

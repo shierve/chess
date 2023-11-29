@@ -96,6 +96,7 @@ namespace Search {
             if (alpha >= beta) {
                 return staticEv;
             }
+            // TODO: check if can prune with big margin -> QUEEN value (delta pruning)
         }
 
         auto moves = isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check

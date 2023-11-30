@@ -21,21 +21,12 @@ void evalTest() {
         eval = Search::iterativeDeepening(game, i);
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
-    // eval = Search::iterativeDeepening(game, 7);
-    // cout << "7: " << moveString(eval.bestMove) << endl;
-    // Evaluation eval = Search::searchEval<true>(game, 6);
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board) << endl;
     auto moves = Transposition::bestMoves(game);
     cout << "eval" << endl;
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
-    // reverse(eval.bestMoves.begin(), eval.bestMoves.end());
-    // for (Move move : eval.bestMoves) {
-    //     game = applyMove(game, move);
-    //     printBoard(game);
-    //     printPosition(game);
-    // }
 }
 
 void puzzleBenchmark() {
@@ -46,8 +37,6 @@ void puzzleBenchmark() {
     // Game game = Game::fromFEN("8/7K/8/8/8/8/R7/7k w - - 0 1"); // M8
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
-    // Evaluation eval = searchEval(game, 8);
-    // Evaluation eval = Search::iterativeDeepening(game, 8);
     auto eval = Search::search(game, 20000);
     auto stop = chrono::high_resolution_clock::now();
     auto moves = Transposition::bestMoves(game);
@@ -67,18 +56,9 @@ void puzzleBenchmark() {
     // Negamax: 1367ms
     // Killer heuristic: 543ms
     // Null-move pruning: 246ms
-    // Futility pruning:
-    // Delta pruning: 
-}
-
-void perftTest() {
-    // Game game = fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    Game game = Game::fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-    auto start = chrono::high_resolution_clock::now();
-    int nodes = perft(game, 5);
-    auto stop = chrono::high_resolution_clock::now();
-    cout << "Nodes: " << nodes << endl;
-    cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
+    // Futility pruning: 200ms
+    // Delta pruning: 120ms
+    // Better move ordering: 69ms
 }
 
 void play() {
@@ -116,34 +96,12 @@ void init(bool verbose) {
     if (verbose) cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 }
 
-// void moveSortTest() {
-//     vector<u32> moves = {
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("a3"), PAWN, NO_PIECE, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, PAWN, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a7"), fromAlgebraic("a8"), PAWN, NO_PIECE, QUEEN, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, ROOK, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, KNIGHT, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), KNIGHT, BISHOP, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, KNIGHT, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, QUEEN, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), BISHOP, ROOK, NO_PIECE, false),
-//         Move::Move(fromAlgebraic("a2"), fromAlgebraic("b3"), PAWN, QUEEN, NO_PIECE, false),
-//     };
-//     orderMoves(moves NO_SQUARE, NO_MOVE);
-//     for (u32 move : moves) {
-//         cout << Move::from(move) << Move::to(move) << ":" << pieceChar(Move::pieceMoved(move)) << "x" << pieceChar(Move::pieceCaptured(move)) << endl;
-//     }
-// }
-
 int main() {
     init(false);
 
-    // moveSortTest();
     // evalTest();
     // puzzleBenchmark();
     // cout << "----------" << endl;
     play();
     // searchTest();
-    // puzzleBenchmark2();
-    // perftTest();
 }

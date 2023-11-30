@@ -5,8 +5,8 @@
 #include <vector>
 using namespace std;
 
-const int DEFAULT_TIME = 1000;
-const string NAME = "SCv4-1s";
+const int DEFAULT_TIME = 2500;
+const string NAME = "SCv5-2500ms";
 
 namespace UCI {
     vector<string> readCommand() {

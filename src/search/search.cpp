@@ -1,8 +1,9 @@
 #pragma once
 #include <chrono>
 #include <array>
-#include "evaluation.cpp"
-#include "print.cpp"
+#include "../evaluation/evaluation.cpp"
+#include "../utils/utils.cpp"
+#include "../board/zobrist/transpositiontable.cpp"
 
 struct SearchResult {
     Evaluation eval;

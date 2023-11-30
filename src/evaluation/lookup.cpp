@@ -1,6 +1,6 @@
 #pragma once
 #include <vector>
-#include "utils.cpp"
+#include "../utils/utils.cpp"
 using namespace std;
 
 const int PAWN_VALUE = 100;

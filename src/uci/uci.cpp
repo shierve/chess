@@ -1,6 +1,6 @@
 #pragma once
-#include "../utils.cpp"
-#include "../search.cpp"
+#include "../utils/utils.cpp"
+#include "../search/search.cpp"
 #include <string>
 #include <vector>
 using namespace std;

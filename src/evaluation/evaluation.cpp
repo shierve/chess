@@ -3,11 +3,10 @@
 #include <condition_variable>
 #include <vector>
 #include <algorithm>
-#include "zobrist/transpositiontable.cpp"
-#include "board.cpp"
-#include "movegen.cpp"
+#include "../board/board.cpp"
+#include "../movegeneration/movegen.cpp"
 #include "lookup.cpp"
-#include "game.cpp"
+#include "../board/game.cpp"
 using namespace std;
 
 struct Evaluation {

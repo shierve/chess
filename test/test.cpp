@@ -3,10 +3,10 @@
 #include <vector>
 #include <chrono>
 #include <algorithm>
-#include "../src/movegen.cpp"
-#include "../src/board.cpp"
-#include "../src/evaluation.cpp"
-#include "../src/search.cpp"
+#include "../src/movegeneration/movegen.cpp"
+#include "../src/board/board.cpp"
+#include "../src/evaluation/evaluation.cpp"
+#include "../src/search/search.cpp"
 using namespace std;
 
 u64 movenumber(u32 move) {

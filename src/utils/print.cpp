@@ -2,9 +2,9 @@
 #include <iostream>
 #include <string>
 #include "utils.cpp"
-#include "evaluation.cpp"
-#include "movegen.cpp"
-#include "board.cpp"
+#include "../evaluation/evaluation.cpp"
+#include "../movegeneration/movegen.cpp"
+#include "../board/board.cpp"
 using namespace std;
 
 string pieceString(const int &piece) {

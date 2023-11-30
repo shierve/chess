@@ -1,8 +1,7 @@
 #pragma once
 #include <vector>
-#include "board.cpp"
 #include "m42/m42.cpp"
-#include "game.cpp"
+#include "../board/game.cpp"
 using namespace std;
 
 u64 pawnMoves(const bool &isWhite, const u16 &from, const u64 &emptySquares) {

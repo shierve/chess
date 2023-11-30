@@ -1,6 +1,6 @@
 #pragma once
 #include "board.cpp"
-#include "utils.cpp"
+#include "../utils/utils.cpp"
 
 namespace Move {
     inline u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {

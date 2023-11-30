@@ -2,7 +2,7 @@
 #include <iostream>
 #include <string>
 #include <cassert>
-#include "utils.cpp"
+#include "../utils/utils.cpp"
 #include "zobrist/zobrist.cpp"
 using namespace std;
 

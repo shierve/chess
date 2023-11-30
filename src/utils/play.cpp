@@ -1,9 +1,9 @@
 #pragma once
-#include "../evaluation.cpp"
-#include "../movegen.cpp"
-#include "../board.cpp"
-#include "../print.cpp"
-#include "../search.cpp"
+#include "../evaluation/evaluation.cpp"
+#include "../movegeneration/movegen.cpp"
+#include "../board/board.cpp"
+#include "print.cpp"
+#include "../search/search.cpp"
 #include <iostream>
 #include <chrono>
 using namespace std;

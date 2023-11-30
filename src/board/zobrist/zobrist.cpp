@@ -1,7 +1,7 @@
 #pragma once
 #include <random>
 #include <vector>
-#include "../utils.cpp"
+#include "../../utils/utils.cpp"
 using namespace std;
 
 namespace Zobrist {

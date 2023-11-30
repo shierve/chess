@@ -1,6 +1,7 @@
 #pragma once
-#include "../utils.cpp"
+#include "../../utils/utils.cpp"
 #include "../game.cpp"
+#include <algorithm>
 #include <unordered_map>
 #include <list>
 

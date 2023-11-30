@@ -1,15 +1,8 @@
-#include <iostream>
-#include <string>
-#include <vector>
-#include <algorithm>
-#include <chrono>
-#include "src/movegen.cpp"
-#include "src/board.cpp"
-#include "src/evaluation.cpp"
-#include "src/print.cpp"
-#include "src/play/play.cpp"
-#include "src/search.cpp"
-#include "src/uci/uci.cpp"
+#include "src/movegeneration/movegen.cpp"
+#include "src/evaluation/evaluation.cpp"
+#include "src/utils/print.cpp"
+#include "src/utils/play.cpp"
+#include "src/search/search.cpp"
 using namespace std;
 
 void evalTest() {

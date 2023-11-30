@@ -90,6 +90,26 @@ u64 sees(const bool &isWhite, const u64 &pawns, const u64 &knights, u64 bishops,
     return enemy;
 }
 
+u64 seesNoPawn(const u64 &knights, u64 bishops, u64 rooks, u64 queens, const u64 &king, const u64 &occupied) {
+    u64 enemy = knightSees(knights);
+
+    while(bishops) {
+        int from = pop_LSB(bishops);
+        enemy |= M42::bishop_attacks(from, occupied);
+    }
+    while(rooks) {
+        int from = pop_LSB(rooks);
+        enemy |= M42::rook_attacks(from, occupied);
+    }
+    while(queens) {
+        int from = pop_LSB(queens);
+        enemy |= M42::queen_attacks(from, occupied);
+    }
+
+    enemy |= M42::king_attacks(get_LSB(king));
+    return enemy;
+}
+
 bool isInCheck(
     const bool &isWhite, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks,
     const u64 &queens, const u64 &king, const u64 &occupied, const u64 &enemyKing

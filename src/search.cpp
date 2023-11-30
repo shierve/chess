@@ -115,9 +115,9 @@ namespace Search {
         }
 
         if (isCheck) {
-            orderMoves(moves, lastSquare, bestMove);
+            orderMoves(moves, game, lastSquare, bestMove);
         } else {
-            orderCaptures(moves, lastSquare, bestMove);
+            orderCaptures(moves, game, lastSquare, bestMove);
         }
         int bestEval = isCheck ? -INF : staticEv;
         bestMove = NO_MOVE;
@@ -234,7 +234,7 @@ namespace Search {
             return eval;
         }
 
-        orderMoves(moves, lastSquare, bestMove, killerMoves[depth]);
+        orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth]);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
         for (const auto &move : moves) {
             auto unmakeInfo = game.makeMove(move);

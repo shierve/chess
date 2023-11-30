@@ -232,4 +232,35 @@ namespace Lookup {
         if (!(friendlyPawns & FILES[file])) open++;
         return open;
     }
+
+    int pieceValue(const int &piece, const int &square) {
+        switch (piece) {
+            case PAWN:
+                return whitePawnValue<false>(square);
+            case KNIGHT:
+                return whiteKnightValue(square);
+            case BISHOP:
+                return whiteBishopValue(square);
+            case ROOK:
+                return whiteRookValue(square);
+            case QUEEN:
+                return whiteQueenValue(square);
+            case KING:
+                return whiteKingValue<false>(square);
+            case BPAWN:
+                return blackPawnValue<false>(square);
+            case BKNIGHT:
+                return blackKnightValue(square);
+            case BBISHOP:
+                return blackBishopValue(square);
+            case BROOK:
+                return blackRookValue(square);
+            case BQUEEN:
+                return blackQueenValue(square);
+            case BKING:
+                return blackKingValue<false>(square);
+            default:
+                return 0;
+        }
+    }
 }

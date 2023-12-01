@@ -101,9 +101,9 @@ void init(bool verbose) {
 int main() {
     init(false);
 
-    evalTest();
+    // evalTest();
     // puzzleBenchmark();
     // cout << "----------" << endl;
-    // play();
+    play();
     // searchTest();
 }

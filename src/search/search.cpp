@@ -2,6 +2,7 @@
 #include <chrono>
 #include <array>
 #include "../evaluation/evaluation.cpp"
+#include "../evaluation/moveordering.cpp"
 #include "../utils/utils.cpp"
 #include "../board/zobrist/transpositiontable.cpp"
 
@@ -37,7 +38,7 @@ namespace Search {
 
     bool timeOver() {
         if (timedOver) return true;
-        if (timer_ms == 0 || timerQueries++ < 100) {
+        if (timerQueries++ < 1000 || timer_ms == 0) {
             return false;
         }
         timerQueries = 0;
@@ -97,7 +98,7 @@ namespace Search {
             if (!game.whiteToMove) staticEv = -staticEv;
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
-                return staticEv;
+                return alpha;
             }
             // TODO: check if can prune with big margin -> QUEEN value (delta pruning)
         }
@@ -133,6 +134,7 @@ namespace Search {
             }
             auto unmakeInfo = game.makeMove(move);
             int eval = quiescenceSearch(game, depth - 1, -beta, -alpha, Move::to(move));
+            eval = -eval;
             game.unmakeMove(move, unmakeInfo);
             if (eval > bestEval && eval != NO_EVAL) {
                 if (eval > CHECKMATE_THRESHOLD) {
@@ -159,6 +161,7 @@ namespace Search {
 
     template<bool IsRoot>
     Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE, bool nullMove = false, int extension = 0) {
+        // bool log = (game.getFEN() == "r1bqk2r/ppp2ppp/2n1p3/3p4/1n2B3/2N1PQ2/PPPPNPPK/R1B2R2 w kq d6 0 9");
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
@@ -186,11 +189,8 @@ namespace Search {
                 depth++;
                 extension++;
             } else {
-                int staticEv = staticEvaluation(game.board);
-                int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
-                if (!game.whiteToMove) staticEv = -staticEv;
-                int eval = max(staticEv, qEv);
-                return Evaluation(eval, NO_MOVE);
+                int qEv = quiescenceSearch(game, 0, alpha, beta, lastSquare);
+                return Evaluation(qEv, NO_MOVE);
             }
         }
         // Null move pruning
@@ -219,10 +219,9 @@ namespace Search {
                     }
                 }
                 if (nonQuietMoves.empty()) {
-                    int qEv = quiescenceSearch(game, 0, max(staticEv, alpha), min(staticEv, beta), lastSquare);
-                    int eval = max(staticEv, qEv);
-                    Transposition::table.updateEntry(game.zobristHash, eval, 1, NO_MOVE);
-                    return Evaluation(eval, NO_MOVE);
+                    int qEv = quiescenceSearch(game, 0, alpha, beta, lastSquare);
+                    Transposition::table.updateEntry(game.zobristHash, qEv, 1, NO_MOVE);
+                    return Evaluation(qEv, NO_MOVE);
                 }
                 moves = nonQuietMoves;
             }

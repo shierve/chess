@@ -61,9 +61,9 @@ const int bishopTable[64] = {
 };
 
 const int rookTable[64] = {
-    0,  0,  0,  0,  0,  0,  0,  0,
-    5, 10, 10, 10, 10, 10, 10,  5,
-    -5,  0,  0,  0,  0,  0,  0, -5,
+     0,  0,  0,  0,  0,  0,  0,  0,
+    10, 15, 15, 15, 15, 15, 15, 10,
+     0,  0,  0,  0,  0,  0,  0,  0,
     -5,  0,  0,  0,  0,  0,  0, -5,
     -5,  0,  0,  0,  0,  0,  0, -5,
     -5,  0,  0,  0,  0,  0,  0, -5,
@@ -90,7 +90,7 @@ const int kingTable[64] = {
     -20,-30,-30,-40,-40,-30,-30,-20,
     -10,-20,-20,-20,-20,-20,-20,-10,
     20, 20, -5, -5, -5, -5, 20, 20,
-    20, 40, 20,  0,  0, 10, 40, 20
+    20, 40, 25,  0,  0, 10, 40, 20
 };
 
 const int kingTableEndgame[64] = {
@@ -111,7 +111,8 @@ namespace Masks {
     vector<u64> whiteDoubledPawnMasks = vector<u64>();
     vector<u64> blackDoubledPawnMasks = vector<u64>();
 
-    vector<u64> kingSurroundingMasks = vector<u64>();
+    vector<u64> whiteKingShieldMasks = vector<u64>();
+    vector<u64> blackKingShieldMasks = vector<u64>();
 
     void init() {
         for (int i = 0; i < 64; i++) {
@@ -139,29 +140,32 @@ namespace Masks {
             // Doubled pawns
             u64 f = FILES[file];
             u64 whiteDoubledPawnMask = f;
-            for (int j = rank - 1; j >= 0; j--) {
+            for (int j = rank; j >= 0; j--) {
                 whiteDoubledPawnMask &= ~RANKS[j];
             }
             u64 blackDoubledPawnMask = f;
-            for (int j = rank + 1; j < 8; j++) {
+            for (int j = rank; j < 8; j++) {
                 blackDoubledPawnMask &= ~RANKS[j];
             }
             whiteDoubledPawnMasks.push_back(whiteDoubledPawnMask);
             blackDoubledPawnMasks.push_back(blackDoubledPawnMask);
 
-            // King surrounding masks
-            u64 kingSurroundingMask = 0;
-            u64 kingSurroundingMaskFiles = FILES[file];
-            u64 kingSurroundingMaskRanks = RANKS[rank];
+            // King shield masks
+            u64 whiteShield = 0;
+            u64 shieldFiles = FILES[file];
+            u64 whiteShieldRanks = 0;
+            u64 blackShieldRanks = 0;
 
-            if (file > 0) kingSurroundingMaskFiles |= FILES[file - 1];
-            if (file < 7) kingSurroundingMaskFiles |= FILES[file + 1];
-            if (rank > 0) kingSurroundingMaskRanks |= RANKS[rank - 1];
-            if (rank > 1) kingSurroundingMaskRanks |= RANKS[rank - 2];
-            if (rank < 7) kingSurroundingMaskRanks |= RANKS[rank + 1];
-            if (rank < 6) kingSurroundingMaskRanks |= RANKS[rank + 2];
-            kingSurroundingMask = kingSurroundingMaskFiles & kingSurroundingMaskRanks;
-            kingSurroundingMasks.push_back(kingSurroundingMask);
+            if (file > 0) shieldFiles |= FILES[file - 1];
+            if (file < 7) shieldFiles |= FILES[file + 1];
+
+            if (rank > 0) blackShieldRanks |= RANKS[rank - 1];
+            if (rank > 1) blackShieldRanks |= RANKS[rank - 2];
+            if (rank < 7) whiteShieldRanks |= RANKS[rank + 1];
+            if (rank < 6) whiteShieldRanks |= RANKS[rank + 2];
+            
+            whiteKingShieldMasks.push_back(whiteShieldRanks & shieldFiles);
+            blackKingShieldMasks.push_back(blackShieldRanks & shieldFiles);
         }
     }
 }
@@ -216,8 +220,13 @@ namespace Lookup {
         return (Masks::blackDoubledPawnMasks[square] & friendlyPawns);
     }
 
-    int pawnsAroundKing(const u16 &square, const u64 &friendlyPawns) {
-        return countSetBits(Masks::kingSurroundingMasks[square] & friendlyPawns);
+    template<bool isWhite>
+    int pawnsShield(const u16 &square, const u64 &friendlyPawns) {
+        if constexpr (isWhite) {
+            return countSetBits(Masks::whiteKingShieldMasks[square] & friendlyPawns);
+        } else {
+            return countSetBits(Masks::blackKingShieldMasks[square] & friendlyPawns);
+        }
     }
 
     int openFilesAround(const u16 &square, const u64 &friendlyPawns) {

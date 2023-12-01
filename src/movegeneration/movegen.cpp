@@ -18,34 +18,19 @@ u64 pawnMoves(const bool &isWhite, const u16 &from, const u64 &emptySquares) {
     return allMoves;
 }
 
-u64 pawnEnPassant(const bool &isWhite, const u16 &from, const u16 &enPassantSquare) {
-    if (enPassantSquare == NO_SQUARE) return 0;
-    u64 pawnBitboard = 1ULL << from;
-    u64 enPassantSquareBitboard = 1ULL << enPassantSquare;
+u64 pawnCaptures(const bool &isWhite, const u16 &from, const u64 &enemy) {
     if (isWhite) {
-        u64 leftCapture = (pawnBitboard << 7) & ~FILE_H & enPassantSquareBitboard;
-        u64 rightCapture = (pawnBitboard << 9) & ~FILE_A & enPassantSquareBitboard;
-        u64 allCaptures = leftCapture | rightCapture;
-        return allCaptures;
+        return M42::PawnAttacks[0][from] & enemy;
     }
-    u64 leftCapture = (pawnBitboard >> 7) & ~FILE_A & enPassantSquareBitboard;
-    u64 rightCapture = (pawnBitboard >> 9) & ~FILE_H & enPassantSquareBitboard;
-    u64 allCaptures = leftCapture | rightCapture;
-    return allCaptures;
+    return M42::PawnAttacks[1][from] & enemy;
 }
 
-u64 pawnCaptures(const bool &isWhite, const u16 &from, const u64 &enemy) {
-    u64 pawnBitboard = 1ULL << from;
-    if (isWhite) {
-        u64 leftCapture = (pawnBitboard << 7) & ~FILE_H & enemy;
-        u64 rightCapture = (pawnBitboard << 9) & ~FILE_A & enemy;
-        u64 allCaptures = leftCapture | rightCapture;
-        return allCaptures;
+u64 pawnEnPassant(const bool &isWhite, const u16 &from, const u16 &enPassantSquare) {
+    if (enPassantSquare == NO_SQUARE) return 0;
+    if (M42::PawnAttacks[isWhite ? 0 : 1][from] & SQUARE_BB[enPassantSquare]) {
+        return SQUARE_BB[enPassantSquare];
     }
-    u64 leftCapture = (pawnBitboard >> 7) & ~FILE_A & enemy;
-    u64 rightCapture = (pawnBitboard >> 9) & ~FILE_H & enemy;
-    u64 allCaptures = leftCapture | rightCapture;
-    return allCaptures;
+    return 0;
 }
 
 u64 pawnSees(const bool &isWhite, const u64 &pawnBitboard) {

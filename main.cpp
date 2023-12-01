@@ -7,16 +7,18 @@ using namespace std;
 
 void evalTest() {
     // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    Game game = Game::fromFEN("r1bqk3/2p2p1p/2n2nr1/pp1p4/3Pp2Q/1BP1P3/P1P2PPP/R1B1K1NR w KQq - 0 14");
+    // Game game = Game::fromFEN("r1bqk2r/pppp1ppp/2nbp3/8/1n2B3/2N1PQ2/PPPPNPPP/R1B2RK1 b kq - 9 7");
+    Game game = Game::fromFEN("r1bqk2r/pppp1ppp/2nbp3/8/1n2B3/2N1PQ2/PPPPNPPP/R1B2RK1 b kq - 9 7");
     // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
     // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
+    
     printBoard(game);
     printPosition(game);
 
     Evaluation eval = Evaluation(0, NO_MOVE);
     auto start = chrono::high_resolution_clock::now();
-    for (int i = 1; i <= 10; i++) {
+    for (int i = 1; i <= 7; i++) {
         Transposition::table.clear();
         eval = Search::iterativeDeepening(game, i);
         cout << i << ": " << moveString(eval.bestMove) << endl;
@@ -99,9 +101,9 @@ void init(bool verbose) {
 int main() {
     init(false);
 
-    // evalTest();
+    evalTest();
     // puzzleBenchmark();
     // cout << "----------" << endl;
-    play();
+    // play();
     // searchTest();
 }

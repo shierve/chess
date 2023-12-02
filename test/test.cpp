@@ -249,25 +249,14 @@ void zobristTests() {
 }
 
 void puzzleBenchmark() {
-    // Transposition::table.clear();
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
     auto start = chrono::high_resolution_clock::now();
-    Evaluation eval = Search::iterativeDeepening(game, 8);
+    Evaluation eval = Search::search(game, 10000).eval;
     auto stop = chrono::high_resolution_clock::now();
     auto moves = Transposition::bestMoves(game);
     assert(eval.score == whiteMateIn(4));
     cout << "Benchmark time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
-    // Benchmark times on M1:
-    // V0: 32293ms
-    // With zobrist (no tp tables): 22138ms
-    // With tp (not accessed): 28240ms
-    // With Transposition Tables: 11416ms
-    // Better onlycaptures eval: 7413ms
-    // Iterative deepening: 1265ms
-    // With 3-fold repetition: 3555ms
-    // With makeMove / unmakeMove: 853ms
-    // make/unmake + allCaptures: 1182ms
 }
 
 int main() {

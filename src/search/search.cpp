@@ -64,8 +64,7 @@ namespace Search {
         return false;
     }
 
-    int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE) {
-        // TODO apply reductions to qSearch
+    int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u16 &lastSquare = NO_SQUARE) {
         if (timeOver()) {
             return NO_EVAL;
         }
@@ -160,8 +159,7 @@ namespace Search {
     }
 
     template<bool IsRoot>
-    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, u16 lastSquare = NO_SQUARE, bool nullMove = false, int extension = 0) {
-        // bool log = (game.getFEN() == "r1bqk2r/ppp2ppp/2n1p3/3p4/1n2B3/2N1PQ2/PPPPNPPK/R1B2R2 w kq d6 0 9");
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE, bool nullMove = false, int extension = 0) {
         if (timeOver()) {
             return Evaluation(NO_EVAL, NO_MOVE);
         }
@@ -183,9 +181,10 @@ namespace Search {
             return Evaluation(DRAW, NO_MOVE);
         }
         bool isCheck = isInCheck(game);
+        u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         // Qsearch
         if (depth == 0) {
-            if (isCheck && extension < MAX_EXTENSION) {
+            if ((isCheck or Move::promotedTo(lastMove)) && extension < MAX_EXTENSION) {
                 depth++;
                 extension++;
             } else {
@@ -197,7 +196,7 @@ namespace Search {
         if ((depth > NULL_MOVE_R + 1) && !isCheck && !nullMove && !IsRoot) {
             if (not noNullMove(game.board, game.whiteToMove)) {
                 auto ui = game.makeNullMove();
-                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_SQUARE, true, extension);
+                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
                 eval.score = -eval.score;
                 game.unmakeNullMove(ui);
                 if (eval.score >= beta && eval.score != NO_EVAL) {
@@ -236,11 +235,26 @@ namespace Search {
 
         orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth]);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
+        int i = 0;
         for (const auto &move : moves) {
-            auto unmakeInfo = game.makeMove(move);
-            Evaluation eval = searchEval<false>(game, depth - 1, -beta, -alpha, Move::to(move), false, extension);
-            eval.score = -eval.score;
-            game.unmakeMove(move, unmakeInfo);
+            i++;
+            Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
+            if (i > 3 && depth >= 3 && !isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
+                // Late move reduction
+                auto unmakeInfo = game.makeMove(move);
+                eval = searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
+                eval.score = -eval.score;
+                if (eval.score > alpha) {
+                    eval = searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
+                    eval.score = -eval.score;
+                }
+                game.unmakeMove(move, unmakeInfo);
+            } else {
+                auto unmakeInfo = game.makeMove(move);
+                eval = searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
+                eval.score = -eval.score;
+                game.unmakeMove(move, unmakeInfo);
+            }
 
             if (eval.score > bestEval.score && eval.score != NO_EVAL) {
                 if constexpr (IsRoot) {

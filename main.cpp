@@ -61,6 +61,7 @@ void puzzleBenchmark() {
     // Futility pruning: 200ms
     // Delta pruning: 120ms
     // Better move ordering: 69ms
+    // Better eval: 42ms
 }
 
 void play() {

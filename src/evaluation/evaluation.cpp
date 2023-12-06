@@ -48,6 +48,32 @@ const int rookPhase = 2;
 const int queenPhase = 4;
 const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
 
+int evalKnight(const Board &board, const u16 &square) {
+    int moves = countSetBits(M42::knight_attacks(square));
+    return KNIGHT_MOBILITY * moves; // Mobility score
+}
+
+int evalBishop(const Board &board, const u16 &square) {
+    int moves = countSetBits(M42::bishop_attacks(square, board.Occupied));
+    return BISHOP_MOBILITY * moves; // Mobility score
+}
+
+int evalRook(const Board &board, const u16 &square) {
+    u64 squares = M42::rook_attacks(square, board.Occupied);
+    int filemoves = countSetBits(squares & FILES[square % 8]);
+    int rankmoves = countSetBits(squares & RANKS[square / 8]);
+    int score = filemoves * ROOK_MOBILITY_FILE;
+    score += rankmoves * ROOK_MOBILITY_RANK;
+    bool isOnOpenFile = ((board.WPawn || board.BPawn) & FILES[square % 8]) == 0;
+    if (isOnOpenFile) score += ROOK_ON_OPEN_FILE;
+    return score;
+}
+
+int evalQueen(const Board &board, const u16 &square) {
+    int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
+    return QUEEN_MOBILITY * moves; // Mobility score
+}
+
 int staticEvaluation(const Board &board) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
@@ -57,88 +83,67 @@ int staticEvaluation(const Board &board) {
     phase -= countSetBits(board.WQueen | board.BQueen) * queenPhase;
     phase = (phase * 256 + (totalPhase / 2)) / totalPhase;
 
-    int whiteBaseScore = 0;
-    int blackBaseScore = 0;
-    int whiteMobilityScore = 0;
-    int blackMobilityScore = 0;
+    int whitePieceScore = 0;
+    int blackPieceScore = 0;
     int whitePawnScore = 0;
     int blackPawnScore = 0;
 
     u64 wKnight = board.WKnight;
     while (wKnight) {
         int square = pop_LSB(wKnight);
-        whiteBaseScore += Lookup::whiteKnightValue(square);
-        int moves = countSetBits(M42::knight_attacks(square));
-        whiteMobilityScore += KNIGHT_MOBILITY * moves;
+        whitePieceScore += Lookup::whiteKnightValue(square);
+        whitePieceScore += evalKnight(board, square);
     }
     u64 wBishop = board.WBishop;
     while (wBishop) {
         int square = pop_LSB(wBishop);
-        whiteBaseScore += Lookup::whiteBishopValue(square);
-        int moves = countSetBits(M42::bishop_attacks(square, board.Occupied));
-        whiteMobilityScore += BISHOP_MOBILITY * moves;
+        whitePieceScore += Lookup::whiteBishopValue(square);
+        whitePieceScore += evalBishop(board, square);
     }
     u64 wRook = board.WRook;
     while (wRook) {
         int square = pop_LSB(wRook);
-        whiteBaseScore += Lookup::whiteRookValue(square);
-        u64 squares = M42::rook_attacks(square, board.Occupied);
-        int filemoves = countSetBits(squares & FILES[square % 8]);
-        int rankmoves = countSetBits(squares & RANKS[square / 8]);
-        whiteMobilityScore += filemoves * ROOK_MOBILITY_FILE;
-        whiteMobilityScore += rankmoves * ROOK_MOBILITY_RANK;
-        bool isOnOpenFile = (board.WPawn & FILES[square % 8]) == 0;
-        if (isOnOpenFile) whiteMobilityScore += ROOK_ON_OPEN_FILE;
+        whitePieceScore += Lookup::whiteRookValue(square);
+        whitePieceScore += evalRook(board, square);
     }
     u64 wQueen = board.WQueen;
     while (wQueen) {
         int square = pop_LSB(wQueen);
-        whiteBaseScore += Lookup::whiteQueenValue(square);
-        int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
-        whiteMobilityScore += moves * QUEEN_MOBILITY;
+        whitePieceScore += Lookup::whiteQueenValue(square);
+        whitePieceScore += evalQueen(board, square);
     }
 
-    if (whiteBaseScore < 200) {
-        blackBaseScore += winEval<false>(board);
+    if (whitePieceScore < 200) {
+        blackPieceScore += winEval<false>(board);
     }
 
     u64 bKnight = board.BKnight;
     while (bKnight) {
         int square = pop_LSB(bKnight);
-        blackBaseScore += Lookup::blackKnightValue(square);
-        int moves = countSetBits(M42::knight_attacks(square));
-        blackMobilityScore += moves * KNIGHT_MOBILITY;
+        blackPieceScore += Lookup::blackKnightValue(square);
+        blackPieceScore += evalKnight(board, square);
     }
     u64 bBishop = board.BBishop;
     while (bBishop) {
         int square = pop_LSB(bBishop);
-        blackBaseScore += Lookup::blackBishopValue(square);
-        int moves = countSetBits(M42::bishop_attacks(square, board.Occupied));
-        blackMobilityScore += moves * BISHOP_MOBILITY;
+        blackPieceScore += Lookup::blackBishopValue(square);
+        blackPieceScore += evalBishop(board, square);
     }
     u64 bRook = board.BRook;
     while (bRook) {
         int square = pop_LSB(bRook);
-        blackBaseScore += Lookup::blackRookValue(square);
-        u64 squares = M42::rook_attacks(square, board.Occupied);
-        int rank = square / 8;
-        int filemoves = countSetBits(squares & FILES[square % 8]);
-        int rankmoves = countSetBits(squares & RANKS[rank]);
-        blackMobilityScore += filemoves * ROOK_MOBILITY_FILE;
-        blackMobilityScore += rankmoves * ROOK_MOBILITY_RANK;
-        bool isOnOpenFile = (board.BPawn & FILES[square % 8]) == 0;
-        if (isOnOpenFile) blackMobilityScore += ROOK_ON_OPEN_FILE;
+        blackPieceScore += Lookup::blackRookValue(square);
+        blackPieceScore += evalRook(board, square);
     }
     u64 bQueen = board.BQueen;
     while (bQueen) {
         int square = pop_LSB(bQueen);
-        blackBaseScore += Lookup::blackQueenValue(square);
-        int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
-        blackMobilityScore += moves * QUEEN_MOBILITY;
+        blackPieceScore += Lookup::blackQueenValue(square);
+        blackPieceScore += evalQueen(board, square);
     }
 
-    if (blackBaseScore < 200) {
-        whiteBaseScore += winEval<true>(board);
+    if (blackPieceScore < 200) {
+        whitePieceScore += winEval<true>(board);
     }
 
     u64 wPawn = board.WPawn;
@@ -202,8 +207,8 @@ int staticEvaluation(const Board &board) {
         bOpeningScore += blackKingShield;
     }
 
-    int openingScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wOpeningScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bOpeningScore);
-    int endgameScore = (whiteBaseScore + whitePawnScore + whiteMobilityScore + wEndgameScore) - (blackBaseScore + blackPawnScore + blackMobilityScore + bEndgameScore);
+    int openingScore = (whitePieceScore + whitePawnScore + wOpeningScore) - (blackPieceScore + blackPawnScore + bOpeningScore);
+    int endgameScore = (whitePieceScore + whitePawnScore + wEndgameScore) - (blackPieceScore + blackPawnScore + bEndgameScore);
 
     return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
 }

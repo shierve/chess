@@ -166,6 +166,9 @@ namespace Search {
         if (isThreefoldRepetition(game)) {
             return Evaluation(DRAW, NO_MOVE);
         }
+        if (game.halfMoveClock >= 100) {
+            return Evaluation(DRAW, NO_MOVE);
+        }
         // Transposition table
         auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         u32 bestMove = NO_MOVE;
@@ -227,7 +230,7 @@ namespace Search {
         }
         // Checkmate / Draw
         if (moves.empty()) {
-            auto eval = isCheck && game.halfMoveClock < 100 ?
+            auto eval = isCheck ?
                 Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
             return eval;

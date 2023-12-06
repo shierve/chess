@@ -111,10 +111,6 @@ void moveGenerationTests() {
     moves = getMoveNumbers(Game::fromFEN("1R5k/3R4/8/8/8/8/8/K7 b - - 0 1"));
     assert(moves.size() == 0);
 
-    // 50 move rule
-    moves = getMoveNumbers(Game::fromFEN("7k/8/8/8/1R6/8/8/K7 w - - 100 100"));
-    assert(moves.size() == 0);
-
     // castling white both sides
     moves = getMoveNumbers(Game::fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1"));
     assert(exists(moves, movenumber("e1", "g1")));

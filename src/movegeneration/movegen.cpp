@@ -5,7 +5,7 @@
 using namespace std;
 
 u64 pawnMoves(const bool &isWhite, const u16 &from, const u64 &emptySquares) {
-    u64 pawnBitboard = 1ULL << from;
+    u64 pawnBitboard = SQUARE_BB[from];
     if (isWhite) {
         u64 singlePush = (pawnBitboard << 8) & emptySquares;
         u64 doublePush = ((singlePush & RANK_3) << 8) & emptySquares;
@@ -139,7 +139,6 @@ bool isInCheck(const Game &game) {
 namespace Movegen {
     vector<u32> getMoves(const Game &game) {
         vector<u32> allMoves;
-        if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
         u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
         if (game.whiteToMove) {
             pawns = game.board.WPawn;
@@ -443,7 +442,6 @@ namespace Movegen {
 
     vector<u32> getCaptures(const Game &game) {
         vector<u32> allMoves;
-        if (game.halfMoveClock >= 100) return allMoves; // 50 move rule
         u64 pawns, knights, bishops, rooks, queens, king, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, enemy, friendly;
         if (game.whiteToMove) {
             pawns = game.board.WPawn;
@@ -477,29 +475,33 @@ namespace Movegen {
             friendly = game.board.Black;
         }
 
-        // if king is in bb, then check -> handle differently?
         u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ king);
+        bool isStartingCheck = enemySees & king;
 
         // ---------- PAWNS ----------
         while(pawns) {
             int from = pop_LSB(pawns);
-            u64 base_mask = 1ULL << from; // used to update occ bb (XOR)
+            u64 base_mask = SQUARE_BB[from]; // used to update occ bb (XOR)
+            bool attacked = enemySees & base_mask;
             u64 captures = pawnCaptures(game.whiteToMove, from, enemy);
             while (captures) {
                 int to = pop_LSB(captures);
                 // check if valid move
-                u64 enemy_mask = ~(1ULL << to);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
-                    enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                u64 enemy_mask = ~(SQUARE_BB[to]);
+                bool isCheck = false;
+                if (isStartingCheck) {
+                    isCheck = isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                                enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                } else if (attacked) {
+                    isCheck = isInSliderCheck(enemybishops & enemy_mask, enemyrooks & enemy_mask, enemyqueens & enemy_mask, game.board.Occupied ^ base_mask, king);
+                }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
                     if (to >= 56 || to <= 7) {
-                        // Only queen and knight promotions are useful
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false));
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
                     } else {
                         allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
                     }
@@ -510,11 +512,12 @@ namespace Movegen {
                 int to = pop_LSB(enPassant);
                 int squareCaptured = game.enPassantSquare + (game.whiteToMove ? -8 : 8);
                 // check if valid move
-                u64 enemy_mask = game.whiteToMove ? ~(1ULL << squareCaptured) : ~(100ULL << to);
+                u64 enemy_mask = game.whiteToMove ? ~(SQUARE_BB[squareCaptured]) : ~(100ULL << to);
                 u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
-                    enemyrooks, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ occ_mask, king );
+                bool isCheck = isStartingCheck ?
+                    isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
+                    enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ occ_mask, king ) :
+                        isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 if (!isCheck) {
                     allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true));
                 }
@@ -523,15 +526,20 @@ namespace Movegen {
         // ---------- KNIGHTS ----------
         while(knights) {
             int from = pop_LSB(knights);
-            u64 base_mask = 1ULL << from; // used to update occ bb (XOR)
+            u64 base_mask = SQUARE_BB[from]; // used to update occ bb (XOR)
+            bool attacked = enemySees & base_mask;
             u64 ka = M42::knight_attacks(from);
             u64 captures = ka & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                u64 enemy_mask = ~(1ULL << to);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
-                    enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                u64 enemy_mask = ~(SQUARE_BB[to]);
+                bool isCheck = false;
+                if (isStartingCheck) {
+                    isCheck = isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                        enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                } else if (attacked) {
+                    isCheck = isInSliderCheck(enemybishops & enemy_mask, enemyrooks & enemy_mask, enemyqueens & enemy_mask, game.board.Occupied ^ base_mask, king);
+                }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
@@ -541,15 +549,20 @@ namespace Movegen {
         // ---------- BISHOPS ----------
         while(bishops) {
             int from = pop_LSB(bishops);
-            u64 base_mask = 1ULL << from;
+            u64 base_mask = SQUARE_BB[from];
+            bool attacked = enemySees & base_mask;
             u64 ba = M42::bishop_attacks(from, game.board.Occupied);
             u64 captures = ba & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                u64 enemy_mask = ~(1ULL << to);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
-                    enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                u64 enemy_mask = ~(SQUARE_BB[to]);
+                bool isCheck = false;
+                if (isStartingCheck) {
+                    isCheck = isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                        enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                } else if (attacked) {
+                    isCheck = isInSliderCheck(enemybishops & enemy_mask, enemyrooks & enemy_mask, enemyqueens & enemy_mask, game.board.Occupied ^ base_mask, king);
+                }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
@@ -559,15 +572,20 @@ namespace Movegen {
         // ---------- ROOKS ----------
         while(rooks) {
             int from = pop_LSB(rooks);
-            u64 base_mask = 1ULL << from;
+            u64 base_mask = SQUARE_BB[from];
+            bool attacked = enemySees & base_mask;
             u64 ra = M42::rook_attacks(from, game.board.Occupied);
             u64 captures = ra & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                u64 enemy_mask = ~(1ULL << to);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                u64 enemy_mask = ~(SQUARE_BB[to]);
+                bool isCheck = false;
+                if (isStartingCheck) {
+                    isCheck = isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
                     enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                } else if (attacked) {
+                    isCheck = isInSliderCheck(enemybishops & enemy_mask, enemyrooks & enemy_mask, enemyqueens & enemy_mask, game.board.Occupied ^ base_mask, king);
+                }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
@@ -577,15 +595,20 @@ namespace Movegen {
         // ---------- QUEENS ----------
         while(queens) {
             int from = pop_LSB(queens);
-            u64 base_mask = 1ULL << from;
+            u64 base_mask = SQUARE_BB[from];
+            bool attacked = enemySees & base_mask;
             u64 qa = M42::queen_attacks(from, game.board.Occupied);
             u64 captures = qa & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
-                u64 enemy_mask = ~(1ULL << to);
-                bool isCheck = isInCheck(
-                    !game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
-                    enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                u64 enemy_mask = ~(SQUARE_BB[to]);
+                bool isCheck = false;
+                if (isStartingCheck) {
+                    isCheck = isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights & enemy_mask, enemybishops & enemy_mask,
+                        enemyrooks & enemy_mask, enemyqueens & enemy_mask, enemyking, game.board.Occupied ^ base_mask, king );
+                } else if (attacked) {
+                    isCheck = isInSliderCheck(enemybishops & enemy_mask, enemyrooks & enemy_mask, enemyqueens & enemy_mask, game.board.Occupied ^ base_mask, king);
+                }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
                     allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));

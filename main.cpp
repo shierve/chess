@@ -24,7 +24,7 @@ void evalTest() {
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
     auto stop = chrono::high_resolution_clock::now();
-    cout << "Static eval: " << staticEvaluation(game.board) << endl;
+    cout << "Static eval: " << staticEvaluation(game.board, game.whiteToMove) << endl;
     auto moves = Transposition::bestMoves(game);
     cout << "eval" << endl;
     printEval(eval, moves);

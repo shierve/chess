@@ -16,7 +16,7 @@ struct Evaluation {
     Evaluation(int score, u32 bestMove) : score(score), bestMove(bestMove) {}
 };
 
-template <bool white>
+template<bool white>
 int winEval(const Board &board) {
     // TODO: add more winning endgames
     if constexpr (white) {
@@ -74,7 +74,7 @@ int evalQueen(const Board &board, const u16 &square) {
     return QUEEN_MOBILITY * moves; // Mobility score
 }
 
-int staticEvaluation(const Board &board) {
+int staticEvaluation(const Board &board, const bool &white) {
     int phase = totalPhase;
     // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
     phase -= countSetBits(board.WKnight | board.BKnight) * knightPhase;
@@ -210,7 +210,8 @@ int staticEvaluation(const Board &board) {
     int openingScore = (whitePieceScore + whitePawnScore + wOpeningScore) - (blackPieceScore + blackPawnScore + bOpeningScore);
     int endgameScore = (whitePieceScore + whitePawnScore + wEndgameScore) - (blackPieceScore + blackPawnScore + bEndgameScore);
 
-    return ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
+    int s = ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
+    return white ? s : -s;
 }
 
 bool insufficientMaterial(const Board &board) {

@@ -82,8 +82,7 @@ namespace Search {
             return DRAW;
         }
         if (depth < Q_MAX_DEPTH) {
-            int eval = staticEvaluation(game.board);
-            if (!game.whiteToMove) eval = -eval;
+            int eval = staticEvaluation(game.board, game.whiteToMove);
             Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
             return eval;
         }
@@ -93,8 +92,7 @@ namespace Search {
 
         int staticEv = -INF;
         if (!isCheck) {
-            staticEv = staticEvaluation(game.board);
-            if (!game.whiteToMove) staticEv = -staticEv;
+            staticEv = staticEvaluation(game.board, game.whiteToMove);
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
                 return alpha;
@@ -108,8 +106,7 @@ namespace Search {
                 Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE);
                 return -CHECKMATE;
             } else {
-                int eval = staticEvaluation(game.board);
-                if (!game.whiteToMove) eval = -eval;
+                int eval = staticEvaluation(game.board, game.whiteToMove);
                 Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
                 return eval;
             }
@@ -208,11 +205,11 @@ namespace Search {
                 }
             }
         }
+
         auto moves = Movegen::getMoves(game);
         // Futility pruning
         if (depth == 1 && !isCheck && !moves.empty()) {
-            int staticEv = staticEvaluation(game.board);
-            if (!game.whiteToMove) staticEv = -staticEv;
+            int staticEv = staticEvaluation(game.board, game.whiteToMove);
             if (staticEv + FUTILITY_MARGIN < alpha) {
                 vector<u32> nonQuietMoves;
                 for (auto move : moves) {

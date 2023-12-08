@@ -86,6 +86,9 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
             }
             rating += 50;
         }
+        if (Move::isCheck(move)) {
+            rating += 200;
+        }
         ratings.push_back(rating);
     }
     quicksort(moves, ratings, 0, moves.size() - 1);

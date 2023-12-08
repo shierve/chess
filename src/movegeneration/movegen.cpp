@@ -2,125 +2,8 @@
 #include <vector>
 #include "m42/m42.cpp"
 #include "../board/game.cpp"
+#include "utils.cpp"
 using namespace std;
-
-u64 pawnMoves(const bool &isWhite, const u16 &from, const u64 &emptySquares) {
-    u64 pawnBitboard = SQUARE_BB[from];
-    if (isWhite) {
-        u64 singlePush = (pawnBitboard << 8) & emptySquares;
-        u64 doublePush = ((singlePush & RANK_3) << 8) & emptySquares;
-        u64 allMoves = singlePush | doublePush;
-        return allMoves;
-    }
-    u64 singlePush = (pawnBitboard >> 8) & emptySquares;
-    u64 doublePush = ((singlePush & RANK_6) >> 8) & emptySquares;
-    u64 allMoves = singlePush | doublePush;
-    return allMoves;
-}
-
-u64 pawnCaptures(const bool &isWhite, const u16 &from, const u64 &enemy) {
-    if (isWhite) {
-        return M42::PawnAttacks[0][from] & enemy;
-    }
-    return M42::PawnAttacks[1][from] & enemy;
-}
-
-u64 pawnEnPassant(const bool &isWhite, const u16 &from, const u16 &enPassantSquare) {
-    if (enPassantSquare == NO_SQUARE) return 0;
-    if (M42::PawnAttacks[isWhite ? 0 : 1][from] & SQUARE_BB[enPassantSquare]) {
-        return SQUARE_BB[enPassantSquare];
-    }
-    return 0;
-}
-
-u64 pawnSees(const bool &isWhite, const u64 &pawnBitboard) {
-    if (isWhite) {
-        u64 leftCapture = (pawnBitboard << 7) & ~FILE_H;
-        u64 rightCapture = (pawnBitboard << 9) & ~FILE_A;
-        u64 allCaptures = leftCapture | rightCapture;
-        return allCaptures;
-    }
-    u64 leftCapture = (pawnBitboard >> 7) & ~FILE_A;
-    u64 rightCapture = (pawnBitboard >> 9) & ~FILE_H;
-    u64 allCaptures = leftCapture | rightCapture;
-    return allCaptures;
-}
-
-u64 knightSees(const u64 &knights) {
-    return  (((knights >> 6)  | (knights << 10)) & ~FILE_AB) |
-            (((knights >> 10) | (knights << 6))  & ~FILE_GH) |
-            (((knights >> 15) | (knights << 17)) & ~FILE_A)  |
-            (((knights >> 17) | (knights << 15)) & ~FILE_H);
-}
-
-u64 sees(const bool &isWhite, const u64 &pawns, const u64 &knights, u64 bishops, u64 rooks, u64 queens, const u64 &king, const u64 &occupied) {
-    u64 enemy = pawnSees(isWhite, pawns);
-    enemy |= knightSees(knights);
-
-    while(bishops) {
-        int from = pop_LSB(bishops);
-        enemy |= M42::bishop_attacks(from, occupied);
-    }
-    while(rooks) {
-        int from = pop_LSB(rooks);
-        enemy |= M42::rook_attacks(from, occupied);
-    }
-    while(queens) {
-        int from = pop_LSB(queens);
-        enemy |= M42::queen_attacks(from, occupied);
-    }
-
-    enemy |= M42::king_attacks(get_LSB(king));
-    return enemy;
-}
-
-u64 seesNoPawn(const u64 &knights, u64 bishops, u64 rooks, u64 queens, const u64 &king, const u64 &occupied) {
-    u64 enemy = knightSees(knights);
-
-    while(bishops) {
-        int from = pop_LSB(bishops);
-        enemy |= M42::bishop_attacks(from, occupied);
-    }
-    while(rooks) {
-        int from = pop_LSB(rooks);
-        enemy |= M42::rook_attacks(from, occupied);
-    }
-    while(queens) {
-        int from = pop_LSB(queens);
-        enemy |= M42::queen_attacks(from, occupied);
-    }
-
-    enemy |= M42::king_attacks(get_LSB(king));
-    return enemy;
-}
-
-bool isInCheck(
-    const bool &isWhite, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks,
-    const u64 &queens, const u64 &king, const u64 &occupied, const u64 &enemyKing
-) {
-    u64 attacks = sees(isWhite, pawns, knights, bishops, rooks, queens, king, occupied);
-    return enemyKing & attacks;
-}
-
-bool isInSliderCheck(
-    u64 bishops, u64 rooks, u64 queens,
-    const u64 &occupied, const u64 &enemyKing
-) {
-    u64 enemy = 0;
-    while(bishops) {
-        int from = pop_LSB(bishops);
-        enemy |= M42::bishop_attacks(from, occupied);
-    }
-    while(rooks) {
-        int from = pop_LSB(rooks);
-        enemy |= M42::rook_attacks(from, occupied);
-    }
-    while(queens) {
-        int from = pop_LSB(queens);
-        enemy |= M42::queen_attacks(from, occupied);
-    }
-    return enemyKing & enemy;
-}
 
 bool isInCheck(const Game &game) {
     if (game.whiteToMove) {
@@ -171,10 +54,12 @@ namespace Movegen {
             enemy = game.board.White;
             friendly = game.board.Black;
         }
+        u64 fBishops = bishops;
+        u64 fRooks = rooks;
+        u64 fQueens = queens;
 
-        // if king is in bb, then check -> handle differently?
         u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ king);
-        bool isStartingCheck = enemySees & king;
+        bool isStartingCheck = game.isCheck;
 
         // ---------- PAWNS ----------
         while(pawns) {
@@ -195,13 +80,19 @@ namespace Movegen {
                     isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 }
                 if (!isCheck) {
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
                     if (to >= 56 || to <= 7) {
-                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, QUEEN, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, KNIGHT, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, BISHOP, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, ROOK, false));
+                        bool isQCheck = M42::queen_attacks(to, game.board.Occupied ^ occ_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, QUEEN, false, sc || isQCheck, isStartingCheck));
+                        bool isNCheck = M42::knight_attacks(to) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, KNIGHT, false, sc || isNCheck, isStartingCheck));
+                        bool isBCheck = M42::bishop_attacks(to, game.board.Occupied ^ occ_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, BISHOP, false, sc || isBCheck, isStartingCheck));
+                        bool isRCheck = M42::rook_attacks(to, game.board.Occupied ^ occ_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, ROOK, false, sc || isRCheck, isStartingCheck));
                     } else {
-                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, NO_PIECE, false));
+                        bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, NO_PIECE, false, sc || c, isStartingCheck));
                     }
                 }
             }
@@ -219,13 +110,19 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
                     if (to >= 56 || to <= 7) {
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                        bool isQCheck = M42::queen_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false, sc || isQCheck, isStartingCheck));
+                        bool isNCheck = M42::knight_attacks(to) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false, sc || isNCheck, isStartingCheck));
+                        bool isBCheck = M42::bishop_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false, sc || isBCheck, isStartingCheck));
+                        bool isRCheck = M42::rook_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false, sc || isRCheck, isStartingCheck));
                     } else {
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
+                        bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false, sc || c, isStartingCheck));
                     }
                 }
             }
@@ -236,12 +133,15 @@ namespace Movegen {
                 // check if valid move
                 u64 enemy_mask = game.whiteToMove ? ~(SQUARE_BB[squareCaptured]) : ~(100ULL << to);
                 u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
+                set_bit(occ_mask, to);
                 bool isCheck = isStartingCheck ?
                     isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
                     enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ occ_mask, king ) :
                         isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
+                    bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
+                    allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true, sc || c, isStartingCheck));
                 }
             }
         }
@@ -263,7 +163,9 @@ namespace Movegen {
                     isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 }
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, KNIGHT, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
+                    bool c = M42::knight_attacks(to) & enemyking;
+                    allMoves.push_back(Move::Move(from, to, KNIGHT, NO_PIECE, NO_PIECE, false, sc || c, isStartingCheck));
                 }
             }
             u64 captures = ka & enemy;
@@ -279,7 +181,9 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    bool c = M42::knight_attacks(to) & enemyking;
+                    allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false, sc || c, isStartingCheck));
                 }
             }
         }
@@ -301,7 +205,8 @@ namespace Movegen {
                     isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 }
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, BISHOP, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops ^ occ_mask, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, BISHOP, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
             u64 captures = ba & enemy;
@@ -317,7 +222,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops ^ base_mask ^ SQUARE_BB[to], fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -339,7 +245,8 @@ namespace Movegen {
                     isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 }
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, ROOK, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks ^ occ_mask, fQueens, game.board.Occupied ^ occ_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, ROOK, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
             u64 captures = ra & enemy;
@@ -355,7 +262,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks ^ base_mask ^ SQUARE_BB[to], fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -377,7 +285,8 @@ namespace Movegen {
                     isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 }
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, QUEEN, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens ^ occ_mask, game.board.Occupied ^ occ_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, QUEEN, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
             u64 captures = qa & enemy;
@@ -393,7 +302,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens ^ base_mask ^ SQUARE_BB[to], game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -404,36 +314,42 @@ namespace Movegen {
             u64 moves = ka & ~game.board.Occupied;
             while (moves) {
                 int to = pop_LSB(moves);
-                allMoves.push_back(Move::Move(from, to, KING, NO_PIECE, NO_PIECE, false));
+                bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ SQUARE_BB[from] ^ SQUARE_BB[to], enemyking);
+                allMoves.push_back(Move::Move(from, to, KING, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
             }
             u64 captures = ka & enemy;
             while (captures) {
                 int to = pop_LSB(captures);
                 int pieceCaptured = abs(game.getPieceAt(to));
-                allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
+                bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ SQUARE_BB[from], enemyking);
+                allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
             }
         }
         // ---------- CASTLING ----------
         if (game.whiteToMove) {
             if (game.whiteCanCastleKingside) {
                 if (!(game.board.Occupied & (FG1)) && !(enemySees & (EFG1))) {
-                    allMoves.push_back(Move::Move(E1, G1, KING, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(0, SQUARE_BB[F1], 0, game.board.Occupied ^ SQUARE_BB[E1], enemyking);
+                    allMoves.push_back(Move::Move(E1, G1, KING, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
             if (game.whiteCanCastleQueenside) {
                 if (!(game.board.Occupied & (BCD1)) && !(enemySees & (CDE1))) {
-                    allMoves.push_back(Move::Move(E1, C1, KING, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(0, SQUARE_BB[D1], 0, game.board.Occupied ^ SQUARE_BB[E1], enemyking);
+                    allMoves.push_back(Move::Move(E1, C1, KING, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         } else {
             if (game.blackCanCastleKingside) {
                 if (!(game.board.Occupied & (FG8)) && !(enemySees & (EFG8))) {
-                    allMoves.push_back(Move::Move(E8, G8, KING, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(0, SQUARE_BB[F8], 0, game.board.Occupied ^ SQUARE_BB[E8], enemyking);
+                    allMoves.push_back(Move::Move(E8, G8, KING, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
             if (game.blackCanCastleQueenside) {
                 if (!(game.board.Occupied & (BCD8)) && !(enemySees & (CDE8))) {
-                    allMoves.push_back(Move::Move(E8, C8, KING, NO_PIECE, NO_PIECE, false));
+                    bool sc = isInSliderCheck(0, SQUARE_BB[D8], 0, game.board.Occupied ^ SQUARE_BB[E8], enemyking);
+                    allMoves.push_back(Move::Move(E8, C8, KING, NO_PIECE, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -474,9 +390,12 @@ namespace Movegen {
             enemy = game.board.White;
             friendly = game.board.Black;
         }
+        u64 fBishops = bishops;
+        u64 fRooks = rooks;
+        u64 fQueens = queens;
 
         u64 enemySees = sees(!game.whiteToMove, enemyPawns, enemyknights, enemybishops, enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ king);
-        bool isStartingCheck = enemySees & king;
+        bool isStartingCheck = game.isCheck;
 
         // ---------- PAWNS ----------
         while(pawns) {
@@ -497,13 +416,19 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
                     if (to >= 56 || to <= 7) {
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false));
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false));
+                        bool isQCheck = M42::queen_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false, sc || isQCheck, isStartingCheck));
+                        bool isNCheck = M42::knight_attacks(to) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false, sc || isNCheck, isStartingCheck));
+                        bool isBCheck = M42::bishop_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false, sc || isBCheck, isStartingCheck));
+                        bool isRCheck = M42::rook_attacks(to, game.board.Occupied ^ base_mask) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false, sc || isRCheck, isStartingCheck));
                     } else {
-                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false));
+                        bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false, sc || c, isStartingCheck));
                     }
                 }
             }
@@ -514,12 +439,15 @@ namespace Movegen {
                 // check if valid move
                 u64 enemy_mask = game.whiteToMove ? ~(SQUARE_BB[squareCaptured]) : ~(100ULL << to);
                 u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
+                set_bit(occ_mask, to);
                 bool isCheck = isStartingCheck ?
                     isInCheck(!game.whiteToMove, enemyPawns & enemy_mask, enemyknights, enemybishops,
                     enemyrooks, enemyqueens, enemyking, game.board.Occupied ^ occ_mask, king ) :
                         isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 if (!isCheck) {
-                    allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
+                    bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
+                    allMoves.push_back(Move::Move(from, to, PAWN, PAWN, NO_PIECE, true, sc || c, isStartingCheck));
                 }
             }
         }
@@ -542,7 +470,9 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    bool c = M42::knight_attacks(to) & enemyking;
+                    allMoves.push_back(Move::Move(from, to, KNIGHT, pieceCaptured, NO_PIECE, false, sc || c, isStartingCheck));
                 }
             }
         }
@@ -565,7 +495,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops ^ base_mask ^ SQUARE_BB[to], fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, BISHOP, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -588,7 +519,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks ^ base_mask ^ SQUARE_BB[to], fQueens, game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, ROOK, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -611,7 +543,8 @@ namespace Movegen {
                 }
                 if (!isCheck) {
                     int pieceCaptured = abs(game.getPieceAt(to));
-                    allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false));
+                    bool sc = isInSliderCheck(fBishops, fRooks, fQueens ^ base_mask ^ SQUARE_BB[to], game.board.Occupied ^ base_mask, enemyking);
+                    allMoves.push_back(Move::Move(from, to, QUEEN, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
                 }
             }
         }
@@ -623,7 +556,8 @@ namespace Movegen {
             while (captures) {
                 int to = pop_LSB(captures);
                 int pieceCaptured = abs(game.getPieceAt(to));
-                allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false));
+                bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ SQUARE_BB[from], enemyking);
+                allMoves.push_back(Move::Move(from, to, KING, pieceCaptured, NO_PIECE, false, sc, isStartingCheck));
             }
         }
         return allMoves;
@@ -639,7 +573,6 @@ int perft(Game &game, int depth) {
         UnmakeInfo ui = game.makeMove(move);
         count += perft(game, depth - 1);
         game.unmakeMove(move, ui);
-        // cout << toAlgebraic(move.from) << toAlgebraic(move.to) << endl;
     }
     return count;
 }

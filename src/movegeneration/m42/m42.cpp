@@ -1,3 +1,4 @@
+#pragma once
 #include "m42.h"
 
 namespace M42 {

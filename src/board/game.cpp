@@ -1,10 +1,11 @@
 #pragma once
 #include "board.cpp"
+#include "../movegeneration/utils.cpp"
 #include "../utils/utils.cpp"
 
 namespace Move {
-    inline u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant) {
-        return (from) | (to << 6) | (pieceMoved << 12) | (pieceCaptured << 16) | (promotedTo << 20) | (isEnPassant << 24);
+    inline u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant, const bool &isCheck, const bool &isEvasion) {
+        return (from) | (to << 6) | (pieceMoved << 12) | (pieceCaptured << 16) | (promotedTo << 20) | (isEnPassant << 24) | (isCheck << 25) | (isEvasion << 26);
     }
 
     inline u16 to(const u32 &move) {
@@ -28,7 +29,19 @@ namespace Move {
     }
 
     inline bool isEnPassant(const u32 &move) {
-        return (move >> 24);
+        return (move >> 24) & 0x1;
+    }
+
+    inline bool isCheck(const u32 &move) {
+        return (move >> 25) & 0x1;
+    }
+
+    inline bool isEvasion(const u32 &move) {
+        return (move >> 26);
+    }
+
+    inline void setCheck(u32 &move) {
+        move |= (1 << 25);
     }
 }
 
@@ -56,6 +69,7 @@ class Game {
         u16 fullMoveNumber;
         u64 zobristHash;
         vector<u64> history; // Zobrist hash of previous positions
+        bool isCheck;
 
         Game(const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
             bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
@@ -67,12 +81,13 @@ class Game {
             if (zobristHash == 0) {
                 initZobrist();
             }
+            initCheck();
         }
 
         Game(const Game &other) :
             board(other.board), whiteToMove(other.whiteToMove), whiteCanCastleKingside(other.whiteCanCastleKingside), whiteCanCastleQueenside(other.whiteCanCastleQueenside),
             blackCanCastleKingside(other.blackCanCastleKingside), blackCanCastleQueenside(other.blackCanCastleQueenside), enPassantSquare(other.enPassantSquare),
-            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), history(other.history)
+            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), history(other.history), isCheck(other.isCheck)
         {}
 
         Game& operator=(const Game& other) {
@@ -88,6 +103,7 @@ class Game {
                 fullMoveNumber = other.fullMoveNumber;
                 zobristHash = other.zobristHash;
                 history = other.history;
+                isCheck = other.isCheck;
             }
             return *this;
         }
@@ -122,6 +138,24 @@ class Game {
             if (enPassantSquare != NO_SQUARE) {
                 zobristHash ^= Zobrist::getEnPassantFile(enPassantSquare % 8);
             }
+        }
+
+        bool isInCheckForce() const {
+            if (whiteToMove) {
+                return isInCheck(
+                    false, board.BPawn, board.BKnight, board.BBishop, board.BRook,
+                    board.BQueen, board.BKing, board.Occupied, board.WKing
+                );
+            } else {
+                return isInCheck(
+                    true, board.WPawn, board.WKnight, board.WBishop, board.WRook,
+                    board.WQueen, board.WKing, board.Occupied, board.BKing
+                );
+            }
+        }
+
+        void initCheck() {
+            isCheck = isInCheckForce();
         }
 
         // From FEN string
@@ -192,7 +226,7 @@ class Game {
                 i++;
             }
             int fullMoveNumber = stoi(fullMoveNumberS);
-            
+
             auto g = Game(Board(WPawn, WRook, WKnight, WBishop, WQueen, WKing, BPawn, BRook, BKnight, BBishop, BQueen, BKing),
                 whiteToMove, whiteCanCastleKingside, whiteCanCastleQueenside, blackCanCastleKingside, blackCanCastleQueenside,
                 enPassantSquare, halfMoveClock, fullMoveNumber);
@@ -280,7 +314,7 @@ class Game {
 
         // Parses a move written as <from><to> e.g e2e4
         // For promotions, add the piece to promote to at the end e.g e7e8q
-        u32 getMoveFromString(string move) const {
+        u32 getMoveFromString(string move) {
             if (move.length() < 4) {
                 return 0;
             }
@@ -291,6 +325,7 @@ class Game {
             u16 to = fromAlgebraic(move.substr(2, 2));
             u16 pieceMoved = abs(getPieceAt(from));
             u16 pieceCaptured = abs(getPieceAt(to));
+            u32 mv;
             if (pieceMoved == PAWN && ((to >= A8) || (to <= H1))) {
                 if (move.length() < 5) {
                     return 0;
@@ -311,12 +346,19 @@ class Game {
                         piecePromoted = BISHOP;
                         break;
                 }
-                return Move::Move(from, to, pieceMoved, pieceCaptured, piecePromoted, false);
+                mv = Move::Move(from, to, pieceMoved, pieceCaptured, piecePromoted, false, false, isCheck);
             } else if (pieceMoved == PAWN && to == enPassantSquare) {
-                return Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, true);
+                mv = Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, true, false, isCheck);
             } else {
-                return Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, false);
+                mv = Move::Move(from, to, pieceMoved, pieceCaptured, NO_PIECE, false, false, isCheck);
             }
+            auto ui = makeMove(mv);
+            bool checks = isInCheckForce();
+            unmakeMove(mv, ui);
+            if (checks) {
+                Move::setCheck(mv);
+            }
+            return mv;
         }
 
         // MOVE APPLICATION
@@ -489,6 +531,7 @@ class Game {
                 zobristHash ^= Zobrist::getEnPassantFile(enPassantSquare % 8);
             }
 
+            isCheck = Move::isCheck(move);
             fullMoveNumber = whiteToMove ? fullMoveNumber : fullMoveNumber + 1;
             enPassantSquare = NO_SQUARE;
             halfMoveClock = (abs(pMoved) == PAWN || pCaptured != NO_PIECE) ? 0 : halfMoveClock + 1;
@@ -544,6 +587,7 @@ class Game {
             blackCanCastleKingside = info.blackCanCastleKingside;
             blackCanCastleQueenside = info.blackCanCastleQueenside;
             enPassantSquare = info.enPassantSquare;
+            isCheck = Move::isEvasion(move);
 
             if (whiteToMove) {
                 pCaptured = -pCaptured;

@@ -87,6 +87,11 @@ void searchTest() {
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
+void tst() {
+    auto game = Game::fromFEN("5k1r/1R2R3/p3p1pp/4b3/1B1r4/4n3/P1P1K3/8 w - - 1 3");
+    auto moves = Movegen::getMoves(game);
+}
+
 void init(bool verbose) {
     Masks::init();
     auto start = chrono::high_resolution_clock::now();
@@ -105,6 +110,6 @@ int main() {
     // evalTest();
     // puzzleBenchmark();
     // cout << "----------" << endl;
-    play();
+    tst();
     // searchTest();
 }

@@ -19,7 +19,7 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
-const int MAX_EXTENSION = 4;
+const int MAX_EXTENSION = 8;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
 const int DELTA_MARGIN = 200;
@@ -87,11 +87,10 @@ namespace Search {
             return eval;
         }
 
-        bool isCheck = isInCheck(game);
         bool endgame = noDelta(game.board);
 
         int staticEv = -INF;
-        if (!isCheck) {
+        if (!game.isCheck) {
             staticEv = staticEvaluation(game.board, game.whiteToMove);
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
@@ -100,9 +99,9 @@ namespace Search {
             // TODO: check if can prune with big margin -> QUEEN value (delta pruning)
         }
 
-        auto moves = isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
+        auto moves = game.isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
         if (moves.empty()) {
-            if (isCheck) {
+            if (game.isCheck) {
                 Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE);
                 return -CHECKMATE;
             } else {
@@ -112,17 +111,17 @@ namespace Search {
             }
         }
 
-        if (isCheck) {
+        if (game.isCheck) {
             orderMoves(moves, game, lastSquare, bestMove);
         } else {
             orderCaptures(moves, game, lastSquare, bestMove);
         }
-        int bestEval = isCheck ? -INF : staticEv;
+        int bestEval = game.isCheck ? -INF : staticEv;
         bestMove = NO_MOVE;
         bool moveFound = false;
         for (const auto &move : moves) {
             // delta pruning
-            if (!isCheck) {
+            if (!game.isCheck) {
                 int eval = staticEv + basePieceValue[Move::pieceCaptured(move)] + DELTA_MARGIN;
                 if (eval <= alpha && !endgame && !Move::promotedTo(move)) {
                     continue;
@@ -180,20 +179,19 @@ namespace Search {
             Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
             return Evaluation(DRAW, NO_MOVE);
         }
-        bool isCheck = isInCheck(game);
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         // Qsearch
         if (depth == 0) {
-            if ((isCheck or Move::promotedTo(lastMove)) && extension < MAX_EXTENSION) {
-                depth++;
-                extension++;
+            if ((game.isCheck or Move::promotedTo(lastMove)) && extension < MAX_EXTENSION) {
+                depth += 1;
+                extension += 1;
             } else {
                 int qEv = quiescenceSearch(game, 0, alpha, beta, lastSquare);
                 return Evaluation(qEv, NO_MOVE);
             }
         }
         // Null move pruning
-        if ((depth > NULL_MOVE_R + 1) && !isCheck && !nullMove && !IsRoot) {
+        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
             if (not noNullMove(game.board, game.whiteToMove)) {
                 auto ui = game.makeNullMove();
                 Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
@@ -208,7 +206,7 @@ namespace Search {
 
         auto moves = Movegen::getMoves(game);
         // Futility pruning
-        if (depth == 1 && !isCheck && !moves.empty()) {
+        if (depth == 1 && !game.isCheck && !moves.empty()) {
             int staticEv = staticEvaluation(game.board, game.whiteToMove);
             if (staticEv + FUTILITY_MARGIN < alpha) {
                 vector<u32> nonQuietMoves;
@@ -227,7 +225,7 @@ namespace Search {
         }
         // Checkmate / Draw
         if (moves.empty()) {
-            auto eval = isCheck ?
+            auto eval = game.isCheck ?
                 Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
             return eval;
@@ -239,7 +237,7 @@ namespace Search {
         for (const auto &move : moves) {
             i++;
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
-            if (i > 3 && depth >= 3 && !isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
+            if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
                 // Late move reduction
                 auto unmakeInfo = game.makeMove(move);
                 eval = searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
@@ -373,7 +371,7 @@ namespace Search {
         }
         auto moves = Movegen::getMoves(g);
         assert(moves.size() == 0);
-        if (isInCheck(g)) {
+        if (g.isCheck) {
             if (g.halfMoveClock < 100) return g.whiteToMove ? -CHECKMATE : CHECKMATE;
             else return DRAW;
         } else {

@@ -129,6 +129,24 @@ void printBoard(const Game &game) {
     cout << "    a   b   c   d   e   f   g   h" << endl;
 }
 
+void printBitboard(const u64 &bb) {
+    cout << "  +---+---+---+---+---+---+---+---+" << endl;
+    for (int rank = 7; rank >= 0; rank--) {
+        cout << rank + 1 << " | ";
+        for (int file = 0; file < 8; file++) {
+            int square = rank * 8 + file;
+            if (get_bit(bb, square)) {
+                cout << "X";
+            } else {
+                cout << " ";
+            }
+            cout << " | ";
+        }
+        cout << endl << "  +---+---+---+---+---+---+---+---+" << endl;
+    }
+    cout << "    a   b   c   d   e   f   g   h" << endl;
+}
+
 string getSanMove(Game game, const u32 &move) {
     u16 from = Move::from(move);
     u16 to = Move::to(move);
@@ -137,7 +155,7 @@ string getSanMove(Game game, const u32 &move) {
     u16 piecePromoted = Move::promotedTo(move);
     bool isEnPassant = Move::isEnPassant(move);
     auto ui = game.makeMove(move);
-    bool isCheck = isInCheck(game);
+    bool isCheck = game.isCheck;
     bool isCheckmate = isCheck && Movegen::getMoves(game).size() == 0 && game.halfMoveClock < 100;
     game.unmakeMove(move, ui);
 

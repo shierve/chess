@@ -137,45 +137,45 @@ void moveApplicationTests() {
 
     // Sicilian defense (1. e4 c5) (2. Nf3)
     Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    auto ui1 = game.makeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false));
+    auto ui1 = game.makeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
-    auto ui2 = game.makeMove(Move::Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false));
+    auto ui2 = game.makeMove(Move::Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
-    auto ui3 = game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false));
+    auto ui3 = game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
-    game.unmakeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false), ui3);
-    game.unmakeMove(Move::Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false), ui2);
-    game.unmakeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false), ui1);
+    game.unmakeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false), ui3);
+    game.unmakeMove(Move::Move(fromAlgebraic("c7"), fromAlgebraic("c5"), PAWN, NO_PIECE, NO_PIECE, false, false, false), ui2);
+    game.unmakeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false, false, false), ui1);
     assert(game.getFEN() == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
     // White castling
     game = Game::fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
-    auto ui = game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false));
+    auto ui = game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "7k/8/8/8/8/8/P6P/R4RK1 b - - 1 1");
-    game.unmakeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false), ui);
-    game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false));
+    game.unmakeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false, false, false), ui);
+    game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "7k/8/8/8/8/8/P6P/2KR3R b - - 1 1");
 
     // Black castling
     game = Game::fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
-    ui = game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false));
+    ui = game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "r4rk1/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
-    game.unmakeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false), ui);
-    game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false));
+    game.unmakeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false, false, false), ui);
+    game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.getFEN() == "2kr3r/8/8/8/8/8/P6P/R3K2R w KQ - 1 2");
 
     // En passant (white)
     game = Game::fromFEN("5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
-    ui = game.makeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
+    ui = game.makeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true, false, false));
     assert(game.getFEN() == "5k2/8/3P4/7r/8/8/8/K7 b - - 0 1");
-    game.unmakeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true), ui);
+    game.unmakeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true, false, false), ui);
     assert(game.getFEN() == "5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
 
     // En passant (black)
     game = Game::fromFEN("k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
-    ui = game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true));
+    ui = game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true, false, false));
     assert(game.getFEN() == "k6K/8/8/4p3/7R/4p3/8/8 w - - 0 2");
-    game.unmakeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true), ui); 
+    game.unmakeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true, false, false), ui); 
     assert(game.getFEN() == "k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
 }
 
@@ -187,6 +187,7 @@ void perftTests() {
 
     // Kiwipete
     game = Game::fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    cout << perft(game, 4) << endl;
     assert(perft(game, 4) == 4085603);
     // assert(perft(game, 5) == 193690690);
 
@@ -201,47 +202,80 @@ void perftTests() {
 void zobristTests() {
     Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     u64 z1 = game.zobristHash;
-    game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("b8"), fromAlgebraic("a6"), KNIGHT, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("f3"), fromAlgebraic("g1"), KNIGHT, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("a6"), fromAlgebraic("b8"), KNIGHT, NO_PIECE, NO_PIECE, false));
+    game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("b8"), fromAlgebraic("a6"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("f3"), fromAlgebraic("g1"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("a6"), fromAlgebraic("b8"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
     assert(z1 == game.zobristHash);
 
     game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("h3"), KNIGHT, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("d7"), fromAlgebraic("d5"), PAWN, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("d5"), fromAlgebraic("e4"), PAWN, PAWN, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("f1"), fromAlgebraic("d3"), BISHOP, NO_PIECE, NO_PIECE, false));
-    game.makeMove(Move::Move(fromAlgebraic("e4"), fromAlgebraic("d3"), PAWN, BISHOP, NO_PIECE, false));
+    game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("h3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("d7"), fromAlgebraic("d5"), PAWN, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("e2"), fromAlgebraic("e4"), PAWN, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("d5"), fromAlgebraic("e4"), PAWN, PAWN, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("f1"), fromAlgebraic("d3"), BISHOP, NO_PIECE, NO_PIECE, false, false, false));
+    game.makeMove(Move::Move(fromAlgebraic("e4"), fromAlgebraic("d3"), PAWN, BISHOP, NO_PIECE, false, false, false));
     Game g = Game::fromFEN(game.getFEN());
     assert(game.zobristHash == g.zobristHash);
 
     // White castling
     game = Game::fromFEN("7k/8/8/8/8/8/P6P/R3K2R w KQ - 0 1");
-    auto ui = game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false));
+    auto ui = game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
-    game.unmakeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false), ui);
-    game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false));
+    game.unmakeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("g1"), KING, NO_PIECE, NO_PIECE, false, false, false), ui);
+    game.makeMove(Move::Move(fromAlgebraic("e1"), fromAlgebraic("c1"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
 
     // Black castling
     game = Game::fromFEN("r3k2r/8/8/8/8/8/P6P/R3K2R b KQkq - 0 1");
-    ui = game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false));
+    ui = game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
-    game.unmakeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false), ui);
-    game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false));
+    game.unmakeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("g8"), KING, NO_PIECE, NO_PIECE, false, false, false), ui);
+    game.makeMove(Move::Move(fromAlgebraic("e8"), fromAlgebraic("c8"), KING, NO_PIECE, NO_PIECE, false, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
 
     // En passant (white)
     game = Game::fromFEN("5k2/8/8/3pP2r/8/8/8/K7 w - d6 0 1");
-    game.makeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true));
+    game.makeMove(Move::Move(fromAlgebraic("e5"), fromAlgebraic("d6"), PAWN, PAWN, NO_PIECE, true, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
 
     // En passant (black)
     game = Game::fromFEN("k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
-    game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true));
+    game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true, false, false));
     assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
+}
+
+bool moveChecks(u16 from, u16 to, vector<u32> &moves) {
+    u32 move = 0;
+    for (u32 m : moves) {
+        if (Move::from(m) == from && Move::to(m) == to) {
+            move = m;
+            break;
+        }
+    }
+    return move != 0 && Move::isCheck(move);
+}
+
+void checkDetectionTests() {
+    // Direct Rook Check
+    Game game = Game::fromFEN("k/8/8/8/8/8/8/6RK w - - 1 0");
+    auto moves = Movegen::getMoves(game);
+    assert(moveChecks(fromAlgebraic("g1"), fromAlgebraic("a1"), moves));
+
+    // Discovered Rook check by pawn capture
+    game = Game::fromFEN("k/1p6/P7/8/8/8/8/R6K w - - 1 0");
+    moves = Movegen::getMoves(game);
+    assert(moveChecks(fromAlgebraic("a6"), fromAlgebraic("b7"), moves));
+
+    // Discovered Bishop check by Rook move
+    game = Game::fromFEN("5k1r/1R2R3/p3p1pp/4b3/1B1r4/4n3/P1P1K3/8 w - - 1 3");
+    moves = Movegen::getMoves(game);
+    assert(moveChecks(fromAlgebraic("e7"), fromAlgebraic("g7"), moves));
+
+    // False discovered check by ep capture
+    game = Game::fromFEN("k7/8/8/pP6/8/8/8/R6K w - a6 1 0");
+    moves = Movegen::getMoves(game);
+    assert(!moveChecks(fromAlgebraic("b5"), fromAlgebraic("a6"), moves));
 }
 
 void puzzleBenchmark() {
@@ -263,6 +297,7 @@ int main() {
     auto start = chrono::high_resolution_clock::now();
     moveGenerationTests();
     moveApplicationTests();
+    checkDetectionTests();
     perftTests();
     zobristTests();
     puzzleBenchmark();

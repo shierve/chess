@@ -87,11 +87,6 @@ void searchTest() {
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
-void tst() {
-    auto game = Game::fromFEN("5k1r/1R2R3/p3p1pp/4b3/1B1r4/4n3/P1P1K3/8 w - - 1 3");
-    auto moves = Movegen::getMoves(game);
-}
-
 void init(bool verbose) {
     Masks::init();
     auto start = chrono::high_resolution_clock::now();
@@ -104,12 +99,20 @@ void init(bool verbose) {
     if (verbose) cout << "Zobrist init: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl << endl;
 }
 
+void tst() {
+    // cout << *M42::RAttacks[19] << endl;
+    // cout << M42::rook_attacks(19, 0) << endl;
+    auto game = Game::fromFEN("4k3/3pp3/4n3/8/B7/8/8/K3R3 b - - 0 1");
+    auto moves = Movegen::getMoves(game);
+}
+
 int main() {
     init(false);
 
     // evalTest();
     // puzzleBenchmark();
-    // cout << "----------" << endl;
+    // play();
     tst();
+    // cout << "----------" << endl;
     // searchTest();
 }

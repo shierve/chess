@@ -92,30 +92,142 @@ u64 seesNoPawn(const u64 &knights, u64 bishops, u64 rooks, u64 queens, const u64
     return enemy;
 }
 
+u64 genPinMask(const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &enemyKing, const u64 &occ) {
+    // Generate pin mask
+    u64 sees;
+    u64 mask = 0;
+
+    int kingSquare = get_LSB(enemyKing);
+    u64 kingDiag = *M42::BAttacks[kingSquare];
+    u64 kingRook = *M42::RAttacks[kingSquare];
+
+    u64 rookAttacks = (rooks | queens) & kingRook;
+    u64 bishopAttacks = (bishops | queens) & kingDiag;
+
+    while(rookAttacks) {
+        int from = pop_LSB(rookAttacks);
+        sees = M42::rook_attacks(from, enemyKing);
+        sees &= M42::rook_attacks(kingSquare, SQUARE_BB[from]);
+        if (countSetBits(sees & occ) == 1) {
+            mask |= sees | SQUARE_BB[from];
+        }
+    }
+
+    while(bishopAttacks) {
+        int from = pop_LSB(bishopAttacks);
+        sees = M42::bishop_attacks(from, enemyKing);
+        sees &= M42::bishop_attacks(kingSquare, SQUARE_BB[from]);
+        if (countSetBits(sees & occ) == 1) {
+            mask |= sees | SQUARE_BB[from];
+        }
+    }
+
+    return mask;
+}
+
+// works with only one check
+u64 getCheckMask(const bool &isWhite, const u64 &occ, const u64 &king, const u64 &enemyPawns, const u64 &enemyKnights, const u64 &enemyBishops, const u64 &enemyRooks, const u64 &enemyQueens, bool &isDoubleCheck) {
+    isDoubleCheck = false;
+    bool checkFound = false;
+    int kingSquare = get_LSB(king);
+    u64 sees;
+    u64 attackers;
+    u64 mask = 0;
+    // rook check
+    sees = M42::rook_attacks(kingSquare, occ);
+    attackers = sees & (enemyRooks | enemyQueens);
+    if (attackers) {
+        if (countSetBits(attackers) > 1) {
+            isDoubleCheck = true;
+            return 0;
+        }
+        checkFound = true;
+        mask = M42::rook_attacks(get_LSB(attackers), occ) & sees;
+    }
+    // bishop check
+    sees = M42::bishop_attacks(kingSquare, occ);
+    attackers = sees & (enemyBishops | enemyQueens);
+    if (attackers) {
+        if (countSetBits(attackers) > 1 || checkFound) {
+            isDoubleCheck = true;
+            return 0;
+        }
+        checkFound = true;
+        mask = M42::bishop_attacks(get_LSB(attackers), occ) & sees;
+    }
+    // knight check
+    sees = M42::knight_attacks(kingSquare);
+    attackers = sees & enemyKnights;
+    if (attackers) {
+        if (checkFound) {
+            isDoubleCheck = true;
+            return 0;
+        }
+        checkFound = true;
+        return attackers;
+    }
+    // pawn check
+    if (isWhite) {
+        sees = M42::pawn_attacks(0, kingSquare);
+        attackers = sees & enemyPawns;
+        if (attackers) {
+            if (checkFound) {
+                isDoubleCheck = true;
+                return 0;
+            }
+            return attackers;
+        }
+    } else {
+        sees = M42::pawn_attacks(1, kingSquare);
+        attackers = sees & enemyPawns;
+        if (attackers) {
+            if (checkFound) {
+                isDoubleCheck = true;
+                return 0;
+            }
+            return attackers;;
+        }
+    }
+    return mask;
+}
+
 bool isInCheck(
     const bool &isWhite, const u64 &pawns, const u64 &knights, const u64 &bishops, const u64 &rooks,
-    const u64 &queens, const u64 &king, const u64 &occupied, const u64 &enemyKing
+    const u64 &queens, const u64 &king, const u64 &occ, const u64 &enemyKing
 ) {
-    u64 attacks = sees(isWhite, pawns, knights, bishops, rooks, queens, king, occupied);
-    return enemyKing & attacks;
+    int kingSquare = get_LSB(enemyKing);
+    u64 sees;
+    // rook check
+    sees = M42::rook_attacks(kingSquare, occ);
+    if (sees & (rooks | queens)) return true;
+    // bishop check
+    sees = M42::bishop_attacks(kingSquare, occ);
+    if (sees & (bishops | queens)) return true;
+    // knight check
+    sees = M42::knight_attacks(kingSquare);
+    if (sees & knights) return true;
+    // pawn check
+    if (isWhite) {
+        sees = M42::pawn_attacks(1, kingSquare);
+        if (sees & pawns) return true;
+    } else {
+        sees = M42::pawn_attacks(0, kingSquare);
+        if (sees & pawns) return true;
+    }
+    return false;
 }
 
 bool isInSliderCheck(
     u64 bishops, u64 rooks, u64 queens,
     const u64 &occupied, const u64 &enemyKing
 ) {
-    u64 enemy = 0;
-    while(bishops) {
-        int from = pop_LSB(bishops);
-        enemy |= M42::bishop_attacks(from, occupied);
+    u64 bishopChecks = M42::bishop_attacks(get_LSB(enemyKing), occupied) & (bishops | queens);
+    if (bishopChecks) {
+        return true;
     }
-    while(rooks) {
-        int from = pop_LSB(rooks);
-        enemy |= M42::rook_attacks(from, occupied);
+    u64 rookChecks = M42::rook_attacks(get_LSB(enemyKing), occupied) & (rooks | queens);
+    if (rookChecks) {
+        return true;
     }
-    while(queens) {
-        int from = pop_LSB(queens);
-        enemy |= M42::queen_attacks(from, occupied);
-    }
-    return enemyKing & enemy;
+    return false;
 }

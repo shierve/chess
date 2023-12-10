@@ -125,7 +125,39 @@ u64 genPinMask(const u64 &bishops, const u64 &rooks, const u64 &queens, const u6
     return mask;
 }
 
-// works with only one check
+u64 genPinMaskWithoutAttackers(const u64 &bishops, const u64 &rooks, const u64 &queens, const u64 &enemyKing, const u64 &occ) {
+    // Generate pin mask
+    u64 sees;
+    u64 mask = 0;
+
+    int kingSquare = get_LSB(enemyKing);
+    u64 kingDiag = *M42::BAttacks[kingSquare];
+    u64 kingRook = *M42::RAttacks[kingSquare];
+
+    u64 rookAttacks = (rooks | queens) & kingRook;
+    u64 bishopAttacks = (bishops | queens) & kingDiag;
+
+    while(rookAttacks) {
+        int from = pop_LSB(rookAttacks);
+        sees = M42::rook_attacks(from, enemyKing);
+        sees &= M42::rook_attacks(kingSquare, SQUARE_BB[from]);
+        if (countSetBits(sees & occ) == 1) {
+            mask |= sees;
+        }
+    }
+
+    while(bishopAttacks) {
+        int from = pop_LSB(bishopAttacks);
+        sees = M42::bishop_attacks(from, enemyKing);
+        sees &= M42::bishop_attacks(kingSquare, SQUARE_BB[from]);
+        if (countSetBits(sees & occ) == 1) {
+            mask |= sees;
+        }
+    }
+
+    return mask;
+}
+
 u64 getCheckMask(const bool &isWhite, const u64 &occ, const u64 &king, const u64 &enemyPawns, const u64 &enemyKnights, const u64 &enemyBishops, const u64 &enemyRooks, const u64 &enemyQueens, bool &isDoubleCheck) {
     isDoubleCheck = false;
     bool checkFound = false;
@@ -142,7 +174,7 @@ u64 getCheckMask(const bool &isWhite, const u64 &occ, const u64 &king, const u64
             return 0;
         }
         checkFound = true;
-        mask = M42::rook_attacks(get_LSB(attackers), occ) & sees;
+        mask = M42::rook_attacks(get_LSB(attackers), occ) & sees | attackers;
     }
     // bishop check
     sees = M42::bishop_attacks(kingSquare, occ);
@@ -153,7 +185,7 @@ u64 getCheckMask(const bool &isWhite, const u64 &occ, const u64 &king, const u64
             return 0;
         }
         checkFound = true;
-        mask = M42::bishop_attacks(get_LSB(attackers), occ) & sees;
+        mask = M42::bishop_attacks(get_LSB(attackers), occ) & sees | attackers;
     }
     // knight check
     sees = M42::knight_attacks(kingSquare);

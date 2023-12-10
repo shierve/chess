@@ -128,6 +128,14 @@ void moveGenerationTests() {
     // Checkmate with rook on white
     moves = getMoveNumbers(Game::fromFEN("8/K7/8/1r6/r7/8/8/k7 w - - 3 2"));
     assert(moves.size() == 0);
+
+    // Kiwipette position
+    moves = getMoveNumbers(Game::fromFEN("r3k2r/pbppqpb1/1n2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R4K1R w kq - 2 2"));
+    assert(moves.size() == 46);
+
+    // En passant evasion
+    moves = getMoveNumbers(Game::fromFEN("8/8/3p4/1Pp3kr/1K3R2/8/4P1P1/8 w - c6 0 3"));
+    assert(moves.size() == 7);
 }
 
 void moveApplicationTests() {
@@ -177,17 +185,26 @@ void moveApplicationTests() {
     assert(game.getFEN() == "k6K/8/8/4p3/7R/4p3/8/8 w - - 0 2");
     game.unmakeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("e3"), PAWN, PAWN, NO_PIECE, true, false, false), ui); 
     assert(game.getFEN() == "k6K/8/8/4p3/3pP2R/8/8/8 b - e3 0 1");
+
+    game = Game::fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    ui = game.makeMove(Move::Move(fromAlgebraic("d2"), fromAlgebraic("c1"), BISHOP, NO_PIECE, NO_PIECE, false, false, false));
+    assert(game.getFEN() == "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPP1BPPP/R1B1K2R b KQkq - 1 1");
+    game.unmakeMove(Move::Move(fromAlgebraic("d2"), fromAlgebraic("c1"), BISHOP, NO_PIECE, NO_PIECE, false, false, false), ui); 
+    assert(game.getFEN() == "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
 }
 
 void perftTests() {
     // Starting position
     Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     assert(perft(game, 1) == 20);
+    assert(perft(game, 2) == 400);
+    assert(perft(game, 3) == 8902);
+    assert(perft(game, 4) == 197281);
     assert(perft(game, 5) == 4865609);
 
     // Kiwipete
     game = Game::fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-    cout << perft(game, 4) << endl;
+    assert(perft(game, 3) == 97862);
     assert(perft(game, 4) == 4085603);
     // assert(perft(game, 5) == 193690690);
 

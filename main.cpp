@@ -111,8 +111,8 @@ int main() {
 
     // evalTest();
     // puzzleBenchmark();
-    // play();
-    tst();
+    play();
+    // tst();
     // cout << "----------" << endl;
     // searchTest();
 }

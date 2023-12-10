@@ -16,10 +16,10 @@ struct Evaluation {
     Evaluation(int score, u32 bestMove) : score(score), bestMove(bestMove) {}
 };
 
-template<bool white>
+template<bool isWhite>
 int winEval(const Board &board) {
     // TODO: add more winning endgames
-    if constexpr (white) {
+    if constexpr (isWhite) {
         if (board.BPawn) return 0;
         if (board.WQueen) return 1000;
         if (board.WRook) return 1000;
@@ -40,6 +40,7 @@ const int QUEEN_MOBILITY = 3;
 const int ROOK_MOBILITY_FILE = 4;
 const int ROOK_MOBILITY_RANK = 2;
 const int ROOK_ON_OPEN_FILE = 10;
+const int DOUBLED_ROOKS = 10;
 
 const int pawnPhase = 0;
 const int knightPhase = 1;
@@ -58,20 +59,87 @@ int evalBishop(const Board &board, const u16 &square) {
     return BISHOP_MOBILITY * moves; // Mobility score
 }
 
-int evalRook(const Board &board, const u16 &square) {
+int evalRook(const Board &board, const u16 &square, const u64 &rooks, const u64 &pawns) {
     u64 squares = M42::rook_attacks(square, board.Occupied);
-    int filemoves = countSetBits(squares & FILES[square % 8]);
+    int file = square % 8;
+    int filemoves = countSetBits(squares & FILES[file]);
     int rankmoves = countSetBits(squares & RANKS[square / 8]);
     int score = filemoves * ROOK_MOBILITY_FILE;
+    if (squares & rooks) score += DOUBLED_ROOKS;
     score += rankmoves * ROOK_MOBILITY_RANK;
-    bool isOnOpenFile = ((board.WPawn || board.BPawn) & FILES[square % 8]) == 0;
-    if (isOnOpenFile) score += ROOK_ON_OPEN_FILE;
+
+    bool isOnSemiOpenFile = (pawns & FILES[file]) == 0;
+    if (isOnSemiOpenFile) {
+        score += ROOK_ON_OPEN_FILE;
+        bool isOnOpenFile = ((board.WPawn | board.BPawn) & FILES[file]) == 0;
+        if (isOnOpenFile) score += ROOK_ON_OPEN_FILE;
+    }
     return score;
 }
 
 int evalQueen(const Board &board, const u16 &square) {
     int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
     return QUEEN_MOBILITY * moves; // Mobility score
+}
+
+template <bool isWhite>
+void evalPawn(
+    const u64 &friendlyPawns, const u64 &enemyPawns,
+    const u16 &square, const u64 &friendlyPawnsSee,
+    const u64 &friendlyRooks, const u64 &occ,
+    int &openingScore, int &endgameScore
+) {
+    if constexpr (isWhite) {
+        openingScore += Lookup::whitePawnValue<false>(square);
+        endgameScore += Lookup::whitePawnValue<true>(square);
+    } else {
+        openingScore += Lookup::blackPawnValue<false>(square);
+        endgameScore += Lookup::blackPawnValue<true>(square);
+    }
+    // Pawn structure
+    bool isPassed = Lookup::isPassedPawn<isWhite>(square, enemyPawns);
+    bool isIsolated = Lookup::isIsolatedPawn(square, friendlyPawns);
+    bool isDoubled = Lookup::isDoubledPawn<isWhite>(square, friendlyPawns);
+    bool isDefended = get_bit(friendlyPawnsSee, square);
+    if (isPassed) {
+        int i = isWhite ? square / 8 : 7 - square / 8;
+        openingScore += PASSED_PAWN_BONUS[i];
+        endgameScore += 20 + PASSED_PAWN_BONUS[i];
+        u64 defendingRooks = friendlyRooks & M42::rook_attacks(square, occ);
+        while (defendingRooks) {
+            int rookSquare = pop_LSB(defendingRooks);
+            int rookRank = rookSquare / 8;
+            int pawnRank = square / 8;
+            if (isWhite) {
+                if (rookRank < pawnRank) {
+                    openingScore += 10;
+                    endgameScore += 25;
+                }
+            } else {
+                if (rookRank > pawnRank) {
+                    openingScore += 10;
+                    endgameScore += 25;
+                }
+            }
+        }
+
+        if (isDefended) {
+            openingScore += 10;
+            endgameScore += 20;
+        }
+    }
+    if (isIsolated) {
+        openingScore -= 15;
+        endgameScore -= 10;
+    }
+    if (isDoubled) {
+        openingScore -= 10;
+        endgameScore -= 15;
+    }
+    if (isDefended) {
+        openingScore += 5;
+        endgameScore += 5;
+    }
 }
 
 int staticEvaluation(const Board &board, const bool &white) {
@@ -83,10 +151,11 @@ int staticEvaluation(const Board &board, const bool &white) {
     phase -= countSetBits(board.WQueen | board.BQueen) * queenPhase;
     phase = (phase * 256 + (totalPhase / 2)) / totalPhase;
 
+    u64 whitePawnsSee = pawnSees(true, board.WPawn);
+    u64 blackPawnsSee = pawnSees(false, board.BPawn);
+
     int whitePieceScore = 0;
     int blackPieceScore = 0;
-    int whitePawnScore = 0;
-    int blackPawnScore = 0;
 
     u64 wKnight = board.WKnight;
     while (wKnight) {
@@ -104,7 +173,7 @@ int staticEvaluation(const Board &board, const bool &white) {
     while (wRook) {
         int square = pop_LSB(wRook);
         whitePieceScore += Lookup::whiteRookValue(square);
-        whitePieceScore += evalRook(board, square);
+        whitePieceScore += evalRook(board, square, wRook, board.WPawn);
     }
     u64 wQueen = board.WQueen;
     while (wQueen) {
@@ -133,7 +202,7 @@ int staticEvaluation(const Board &board, const bool &white) {
     while (bRook) {
         int square = pop_LSB(bRook);
         blackPieceScore += Lookup::blackRookValue(square);
-        blackPieceScore += evalRook(board, square);
+        blackPieceScore += evalRook(board, square, bRook, board.BPawn);
     }
     u64 bQueen = board.BQueen;
     while (bQueen) {
@@ -156,33 +225,11 @@ int staticEvaluation(const Board &board, const bool &white) {
     int bEndgameScore = 0;
     while (wPawn) {
         int square = pop_LSB(wPawn);
-        wOpeningScore += Lookup::whitePawnValue<false>(square);
-        wEndgameScore += Lookup::whitePawnValue<true>(square);
-        // Pawn structure
-        bool isPassed = Lookup::isPassedPawn<true>(square, board.BPawn);
-        bool isIsolated = Lookup::isIsolatedPawn(square, board.WPawn);
-        bool isDoubled = Lookup::isDoubledPawn<true>(square, board.WPawn);
-        if (isPassed) {
-            wOpeningScore += PASSED_PAWN_BONUS[square / 8];
-            wEndgameScore += 20 + PASSED_PAWN_BONUS[square / 8];
-        }
-        if (isIsolated) whitePawnScore -= 15;
-        if (isDoubled) whitePawnScore -= 10;
+        evalPawn<true>(board.WPawn, board.BPawn, square, whitePawnsSee, board.WRook, board.Occupied, wOpeningScore, wEndgameScore);
     }
     while (bPawn) {
         int square = pop_LSB(bPawn);
-        bOpeningScore += Lookup::blackPawnValue<false>(square);
-        bEndgameScore += Lookup::blackPawnValue<true>(square);
-        // Pawn structure
-        bool isPassed = Lookup::isPassedPawn<false>(square, board.WPawn);
-        bool isIsolated = Lookup::isIsolatedPawn(square, board.BPawn);
-        bool isDoubled = Lookup::isDoubledPawn<false>(square, board.BPawn);
-        if (isPassed) {
-            bOpeningScore += PASSED_PAWN_BONUS[7 - square / 8];
-            bEndgameScore += 20 + PASSED_PAWN_BONUS[7 - square / 8];
-        }
-        if (isIsolated) blackPawnScore -= 15;
-        if (isDoubled) blackPawnScore -= 15;
+        evalPawn<false>(board.BPawn, board.WPawn, square, blackPawnsSee, board.BRook, board.Occupied, bOpeningScore, bEndgameScore);
     }
 
     {
@@ -207,8 +254,8 @@ int staticEvaluation(const Board &board, const bool &white) {
         bOpeningScore += blackKingShield;
     }
 
-    int openingScore = (whitePieceScore + whitePawnScore + wOpeningScore) - (blackPieceScore + blackPawnScore + bOpeningScore);
-    int endgameScore = (whitePieceScore + whitePawnScore + wEndgameScore) - (blackPieceScore + blackPawnScore + bEndgameScore);
+    int openingScore = (whitePieceScore + wOpeningScore) - (blackPieceScore + bOpeningScore);
+    int endgameScore = (whitePieceScore + wEndgameScore) - (blackPieceScore + bEndgameScore);
 
     int s = ((openingScore * (256 - phase)) + (endgameScore * phase)) / 256;
     return white ? s : -s;

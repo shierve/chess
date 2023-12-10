@@ -64,6 +64,7 @@ void puzzleBenchmark() {
     // Better eval: 42ms
     // Better movegen: 20ms
     // Order nonseen checks high: 4ms
+    // Check extension on evasion + check: 0ms
 }
 
 void play() {

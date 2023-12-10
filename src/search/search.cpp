@@ -182,7 +182,7 @@ namespace Search {
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         // Qsearch
         if (depth == 0) {
-            if ((game.isCheck or Move::promotedTo(lastMove)) && extension < MAX_EXTENSION) {
+            if ((game.isCheck or Move::promotedTo(lastMove) or Move::isEvasion(lastMove)) && extension < MAX_EXTENSION) {
                 depth += 1;
                 extension += 1;
             } else {
@@ -263,9 +263,6 @@ namespace Search {
                 }
                 if (eval.score > CHECKMATE_THRESHOLD) {
                     eval.score -= 1;
-                    eval.bestMove = move;
-                    Transposition::table.updateEntry(game.zobristHash, eval.score, depth, move);
-                    return eval;
                 } else if (eval.score < -CHECKMATE_THRESHOLD) {
                     eval.score += 1;
                 }

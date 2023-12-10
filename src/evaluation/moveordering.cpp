@@ -58,7 +58,7 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
         if (pieceCaptured != NO_PIECE) {
             int delta = basePieceValue[pieceCaptured] - basePieceValue[pieceMoved];
             if (to == lastSquare) {
-                rating += 1000;
+                rating += 500;
             }
             if (SQUARE_BB[to] & (enemyPawnSees | enemySees)) {
                 rating += (delta > 0 ? WINNING_CAPTURE : LOSING_CAPTURE) + delta;
@@ -87,7 +87,11 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
             rating += 50;
         }
         if (Move::isCheck(move)) {
-            rating += 200;
+            if (!(SQUARE_BB[to] & (enemyPawnSees | enemySees))) {
+                rating += 500;
+            } else {
+                rating += 100;
+            }
         }
         ratings.push_back(rating);
     }

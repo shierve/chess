@@ -62,6 +62,8 @@ void puzzleBenchmark() {
     // Delta pruning: 120ms
     // Better move ordering: 69ms
     // Better eval: 42ms
+    // Better movegen: 20ms
+    // Order nonseen checks high: 4ms
 }
 
 void play() {

@@ -103,10 +103,10 @@ void init(bool verbose) {
 }
 
 void tst() {
-    // cout << *M42::RAttacks[19] << endl;
+    cout << Lookup::kingRing<false>(63) << endl;
     // cout << M42::rook_attacks(19, 0) << endl;
-    auto game = Game::fromFEN("4k3/3pp3/4n3/8/B7/8/8/K3R3 b - - 0 1");
-    auto moves = Movegen::getMoves(game);
+    // auto game = Game::fromFEN("4k3/3pp3/4n3/8/B7/8/8/K3R3 b - - 0 1");
+    // auto moves = Movegen::getMoves(game);
 }
 
 int main() {

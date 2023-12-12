@@ -673,4 +673,20 @@ class Game {
             enPassantSquare = info.enPassantSquare;
             halfMoveClock = info.halfMoveClock;
         }
+
+        void makeCapture(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
+            board.pieces[to] = pieceMoved;
+            board.pieces[from] = NO_PIECE;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
+            board.getBitBoard(pieceCaptured) ^= SQUARE_BB[to];
+            board.resetCombined();
+        }
+
+        void unmakeCapture(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
+            board.pieces[to] = pieceCaptured;
+            board.pieces[from] = pieceMoved;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
+            board.getBitBoard(pieceCaptured) ^= SQUARE_BB[to];
+            board.resetCombined();
+        }
 };

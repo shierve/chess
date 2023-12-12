@@ -3,15 +3,58 @@
 #include "../utils/utils.cpp"
 using namespace std;
 
-const int PAWN_VALUE = 100;
-const int KNIGHT_VALUE = 300;
-const int BISHOP_VALUE = 300;
-const int ROOK_VALUE = 500;
-const int QUEEN_VALUE = 900;
-const int KING_VALUE = 0;
+struct S {
+    int opening;
+    int endgame;
+
+    S(int opening, int endgame) : opening(opening), endgame(endgame) {}
+
+    S(int score): opening(score), endgame(score) {}
+
+    S operator+(const S &other) const {
+        return S(opening + other.opening, endgame + other.endgame);
+    }
+
+    S operator-(const S &other) const {
+        return S(opening - other.opening, endgame - other.endgame);
+    }
+
+    S operator*(const int &other) const {
+        return S(opening * other, endgame * other);
+    }
+
+    S operator+=(const S &other) {
+        opening += other.opening;
+        endgame += other.endgame;
+        return *this;
+    }
+
+    S operator=(const S &other) {
+        opening = other.opening;
+        endgame = other.endgame;
+        return *this;
+    }
+
+    S operator=(const int &other) {
+        opening = other;
+        endgame = other;
+        return *this;
+    }
+
+    int score(const int &phase) const {
+        return ((opening * (256 - phase)) + (endgame * phase)) / 256;
+    }
+};
+
+const S PAWN_VALUE = S(100, 110);
+const S KNIGHT_VALUE = S(300, 300);
+const S BISHOP_VALUE = S(300, 310);
+const S ROOK_VALUE = S(500, 550);
+const S QUEEN_VALUE = S(900, 900);
+const S KING_VALUE = 0;
 
 // Piece values and tables
-const int basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, KING_VALUE};
+const S basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, KING_VALUE};
 
 // The following works because the table is symmetric
 // To access for white: pawnTable[63-square]
@@ -29,9 +72,9 @@ const int pawnTable[64] = {
 
 const int pawnTableEndgame[64] = {
     0,  0,  0,  0,  0,  0,  0,  0,
-    40, 50, 50, 50, 50, 50, 50,  40,
-    30, 35, 35, 35, 35, 35, 35, 30,
-    20, 20, 20, 20, 20, 20, 20, 20,
+    30, 40, 40, 40, 40, 40, 40,  30,
+    25, 30, 30, 30, 30, 30, 30, 25,
+    20, 20, 20, 25, 25, 20, 20, 20,
     10, 10, 10, 10, 10, 10, 10, 10,
     5,  5,  5,  5,  5,  5,  5,  5,
     0,  0,  0,  0,  0,  0,  0,  0,
@@ -62,13 +105,13 @@ const int bishopTable[64] = {
 
 const int rookTable[64] = {
      0,  0,  0,  0,  0,  0,  0,  0,
-    10, 15, 15, 15, 15, 15, 15, 10,
+    15, 20, 20, 20, 20, 20, 20, 15,
      0,  0,  0,  0,  0,  0,  0,  0,
     -5,  0,  0,  0,  0,  0,  0, -5,
     -5,  0,  0,  0,  0,  0,  0, -5,
     -5,  0,  0,  0,  0,  0,  0, -5,
     -5,  0,  0,  0,  0,  0,  0, -5,
-    -10,  0,  5,  5,  5,  5,  0,  -10
+    -5,  0,  5,  5,  5,  5,  0,  -5
 };
 
 const int queenTable[64] = {
@@ -104,6 +147,19 @@ const int kingTableEndgame[64] = {
     -10, -5, -5, -5, -5, -5, -5,-10
 };
 
+const int safetyTable[100] = {
+    0,  0,   1,   2,   3,   5,   7,   9,  12,  15,
+  18,  22,  26,  30,  35,  39,  44,  50,  56,  62,
+  68,  75,  82,  85,  89,  97, 105, 113, 122, 131,
+ 140, 150, 169, 180, 191, 202, 213, 225, 237, 248,
+ 260, 272, 283, 295, 307, 319, 330, 342, 354, 366,
+ 377, 389, 401, 412, 424, 436, 448, 459, 471, 483,
+ 494, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500
+};
+
 namespace Masks {
     vector<u64> whitePassedPawnMasks = vector<u64>();
     vector<u64> blackPassedPawnMasks = vector<u64>();
@@ -113,6 +169,8 @@ namespace Masks {
 
     vector<u64> whiteKingShieldMasks = vector<u64>();
     vector<u64> blackKingShieldMasks = vector<u64>();
+    vector<u64> whiteKingAttackMasks = vector<u64>();
+    vector<u64> blackKingAttackMasks = vector<u64>();
 
     void init() {
         for (int i = 0; i < 64; i++) {
@@ -166,38 +224,50 @@ namespace Masks {
             
             whiteKingShieldMasks.push_back(whiteShieldRanks & shieldFiles);
             blackKingShieldMasks.push_back(blackShieldRanks & shieldFiles);
+
+            // King attack masks
+            u64 blackAttackRanks = blackShieldRanks | RANKS[rank];
+            u64 whiteAttackRanks = whiteShieldRanks | RANKS[rank];
+            if (rank < 7) blackAttackRanks |= RANKS[rank + 1];
+            if (rank > 0) whiteAttackRanks |= RANKS[rank - 1];
+            whiteKingAttackMasks.push_back(whiteAttackRanks & shieldFiles);
+            blackKingAttackMasks.push_back(blackAttackRanks & shieldFiles);
         }
     }
 }
 
 namespace Lookup {
-    template <bool endgame>
-    int whitePawnValue(const int &square) {
-        if constexpr (endgame) return basePieceValue[PAWN] + pawnTableEndgame[63 - square];
-        return basePieceValue[PAWN] + pawnTable[63 - square];
+    S whitePawnValue(const int &square) {
+        return basePieceValue[PAWN] + S(
+            pawnTable[63 - square],
+            pawnTableEndgame[63 - square]
+        );
     }
-    template <bool endgame>
-    int blackPawnValue(const int &square) {
-        if constexpr (endgame) return basePieceValue[PAWN] + pawnTableEndgame[square];
-        return basePieceValue[PAWN] + pawnTable[square];
+    S blackPawnValue(const int &square) {
+        return basePieceValue[PAWN] + S(
+            pawnTable[square],
+            pawnTableEndgame[square]
+        );
     }
-    int whiteKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[63 - square]; }
-    int blackKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[square]; }
-    int whiteBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[63 - square]; }
-    int blackBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[square]; }
-    int whiteRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[63 - square]; }
-    int blackRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[square]; }
-    int whiteQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[63 - square]; }
-    int blackQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[square]; }
-    template <bool endgame>
-    int whiteKingValue(const int &square) {
-        if constexpr (endgame) return basePieceValue[KING] + kingTableEndgame[63 - square];
-        return kingTable[63 - square];
+    S whiteKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[63 - square]; }
+    S blackKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[square]; }
+    S whiteBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[63 - square]; }
+    S blackBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[square]; }
+    S whiteRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[63 - square]; }
+    S blackRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[square]; }
+    S whiteQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[63 - square]; }
+    S blackQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[square]; }
+    S whiteKingValue(const int &square) {
+        return S(
+            kingTable[63 - square],
+            kingTableEndgame[63 - square]
+        );
     }
-    template <bool endgame>
-    int blackKingValue(const int &square) {
-        if constexpr (endgame) return basePieceValue[KING] + kingTableEndgame[square];
-        return kingTable[square];
+    S blackKingValue(const int &square) {
+        return S(
+            kingTable[square],
+            kingTableEndgame[square]
+        );
     }
 
     bool isIsolatedPawn(const u16 &square, const u64 &friendlyPawns) {
@@ -229,6 +299,15 @@ namespace Lookup {
         }
     }
 
+    template<bool isWhite>
+    u64 kingRing(const u16 &square) {
+        if constexpr (isWhite) {
+            return Masks::whiteKingAttackMasks[square];
+        } else {
+            return Masks::blackKingAttackMasks[square];
+        }
+    }
+
     int openFilesAround(const u16 &square, const u64 &friendlyPawns) {
         int file = square % 8;
         int open = 0;
@@ -242,10 +321,10 @@ namespace Lookup {
         return open;
     }
 
-    int pieceValue(const int &piece, const int &square) {
+    S pieceValue(const int &piece, const int &square) {
         switch (piece) {
             case PAWN:
-                return whitePawnValue<false>(square);
+                return whitePawnValue(square);
             case KNIGHT:
                 return whiteKnightValue(square);
             case BISHOP:
@@ -255,9 +334,9 @@ namespace Lookup {
             case QUEEN:
                 return whiteQueenValue(square);
             case KING:
-                return whiteKingValue<false>(square);
+                return whiteKingValue(square);
             case BPAWN:
-                return blackPawnValue<false>(square);
+                return blackPawnValue(square);
             case BKNIGHT:
                 return blackKnightValue(square);
             case BBISHOP:
@@ -267,9 +346,13 @@ namespace Lookup {
             case BQUEEN:
                 return blackQueenValue(square);
             case BKING:
-                return blackKingValue<false>(square);
+                return blackKingValue(square);
             default:
                 return 0;
         }
+    }
+
+    int kingSafetyByWeight(const int &weight) {
+        return safetyTable[weight];
     }
 }

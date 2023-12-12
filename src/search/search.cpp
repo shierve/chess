@@ -19,7 +19,7 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
-const int MAX_EXTENSION = 8;
+const int MAX_EXTENSION = 10;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
 const int DELTA_MARGIN = 200;
@@ -64,7 +64,7 @@ namespace Search {
         return false;
     }
 
-    int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u16 &lastSquare = NO_SQUARE) {
+    int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
         if (timeOver()) {
             return NO_EVAL;
         }
@@ -96,10 +96,21 @@ namespace Search {
             if (alpha >= beta) {
                 return alpha;
             }
-            // TODO: check if can prune with big margin -> QUEEN value (delta pruning)
+            // Check if can prune with big margin -> QUEEN value (delta pruning)
+            int BIG_DELTA = 900;
+            if (game.whiteToMove && (RANK_7 & game.board.WPawn)) BIG_DELTA = 900 + 775;
+            if (!game.whiteToMove && (RANK_2 & game.board.BPawn)) BIG_DELTA = 900 + 775;
+            if (staticEv + BIG_DELTA < alpha) {
+                return alpha;
+            }
         }
 
         auto moves = game.isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
+        if (game.isCheck) {
+            orderMoves(moves, game, Move::to(lastMove), bestMove);
+        } else {
+            orderCaptures(moves, game, Move::to(lastMove), bestMove);
+        }
         if (moves.empty()) {
             if (game.isCheck) {
                 Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE);
@@ -111,18 +122,13 @@ namespace Search {
             }
         }
 
-        if (game.isCheck) {
-            orderMoves(moves, game, lastSquare, bestMove);
-        } else {
-            orderCaptures(moves, game, lastSquare, bestMove);
-        }
         int bestEval = game.isCheck ? -INF : staticEv;
         bestMove = NO_MOVE;
         bool moveFound = false;
         for (const auto &move : moves) {
             // delta pruning
             if (!game.isCheck) {
-                int eval = staticEv + basePieceValue[Move::pieceCaptured(move)] + DELTA_MARGIN;
+                int eval = staticEv + basePieceValue[Move::pieceCaptured(move)].opening + DELTA_MARGIN;
                 if (eval <= alpha && !endgame && !Move::promotedTo(move)) {
                     continue;
                 }
@@ -186,7 +192,7 @@ namespace Search {
                 depth += 1;
                 extension += 1;
             } else {
-                int qEv = quiescenceSearch(game, 0, alpha, beta, lastSquare);
+                int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
                 return Evaluation(qEv, NO_MOVE);
             }
         }
@@ -216,7 +222,7 @@ namespace Search {
                     }
                 }
                 if (nonQuietMoves.empty()) {
-                    int qEv = quiescenceSearch(game, 0, alpha, beta, lastSquare);
+                    int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
                     Transposition::table.updateEntry(game.zobristHash, qEv, 1, NO_MOVE);
                     return Evaluation(qEv, NO_MOVE);
                 }

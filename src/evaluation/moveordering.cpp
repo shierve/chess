@@ -1,6 +1,7 @@
 #include "../utils/utils.cpp"
 #include "../board/game.cpp"
 #include "../movegeneration/movegen.cpp"
+#include "see.cpp"
 #include "lookup.cpp"
 
 bool isKillerMove(const u32 &move, const vector<u32> &killerMoves) {
@@ -33,9 +34,9 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high) {
 }
 
 const int WINNING_CAPTURE = 2000;
-const int LOSING_CAPTURE = 500;
+const int LOSING_CAPTURE = 100;
 
-void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const vector<u32> &killerMoves = {}) {
+void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const vector<u32> &killerMoves = {}) {
     vector<int> ratings;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
     u64 enemySees = game.whiteToMove ?
@@ -56,14 +57,15 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
             rating += 10000;
         }
         if (pieceCaptured != NO_PIECE) {
-            int delta = basePieceValue[pieceCaptured] - basePieceValue[pieceMoved];
+            int see = SEE::moveSee(game, move);
+
+            if (see < 0) {
+                rating += LOSING_CAPTURE + see;
+            } else {
+                rating += WINNING_CAPTURE + see;
+            }
             if (to == lastSquare) {
                 rating += 500;
-            }
-            if (SQUARE_BB[to] & (enemyPawnSees | enemySees)) {
-                rating += (delta > 0 ? WINNING_CAPTURE : LOSING_CAPTURE) + delta;
-            } else {
-                rating += WINNING_CAPTURE + delta;
             }
         }
         if (pieceMoved == PAWN) {
@@ -75,8 +77,9 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
                 rating += 500;
             }
         } else {
-            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from);
-            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to);
+            // Take phase into account?
+            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from).opening;
+            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
             rating += toScore - fromScore;
 
             if (SQUARE_BB[to] & enemyPawnSees) {
@@ -87,7 +90,7 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
             rating += 50;
         }
         if (Move::isCheck(move)) {
-            if (!(SQUARE_BB[to] & (enemyPawnSees | enemySees))) {
+            if (!(SQUARE_BB[to] & (enemyPawnSees | enemySees))) { // safe check
                 rating += 500;
             } else {
                 rating += 100;
@@ -98,14 +101,16 @@ void orderMoves(vector<u32> &moves, const Game &game, const u16 &lastSquare = NO
     quicksort(moves, ratings, 0, moves.size() - 1);
 }
 
-void orderCaptures(vector<u32> &moves, const Game &game, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
+void orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
     vector<int> ratings;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
     u64 enemySees = game.whiteToMove ?
         seesNoPawn(game.board.BKnight, game.board.BBishop, game.board.BRook, game.board.BQueen, game.board.BKing, game.board.Occupied) :
         seesNoPawn(game.board.WKnight, game.board.WBishop, game.board.WRook, game.board.WQueen, game.board.WKing, game.board.Occupied);
 
-    for (auto move : moves) {
+    int s = moves.size();
+    for (int i = 0; i < s; i++) {
+        auto move = moves[i];
         int rating = 0;
         u16 from = Move::from(move);
         u16 to = Move::to(move);
@@ -115,14 +120,20 @@ void orderCaptures(vector<u32> &moves, const Game &game, const u16 &lastSquare, 
             ratings.push_back(100000);
             continue;
         }
-        int delta = basePieceValue[pieceCaptured] - basePieceValue[pieceMoved];
+        int see = SEE::moveSee(game, move);
+
+        if (see < 0) {
+            moves.erase(moves.begin() + i);
+            s--;
+            i--;
+            continue;
+            // rating += LOSING_CAPTURE + see;
+        } else {
+            rating += WINNING_CAPTURE + see;
+        }
+
         if (to == lastSquare) {
             rating += 1000;
-        }
-        if (SQUARE_BB[to] & (enemyPawnSees | enemySees)) {
-            rating += (delta > 0 ? WINNING_CAPTURE : LOSING_CAPTURE) + delta;
-        } else {
-            rating += WINNING_CAPTURE + delta;
         }
 
         if (pieceMoved == PAWN) {
@@ -131,8 +142,8 @@ void orderCaptures(vector<u32> &moves, const Game &game, const u16 &lastSquare, 
             }
         } else if (pieceMoved == KING) {
         } else {
-            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from);
-            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to);
+            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from).opening;
+            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
             rating += toScore - fromScore;
 
             if (SQUARE_BB[to] & enemyPawnSees) {
@@ -144,5 +155,7 @@ void orderCaptures(vector<u32> &moves, const Game &game, const u16 &lastSquare, 
         }
         ratings.push_back(rating);
     }
-    quicksort(moves, ratings, 0, moves.size() - 1);
+    if (!moves.empty()) {
+        quicksort(moves, ratings, 0, moves.size() - 1);
+    }
 }

@@ -50,7 +50,7 @@ const S DEFENDED_PAWN = S(5, 10);
 const S PAWN_DEFENDED_PIECE = S(5, 20);
 
 // PENALTIES
-const S OPEN_FILES_AROUND_KING[] = {0, S(-30, 0), S(-60, 0), S(-100, -5)};
+const S OPEN_FILES_AROUND_KING[] = {0, S(-20, 0), S(-45, 0), S(-90, -5)};
 const S ISOLATED_PAWN = S(-15, -10);
 const S DOUBLED_PAWN = S(-10, -15);
 const S KING_WEAK_SQUARE = S(-15, -5);
@@ -71,8 +71,9 @@ S evalKnight(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &dou
     return KNIGHT_MOBILITY * moves;
 }
 
+template <bool isWhite>
 S evalBishop(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &doubleAttacked) {
-    u64 attacks = M42::bishop_attacks(square, board.Occupied);
+    u64 attacks = M42::bishop_attacks(square, board.Occupied ^ (isWhite ? board.WQueen : board.BQueen));
     attacked[BISHOP] |= attacks;
     doubleAttacked |= attacked[0] & attacks;
     attacked[0] |= attacks;
@@ -80,8 +81,10 @@ S evalBishop(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &dou
     return BISHOP_MOBILITY * moves;
 }
 
+template <bool isWhite>
 S evalRook(const Board &board, const u16 &square, const u64 &rooks, const u64 &pawns, u64 (&attacked)[7], u64 &doubleAttacked) {
-    u64 attacks = M42::rook_attacks(square, board.Occupied);
+    u64 takeOut = isWhite ? board.WQueen | board.WRook : board.BQueen | board.BRook;
+    u64 attacks = M42::rook_attacks(square, board.Occupied ^ takeOut);
     attacked[ROOK] |= attacks;
     doubleAttacked |= attacked[0] & attacks;
     attacked[0] |= attacks;
@@ -101,8 +104,10 @@ S evalRook(const Board &board, const u16 &square, const u64 &rooks, const u64 &p
     return score;
 }
 
+template <bool isWhite>
 S evalQueen(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &doubleAttacked) {
-    u64 attacks = M42::queen_attacks(square, board.Occupied);
+    u64 attacks = M42::bishop_attacks(square, board.Occupied ^ (isWhite ? board.WBishop : board.BBishop));
+    attacks |= M42::rook_attacks(square, board.Occupied ^ (isWhite ? board.WRook : board.BRook));
     attacked[QUEEN] |= attacks;
     doubleAttacked |= attacked[0] & attacks;
     attacked[0] |= attacks;
@@ -186,19 +191,19 @@ int staticEvaluation(const Board &board, const bool &white) {
         int square = pop_LSB(wBishop);
         whitePieceScore += Lookup::whiteBishopValue(square);
         if (SQUARE_BB[square] & whitePawnsSee) whiteScore += PAWN_DEFENDED_PIECE;
-        whiteScore += evalBishop(board, square, attackedByWhite, doubleAttackedByWhite);
+        whiteScore += evalBishop<true>(board, square, attackedByWhite, doubleAttackedByWhite);
     }
     u64 wRook = board.WRook;
     while (wRook) {
         int square = pop_LSB(wRook);
         whitePieceScore += Lookup::whiteRookValue(square);
-        whiteScore += evalRook(board, square, wRook, board.WPawn, attackedByWhite, doubleAttackedByWhite);
+        whiteScore += evalRook<true>(board, square, wRook, board.WPawn, attackedByWhite, doubleAttackedByWhite);
     }
     u64 wQueen = board.WQueen;
     while (wQueen) {
         int square = pop_LSB(wQueen);
         whitePieceScore += Lookup::whiteQueenValue(square);
-        whiteScore += evalQueen(board, square, attackedByWhite, doubleAttackedByWhite);
+        whiteScore += evalQueen<true>(board, square, attackedByWhite, doubleAttackedByWhite);
     }
 
     if (whitePieceScore.opening < 200) {
@@ -217,19 +222,19 @@ int staticEvaluation(const Board &board, const bool &white) {
         int square = pop_LSB(bBishop);
         blackPieceScore += Lookup::blackBishopValue(square);
         if (SQUARE_BB[square] & blackPawnsSee) blackScore += PAWN_DEFENDED_PIECE;
-        blackScore += evalBishop(board, square, attackedByBlack, doubleAttackedByBlack);
+        blackScore += evalBishop<false>(board, square, attackedByBlack, doubleAttackedByBlack);
     }
     u64 bRook = board.BRook;
     while (bRook) {
         int square = pop_LSB(bRook);
         blackPieceScore += Lookup::blackRookValue(square);
-        blackScore += evalRook(board, square, bRook, board.BPawn, attackedByBlack, doubleAttackedByBlack);
+        blackScore += evalRook<false>(board, square, bRook, board.BPawn, attackedByBlack, doubleAttackedByBlack);
     }
     u64 bQueen = board.BQueen;
     while (bQueen) {
         int square = pop_LSB(bQueen);
         blackPieceScore += Lookup::blackQueenValue(square);
-        blackScore += evalQueen(board, square, attackedByBlack, doubleAttackedByBlack);
+        blackScore += evalQueen<false>(board, square, attackedByBlack, doubleAttackedByBlack);
     }
 
     if (blackPieceScore.opening < 200) {
@@ -279,6 +284,10 @@ int staticEvaluation(const Board &board, const bool &white) {
 
         whiteScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(whiteKingSquare, board.WPawn)];
         blackScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(blackKingSquare, board.BPawn)];
+
+        // Tempo
+        if (white) whiteScore += S(20);
+        else blackScore += S(20);
     }
 
     S s = (whiteScore + whitePieceScore) - (blackScore + blackPieceScore);

@@ -20,7 +20,7 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
-const int MAX_EXTENSION = 8;
+const int MAX_EXTENSION = 10;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
 const int DELTA_MARGIN = 200;
@@ -220,17 +220,17 @@ namespace Search {
             }
         }
         // Null move pruning
-        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
-            if (not noNullMove(game.board, game.whiteToMove)) {
-                auto ui = game.makeNullMove();
-                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
-                eval.score = -eval.score;
-                game.unmakeNullMove(ui);
-                if (eval.score >= beta && eval.score != NO_EVAL) {
-                    return eval;
-                }
-            }
-        }
+        // if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
+        //     if (not noNullMove(game.board, game.whiteToMove)) {
+        //         auto ui = game.makeNullMove();
+        //         Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
+        //         eval.score = -eval.score;
+        //         game.unmakeNullMove(ui);
+        //         if (eval.score >= beta && eval.score != NO_EVAL) {
+        //             return eval;
+        //         }
+        //     }
+        // }
 
         auto moves = Movegen::getMoves(game);
         // Futility pruning

@@ -6,12 +6,8 @@
 using namespace std;
 
 void evalTest() {
-    // Game::Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
-    // Game game = Game::fromFEN("r1bqk2r/pppp1ppp/2nbp3/8/1n2B3/2N1PQ2/PPPPNPPP/R1B2RK1 b kq - 9 7");
-    Game game = Game::fromFEN("r1bqk2r/pppp1ppp/2nbp3/8/1n2B3/2N1PQ2/PPPPNPPP/R1B2RK1 b kq - 9 7");
-    // Game::Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    // Game game = fromFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-    // game.makeMove(Move::Move(fromAlgebraic("d4"), fromAlgebraic("c4"), ROOK, PAWN, NO_PIECE, false));
+    Game game = Game::fromFEN("2r2rk1/pp3p2/1q2p1p1/3pP1Np/6n1/2BQ4/PPP2P2/3R1RK1 w - - 0 23");
+    game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
     printPosition(game);
@@ -26,7 +22,6 @@ void evalTest() {
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game.board, game.whiteToMove) << endl;
     auto moves = Transposition::bestMoves(game);
-    cout << "eval" << endl;
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }

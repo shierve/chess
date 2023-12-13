@@ -95,9 +95,9 @@ const int BKING = -KING;
 const string START_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 // Bitboard operations
-#define set_bit(b, i) ((b) |= (1ULL << i))
-#define get_bit(b, i) ((b) & (1ULL << i))
-#define clear_bit(b, i) ((b) &= ~(1ULL << i))
+#define set_bit(b, i) ((b) |= SQUARE_BB[i])
+#define get_bit(b, i) ((b) & SQUARE_BB[i])
+#define clear_bit(b, i) ((b) &= ~SQUARE_BB[i])
 #define get_LSB(b) (__builtin_ctzll(b))
 inline int pop_LSB(u64 &b) {
     int i = get_LSB(b);
@@ -105,7 +105,7 @@ inline int pop_LSB(u64 &b) {
     return i;
 }
 inline u64 set_bit_pure(u64 b, int i) {
-    return b | (1ULL << i);
+    return b | SQUARE_BB[i];
 }
 inline int countSetBits(u64 n) {
     int count = 0;

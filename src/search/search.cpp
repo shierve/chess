@@ -5,6 +5,7 @@
 #include "../evaluation/moveordering.cpp"
 #include "../utils/utils.cpp"
 #include "../board/zobrist/transpositiontable.cpp"
+#include "../utils/print.cpp"
 
 struct SearchResult {
     Evaluation eval;
@@ -19,7 +20,7 @@ struct SearchResult {
 
 const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -8;
-const int MAX_EXTENSION = 10;
+const int MAX_EXTENSION = 8;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
 const int DELTA_MARGIN = 200;
@@ -34,7 +35,7 @@ namespace Search {
     int timerQueries = 0;
     bool timedOver = false;
 
-    array<vector<u32>, MAX_DEPTH> killerMoves;
+    array<array<u32, 2>, MAX_DEPTH> killerMoves;
 
     bool timeOver() {
         if (timedOver) return true;
@@ -62,6 +63,10 @@ namespace Search {
             }
         }
         return false;
+    }
+
+    void killerMove(const u32 &move, const int &depth) {
+        killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
@@ -97,19 +102,20 @@ namespace Search {
                 return alpha;
             }
             // Check if can prune with big margin -> QUEEN value (delta pruning)
-            int BIG_DELTA = 900;
-            if (game.whiteToMove && (RANK_7 & game.board.WPawn)) BIG_DELTA = 900 + 775;
-            if (!game.whiteToMove && (RANK_2 & game.board.BPawn)) BIG_DELTA = 900 + 775;
-            if (staticEv + BIG_DELTA < alpha) {
-                return alpha;
-            }
+            // int BIG_DELTA = 900;
+            // if (game.whiteToMove && (RANK_7 & game.board.WPawn)) BIG_DELTA = 900 + 775;
+            // if (!game.whiteToMove && (RANK_2 & game.board.BPawn)) BIG_DELTA = 900 + 775;
+            // if (staticEv + BIG_DELTA < alpha) {
+            //     return alpha;
+            // }
         }
 
         auto moves = game.isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
+        vector<int> seeValues;
         if (game.isCheck) {
             orderMoves(moves, game, Move::to(lastMove), bestMove);
         } else {
-            orderCaptures(moves, game, Move::to(lastMove), bestMove);
+            seeValues = orderCaptures(moves, game, Move::to(lastMove), bestMove);
         }
         if (moves.empty()) {
             if (game.isCheck) {
@@ -125,10 +131,12 @@ namespace Search {
         int bestEval = game.isCheck ? -INF : staticEv;
         bestMove = NO_MOVE;
         bool moveFound = false;
-        for (const auto &move : moves) {
+        for (int i = 0; i < moves.size(); i++) {
+            auto move = moves[i];
             // delta pruning
             if (!game.isCheck) {
-                int eval = staticEv + basePieceValue[Move::pieceCaptured(move)].opening + DELTA_MARGIN;
+                // int eval = staticEv + SEE::moveSee(game, move) + DELTA_MARGIN;
+                int eval = staticEv + seeValues[i] + DELTA_MARGIN;
                 if (eval <= alpha && !endgame && !Move::promotedTo(move)) {
                     continue;
                 }
@@ -276,14 +284,8 @@ namespace Search {
                 bestEval = eval;
                 bestEval.bestMove = move;
                 if (alpha >= beta) {
-                    if (killerMoves[depth].empty()) killerMoves[depth].push_back(move);
-                    else {
-                        if (killerMoves[depth][0] != move) {
-                            if (killerMoves[depth].size() == 2) {
-                                if (killerMoves[depth][1] != move) killerMoves[depth][1] = move;
-                            } else killerMoves[depth].push_back(move);
-                        }
-                    }
+                    if (move == bestMove) break;
+                    killerMove(move, depth);
                     break;
                 }
             }
@@ -297,7 +299,8 @@ namespace Search {
     // Entry point for searchEval
     Evaluation searchEval(Game &game, int depth) {
         for (int i = 0; i < MAX_DEPTH; i++) {
-            killerMoves[i].clear();
+            killerMoves[i][0] = 0;
+            killerMoves[i][1] = 0;
         }
         if (game.whiteToMove) {
             return searchEval<true>(game, depth);

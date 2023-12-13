@@ -1,12 +1,13 @@
 #include "../utils/utils.cpp"
 #include "../board/game.cpp"
 #include "../movegeneration/movegen.cpp"
+#include "../utils/print.cpp"
 #include "see.cpp"
 #include "lookup.cpp"
 
-bool isKillerMove(const u32 &move, const vector<u32> &killerMoves) {
-    if (killerMoves.size() > 0 && killerMoves[0] == move) return true;
-    if (killerMoves.size() > 1 && killerMoves[1] == move) return true;
+bool isKillerMove(const u32 &move, const array<u32, 2> &killerMoves) {
+    if (killerMoves[0] == move) return true;
+    if (killerMoves[1] == move) return true;
     return false;
 }
 
@@ -33,10 +34,35 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high) {
     }
 }
 
+int partition(vector<u32> &moves, vector<int> &ratings, int low, int high, vector<int> &seeValues) {
+    int pivot = ratings[high];
+    int i = low - 1;
+    for (int j = low; j < high; j++) {
+        if (ratings[j] > pivot) {
+            i++;
+            swap(ratings[i], ratings[j]);
+            swap(moves[i], moves[j]);
+            swap(seeValues[i], seeValues[j]);
+        }
+    }
+    swap(ratings[i + 1], ratings[high]);
+    swap(moves[i + 1], moves[high]);
+    swap(seeValues[i + 1], seeValues[high]);
+    return i + 1;
+}
+
+void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high, vector<int> &seeValues) {
+    if (low < high) {
+        int pivot = partition(moves, ratings, low, high, seeValues);
+        quicksort(moves, ratings, low, pivot - 1, seeValues);
+        quicksort(moves, ratings, pivot + 1, high, seeValues);
+    }
+}
+
 const int WINNING_CAPTURE = 2000;
 const int LOSING_CAPTURE = 100;
 
-void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const vector<u32> &killerMoves = {}) {
+void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const array<u32, 2> &killerMoves = {}) {
     vector<int> ratings;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
     u64 enemySees = game.whiteToMove ?
@@ -101,15 +127,16 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
     quicksort(moves, ratings, 0, moves.size() - 1);
 }
 
-void orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
+vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const u32 &bestMove = NO_MOVE) {
     vector<int> ratings;
+    vector<int> seeValues;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
     u64 enemySees = game.whiteToMove ?
         seesNoPawn(game.board.BKnight, game.board.BBishop, game.board.BRook, game.board.BQueen, game.board.BKing, game.board.Occupied) :
         seesNoPawn(game.board.WKnight, game.board.WBishop, game.board.WRook, game.board.WQueen, game.board.WKing, game.board.Occupied);
 
     int s = moves.size();
-    for (int i = 0; i < s; i++) {
+    for (int i = 0; i < s && !moves.empty();) {
         auto move = moves[i];
         int rating = 0;
         u16 from = Move::from(move);
@@ -118,6 +145,8 @@ void orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const 
         int pieceCaptured = Move::pieceCaptured(move);
         if (move == bestMove) {
             ratings.push_back(100000);
+            seeValues.push_back(0);
+            i++;
             continue;
         }
         int see = SEE::moveSee(game, move);
@@ -125,9 +154,7 @@ void orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const 
         if (see < 0) {
             moves.erase(moves.begin() + i);
             s--;
-            i--;
             continue;
-            // rating += LOSING_CAPTURE + see;
         } else {
             rating += WINNING_CAPTURE + see;
         }
@@ -154,8 +181,11 @@ void orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare, const 
             rating += 50;
         }
         ratings.push_back(rating);
+        seeValues.push_back(see);
+        i++;
     }
     if (!moves.empty()) {
-        quicksort(moves, ratings, 0, moves.size() - 1);
+        quicksort(moves, ratings, 0, moves.size() - 1, seeValues);
     }
+    return seeValues;
 }

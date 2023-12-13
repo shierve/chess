@@ -51,7 +51,7 @@ const S KNIGHT_VALUE = S(300, 300);
 const S BISHOP_VALUE = S(300, 310);
 const S ROOK_VALUE = S(500, 550);
 const S QUEEN_VALUE = S(900, 900);
-const S KING_VALUE = 0;
+const S KING_VALUE = S(10000);
 
 // Piece values and tables
 const S basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, KING_VALUE};

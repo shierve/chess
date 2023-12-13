@@ -116,7 +116,6 @@ namespace Play {
         bool finished = false;
         while (!finished) {
             auto allowed = Movegen::getMoves(game);
-            Transposition::table.clear();
             u32 move;
             if (game.whiteToMove) {
                 auto start = chrono::high_resolution_clock::now();

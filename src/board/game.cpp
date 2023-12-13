@@ -29,15 +29,15 @@ namespace Move {
     }
 
     inline bool isEnPassant(const u32 &move) {
-        return (move >> 24) & 0x1;
+        return get_bit(move, 24);
     }
 
     inline bool isCheck(const u32 &move) {
-        return (move >> 25) & 0x1;
+        return get_bit(move, 25);
     }
 
     inline bool isEvasion(const u32 &move) {
-        return (move >> 26);
+        return get_bit(move, 26);
     }
 
     inline void setCheck(u32 &move) {

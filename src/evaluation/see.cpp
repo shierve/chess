@@ -11,27 +11,27 @@ struct PS {
 
 namespace SEE {
     PS getSmallestAttacker(const bool &isWhite, const Game &game, const int &square) {
-        u64 pawnAttackers = pawnSees(!isWhite, SQUARE_BB[square]) & (game.whiteToMove ? game.board.WPawn : game.board.BPawn);
+        u64 pawnAttackers = pawnSees(!isWhite, SQUARE_BB[square]) & (isWhite ? game.board.WPawn : game.board.BPawn);
         if (pawnAttackers) {
             return PS((isWhite? PAWN : BPAWN), pop_LSB(pawnAttackers));
         }
-        u64 knightAttackers = knightSees(SQUARE_BB[square]) & (game.whiteToMove ? game.board.WKnight : game.board.BKnight);
+        u64 knightAttackers = knightSees(SQUARE_BB[square]) & (isWhite ? game.board.WKnight : game.board.BKnight);
         if (knightAttackers) {
             return PS((isWhite? KNIGHT : BKNIGHT), pop_LSB(knightAttackers));
         }
-        u64 bishopAttackers = M42::bishop_attacks(square, game.board.Occupied) & (game.whiteToMove ? game.board.WBishop : game.board.BBishop);
+        u64 bishopAttackers = M42::bishop_attacks(square, game.board.Occupied) & (isWhite ? game.board.WBishop : game.board.BBishop);
         if (bishopAttackers) {
             return PS((isWhite? BISHOP : BBISHOP), pop_LSB(bishopAttackers));
         }
-        u64 rookAttackers = M42::rook_attacks(square, game.board.Occupied) & (game.whiteToMove ? game.board.WRook : game.board.BRook);
+        u64 rookAttackers = M42::rook_attacks(square, game.board.Occupied) & (isWhite ? game.board.WRook : game.board.BRook);
         if (rookAttackers) {
             return PS((isWhite? ROOK : BROOK), pop_LSB(rookAttackers));
         }
-        u64 queenAttackers = M42::queen_attacks(square, game.board.Occupied) & (game.whiteToMove ? game.board.WQueen : game.board.BQueen);
+        u64 queenAttackers = M42::queen_attacks(square, game.board.Occupied) & (isWhite ? game.board.WQueen : game.board.BQueen);
         if (queenAttackers) {
             return PS((isWhite? QUEEN : BQUEEN), pop_LSB(queenAttackers));
         }
-        u64 kingAttackers = M42::king_attacks(square) & (game.whiteToMove ? game.board.WKing : game.board.BKing);
+        u64 kingAttackers = M42::king_attacks(square) & (isWhite ? game.board.WKing : game.board.BKing);
         if (kingAttackers) {
             return PS((isWhite? KING : BKING), pop_LSB(kingAttackers));
         }
@@ -58,7 +58,7 @@ namespace SEE {
         int pieceMoved = game.whiteToMove ? Move::pieceMoved(move) : -Move::pieceMoved(move);
         int pieceCaptured = game.whiteToMove ? -Move::pieceCaptured(move) : Move::pieceCaptured(move);
         game.makeCapture(from, to, pieceMoved, pieceCaptured);
-        value = basePieceValue[pieceCaptured].opening - see(!game.whiteToMove, game, to);
+        value = basePieceValue[abs(pieceCaptured)].opening - see(!game.whiteToMove, game, to);
         game.unmakeCapture(from, to, pieceMoved, pieceCaptured);
         return value;
     }

@@ -77,18 +77,24 @@ namespace Search {
         u32 bestMove = NO_MOVE;
         if (transpositionEntry != nullptr) {
             if (transpositionEntry->depth >= depth) {
-                return transpositionEntry->score;
+                if (transpositionEntry->exact) {
+                    return transpositionEntry->score;
+                } else if (transpositionEntry->upperBound && transpositionEntry->score <= alpha) {
+                    return alpha;
+                } else if (!transpositionEntry->upperBound && transpositionEntry->score >= beta) {
+                    return beta;
+                }
             }
             bestMove = transpositionEntry->bestMove;
         }
         qnodesVisited++;
         if (insufficientMaterial(game.board)) {
-            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
+            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE, true);
             return DRAW;
         }
         if (depth < Q_MAX_DEPTH) {
             int eval = staticEvaluation(game.board, game.whiteToMove);
-            Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+            Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
             return eval;
         }
 
@@ -119,11 +125,11 @@ namespace Search {
         }
         if (moves.empty()) {
             if (game.isCheck) {
-                Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE);
+                Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE, true);
                 return -CHECKMATE;
             } else {
                 int eval = staticEvaluation(game.board, game.whiteToMove);
-                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE);
+                Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
                 return eval;
             }
         }
@@ -148,8 +154,6 @@ namespace Search {
             if (eval > bestEval && eval != NO_EVAL) {
                 if (eval > CHECKMATE_THRESHOLD) {
                     eval -= 1;
-                    Transposition::table.updateEntry(game.zobristHash, eval, depth, move);
-                    return eval;
                 } else if (eval < -CHECKMATE_THRESHOLD) {
                     eval += 1;
                 }
@@ -163,7 +167,13 @@ namespace Search {
             }
         }
         if (moveFound) {
-            Transposition::table.updateEntry(game.zobristHash, bestEval, depth, bestMove);
+            if (bestEval < beta && bestEval > alpha) {
+                Transposition::table.updateEntry(game.zobristHash, bestEval, depth, bestMove, true);
+            } else if (alpha >= beta) {
+                Transposition::table.updateEntry(game.zobristHash, beta, depth, bestMove, false, false);
+            } else if (bestEval <= alpha) {
+                Transposition::table.updateEntry(game.zobristHash, alpha, depth, bestMove, false, true);
+            }
         }
         return bestEval;
     }
@@ -184,13 +194,18 @@ namespace Search {
         u32 bestMove = NO_MOVE;
         if (transpositionEntry != nullptr) {
             if (transpositionEntry->depth >= depth) {
-                return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+                if (transpositionEntry->exact) {
+                    return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
+                } else if (transpositionEntry->upperBound && transpositionEntry->score <= alpha) {
+                    return Evaluation(alpha, transpositionEntry->bestMove);
+                } else if (!transpositionEntry->upperBound && transpositionEntry->score >= beta) {
+                    return Evaluation(beta, transpositionEntry->bestMove);
+                }
             }
             bestMove = transpositionEntry->bestMove;
         }
         nodesVisited++;
         if (insufficientMaterial(game.board)) {
-            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE);
             return Evaluation(DRAW, NO_MOVE);
         }
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
@@ -212,7 +227,6 @@ namespace Search {
                 eval.score = -eval.score;
                 game.unmakeNullMove(ui);
                 if (eval.score >= beta && eval.score != NO_EVAL) {
-                    Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
                     return eval;
                 }
             }
@@ -231,7 +245,7 @@ namespace Search {
                 }
                 if (nonQuietMoves.empty()) {
                     int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-                    Transposition::table.updateEntry(game.zobristHash, qEv, 1, NO_MOVE);
+                    // Transposition::table.updateEntry(game.zobristHash, qEv, 1, NO_MOVE, true);
                     return Evaluation(qEv, NO_MOVE);
                 }
                 moves = nonQuietMoves;
@@ -241,7 +255,7 @@ namespace Search {
         if (moves.empty()) {
             auto eval = game.isCheck ?
                 Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
-            Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE);
+            Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE, true);
             return eval;
         }
 
@@ -291,21 +305,27 @@ namespace Search {
             }
         }
         if (bestEval.score != -INF) {
-            Transposition::table.updateEntry(game.zobristHash, bestEval.score, depth, bestEval.bestMove);
+            if (bestEval.score < beta && bestEval.score > alpha) {
+                Transposition::table.updateEntry(game.zobristHash, bestEval.score, depth, bestEval.bestMove, true);
+            } else if (alpha >= beta) {
+                Transposition::table.updateEntry(game.zobristHash, beta, depth, bestEval.bestMove, false);
+            } else if (bestEval.score <= alpha) {
+                Transposition::table.updateEntry(game.zobristHash, alpha, depth, bestEval.bestMove, false, true);
+            }
         }
         return bestEval;
     }
 
     // Entry point for searchEval
-    Evaluation searchEval(Game &game, int depth) {
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF) {
         for (int i = 0; i < MAX_DEPTH; i++) {
             killerMoves[i][0] = 0;
             killerMoves[i][1] = 0;
         }
         if (game.whiteToMove) {
-            return searchEval<true>(game, depth);
+            return searchEval<true>(game, depth, alpha, beta);
         } else {
-            auto eval = searchEval<true>(game, depth);
+            auto eval = searchEval<true>(game, depth, alpha, beta);
             eval.score = -eval.score;
             return eval;
         }
@@ -325,7 +345,7 @@ namespace Search {
 
     SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
-        Transposition::table.clear();
+        // Transposition::table.clear();
         timer_ms = time_ms;
         timerQueries = 0;
         nodesVisited = 0;
@@ -336,12 +356,19 @@ namespace Search {
 
         bool timedOut = false;
         int depth = 1;
+        Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
         while (true) {
-            Evaluation eval = searchEval(game, depth);
+            // int alpha = (depth > 2) ? eval.score + 50 : -INF;
+            // int beta = (depth > 2) ? eval.score - 50 : INF;
+            eval = searchEval(game, depth);
             if (timeOver()) {
                 timedOut = true;
                 break;
             }
+            // if (eval.score > alpha) {
+            //     cout << "research at depth " << depth << endl;
+            //     eval = searchEval(game, depth);
+            // }
             if (eval.score > CHECKMATE_THRESHOLD || eval.score < -CHECKMATE_THRESHOLD || depth >= MAX_DEPTH) {
                 bestRootEval = eval.score;
                 bestRootMove = eval.bestMove;
@@ -365,6 +392,9 @@ namespace Search {
 
     bool isFinished(const Game &g) {
         if (isThreefoldRepetition(g)) {
+            return true;
+        }
+        if (g.halfMoveClock >= 100) {
             return true;
         }
         auto moves = Movegen::getMoves(g);

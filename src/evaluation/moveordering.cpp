@@ -73,6 +73,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
         int rating = 0;
         u16 from = Move::from(move);
         u16 to = Move::to(move);
+        bool safe = !(SQUARE_BB[to] & (enemyPawnSees | enemySees));
         int pieceMoved = Move::pieceMoved(move);
         int pieceCaptured = Move::pieceCaptured(move);
         if (move == bestMove) {
@@ -82,8 +83,9 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
         if (isKillerMove(move, killerMoves)) {
             rating += 10000;
         }
+        int see = 0;
         if (pieceCaptured != NO_PIECE) {
-            int see = SEE::moveSee(game, move);
+            see = SEE::moveSee(game, move);
 
             if (see < 0) {
                 rating += LOSING_CAPTURE + see;
@@ -93,12 +95,20 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             if (to == lastSquare) {
                 rating += 500;
             }
+        } else {
+            // TODO: apply SEE to non-captures?
+            if (SQUARE_BB[to] & enemyPawnSees) {
+                rating -= 100;
+            } else if (SQUARE_BB[to] & enemySees) {
+                rating -= 25;
+            }
         }
         if (pieceMoved == PAWN) {
-            if (Move::promotedTo(move) == QUEEN) {
+            if (Move::promotedTo(move) == QUEEN && safe) {
                 rating += 10000;
             }
-        } else if (pieceMoved == KING) {
+        }
+        if (pieceMoved == KING) {
             if (abs(to - from) == 2) {
                 rating += 500;
             }
@@ -108,17 +118,12 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
             rating += toScore - fromScore;
 
-            if (SQUARE_BB[to] & enemyPawnSees) {
-                rating -= 100;
-            } else if (SQUARE_BB[to] & enemySees) {
-                rating -= 25;
-            }
             rating += 50;
         }
         if (Move::isCheck(move)) {
-            if (!(SQUARE_BB[to] & (enemyPawnSees | enemySees))) { // safe check
+            if (safe) { // safe check
                 rating += 500;
-            } else {
+            } else if (see >= 0) { // winning check
                 rating += 100;
             }
         }
@@ -167,17 +172,12 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
             if (Move::promotedTo(move) == QUEEN) {
                 rating += 10000;
             }
-        } else if (pieceMoved == KING) {
+        }
+        if (pieceMoved == KING) {
         } else {
             int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from).opening;
             int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
             rating += toScore - fromScore;
-
-            if (SQUARE_BB[to] & enemyPawnSees) {
-                rating -= 50;
-            } else if (SQUARE_BB[to] & enemySees) {
-                rating -= 25;
-            }
             rating += 50;
         }
         ratings.push_back(rating);

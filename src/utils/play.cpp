@@ -8,6 +8,31 @@
 #include <chrono>
 using namespace std;
 
+bool isFinished(const Game &g) {
+    if (Search::isThreefoldRepetition(g)) {
+        return true;
+    }
+    if (g.halfMoveClock >= 100) {
+        return true;
+    }
+    auto moves = Movegen::getMoves(g);
+    return moves.size() == 0;
+}
+
+int getResult(const Game &g) {
+    if (Search::isThreefoldRepetition(g)) {
+        return DRAW;
+    }
+    auto moves = Movegen::getMoves(g);
+    assert(moves.size() == 0);
+    if (g.isCheck) {
+        if (g.halfMoveClock < 100) return g.whiteToMove ? -CHECKMATE : CHECKMATE;
+        else return DRAW;
+    } else {
+        return DRAW;
+    }
+}
+
 namespace Play {
     class Player {
         protected:
@@ -138,11 +163,11 @@ namespace Play {
             }
             moves.push_back(move);
             game.makeMove(move);
-            finished = Search::isFinished(game);
+            finished = isFinished(game);
         }
         printBoard(game);
         printPosition(game);
-        int result = Search::getResult(game);
+        int result = getResult(game);
         string resultS = (result > 0) ? "1-0" : (result < 0) ? "0-1" : "1/2-1/2";
         cout << endl << "Game finished. Result: " << resultS << endl << endl;
         cout << "PGN:" << endl << endl;

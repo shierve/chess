@@ -245,7 +245,6 @@ namespace Search {
                 }
                 if (nonQuietMoves.empty()) {
                     int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-                    // Transposition::table.updateEntry(game.zobristHash, qEv, 1, NO_MOVE, true);
                     return Evaluation(qEv, NO_MOVE);
                 }
                 moves = nonQuietMoves;
@@ -388,30 +387,5 @@ namespace Search {
         int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
 
         return SearchResult(bestEval, depth, nodesVisited + qnodesVisited, qnodesVisited, time);
-    }
-
-    bool isFinished(const Game &g) {
-        if (isThreefoldRepetition(g)) {
-            return true;
-        }
-        if (g.halfMoveClock >= 100) {
-            return true;
-        }
-        auto moves = Movegen::getMoves(g);
-        return moves.size() == 0;
-    }
-
-    int getResult(const Game &g) {
-        if (isThreefoldRepetition(g)) {
-            return DRAW;
-        }
-        auto moves = Movegen::getMoves(g);
-        assert(moves.size() == 0);
-        if (g.isCheck) {
-            if (g.halfMoveClock < 100) return g.whiteToMove ? -CHECKMATE : CHECKMATE;
-            else return DRAW;
-        } else {
-            return DRAW;
-        }
     }
 }

@@ -55,6 +55,14 @@ struct UnmakeInfo {
     u64 zobristHash;
 };
 
+const int pawnPhase = 0;
+const int knightPhase = 1;
+const int bishopPhase = 1;
+const int rookPhase = 2;
+const int queenPhase = 4;
+const int totalPhase = pawnPhase * 16 + knightPhase * 4 + bishopPhase * 4 + rookPhase * 4 + queenPhase * 2;
+const int piecePhaseScore[7] = {0, pawnPhase, knightPhase, bishopPhase, rookPhase, queenPhase, 0};
+
 class Game {
     private:
     public:
@@ -70,6 +78,9 @@ class Game {
         u64 zobristHash;
         vector<u64> history; // Zobrist hash of previous positions
         bool isCheck;
+        // for evaluation
+        int piecePhase;
+        int phase;
 
         Game(const Board &board, bool whiteToMove, bool whiteCanCastleKingside, bool whiteCanCastleQueenside,
             bool blackCanCastleKingside, bool blackCanCastleQueenside, u16 enPassantSquare, u16 halfMoveClock,
@@ -82,6 +93,7 @@ class Game {
                 initZobrist();
             }
             initCheck();
+            calcPhase();
         }
 
         Game(const Game &other) :
@@ -156,6 +168,28 @@ class Game {
 
         void initCheck() {
             isCheck = isInCheckForce();
+        }
+
+        void calcPhase() {
+            piecePhase = totalPhase;
+            // phase -= countSetBits(board.WPawn | board.BPawn) * pawnPhase;
+            piecePhase -= countSetBits(board.WKnight | board.BKnight) * knightPhase;
+            piecePhase -= countSetBits(board.WBishop | board.BBishop) * bishopPhase;
+            piecePhase -= countSetBits(board.WRook | board.BRook) * rookPhase;
+            piecePhase -= countSetBits(board.WQueen | board.BQueen) * queenPhase;
+            phase = (piecePhase * 256 + (totalPhase / 2)) / totalPhase;
+        }
+
+        void subPhase(const int &capturedPiece) {
+            if (capturedPiece == PAWN) return;
+            piecePhase -= piecePhaseScore[capturedPiece];
+            phase = (piecePhase * 256 + (totalPhase / 2)) / totalPhase;
+        }
+
+        void addPhase(const int &piece) {
+            if (piece == PAWN) return;
+            piecePhase += piecePhaseScore[piece];
+            phase = (piecePhase * 256 + (totalPhase / 2)) / totalPhase;
         }
 
         // From FEN string
@@ -566,6 +600,12 @@ class Game {
             whiteToMove = !whiteToMove;
             board.resetCombined();
             zobristHash ^= Zobrist::getBlackTurn();
+            if (pCaptured != NO_PIECE) {
+                subPhase(pCaptured);
+            }
+            if (pPromoted != NO_PIECE) {
+                calcPhase();
+            }
             return unmakeInfo;
         }
 
@@ -638,6 +678,12 @@ class Game {
                     }
                 }
             }
+            if (pCaptured != NO_PIECE) {
+                addPhase(pCaptured);
+            }
+            if (pPromoted != NO_PIECE) {
+                calcPhase();
+            }
             board.resetCombined();
         }
 
@@ -674,6 +720,7 @@ class Game {
             halfMoveClock = info.halfMoveClock;
         }
 
+        // For SEE purposes
         void makeCapture(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
             board.pieces[to] = pieceMoved;
             board.pieces[from] = NO_PIECE;

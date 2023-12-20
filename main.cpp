@@ -6,8 +6,8 @@
 using namespace std;
 
 void evalTest() {
-    Game game = Game::fromFEN("2r2rk1/pp3p2/1q2p1p1/3pP1Np/6n1/2BQ4/PPP2P2/3R1RK1 w - - 0 23");
-    game.makeMove(game.getMoveFromString("c3d4"));
+    Game game = Game::fromFEN("R7/8/5pk1/P5p1/6K1/r7/7P/8 w - - 6 77");
+    // game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
     printPosition(game);
@@ -20,7 +20,7 @@ void evalTest() {
         cout << i << ": " << moveString(eval.bestMove) << endl;
     }
     auto stop = chrono::high_resolution_clock::now();
-    cout << "Static eval: " << staticEvaluation(game.board, game.whiteToMove) << endl;
+    cout << "Static eval: " << staticEvaluation(game, game.board, game.whiteToMove) << endl;
     auto moves = Transposition::bestMoves(game);
     printEval(eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;

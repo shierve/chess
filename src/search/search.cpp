@@ -93,7 +93,7 @@ namespace Search {
             return DRAW;
         }
         if (depth < Q_MAX_DEPTH) {
-            int eval = staticEvaluation(game.board, game.whiteToMove);
+            int eval = staticEvaluation(game, game.board, game.whiteToMove);
             Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
             return eval;
         }
@@ -102,7 +102,7 @@ namespace Search {
 
         int staticEv = -INF;
         if (!game.isCheck) {
-            staticEv = staticEvaluation(game.board, game.whiteToMove);
+            staticEv = staticEvaluation(game, game.board, game.whiteToMove);
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
                 return alpha;
@@ -128,7 +128,7 @@ namespace Search {
                 Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE, true);
                 return -CHECKMATE;
             } else {
-                int eval = staticEvaluation(game.board, game.whiteToMove);
+                int eval = staticEvaluation(game, game.board, game.whiteToMove);
                 Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
                 return eval;
             }
@@ -234,22 +234,22 @@ namespace Search {
 
         auto moves = Movegen::getMoves(game);
         // Futility pruning
-        if (depth == 1 && !game.isCheck && !moves.empty()) {
-            int staticEv = staticEvaluation(game.board, game.whiteToMove);
-            if (staticEv + FUTILITY_MARGIN < alpha) {
-                vector<u32> nonQuietMoves;
-                for (auto move : moves) {
-                    if (!isQuietMove(move, game.whiteToMove, game.board)) {
-                        nonQuietMoves.push_back(move);
-                    }
-                }
-                if (nonQuietMoves.empty()) {
-                    int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-                    return Evaluation(qEv, NO_MOVE);
-                }
-                moves = nonQuietMoves;
-            }
-        }
+        // if (depth == 1 && !game.isCheck && !moves.empty()) {
+        //     int staticEv = staticEvaluation(game, game.board, game.whiteToMove);
+        //     if (staticEv + FUTILITY_MARGIN < alpha) {
+        //         vector<u32> nonQuietMoves;
+        //         for (auto move : moves) {
+        //             if (!isQuietMove(move, game.whiteToMove, game.board)) {
+        //                 nonQuietMoves.push_back(move);
+        //             }
+        //         }
+        //         if (nonQuietMoves.empty()) {
+        //             int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
+        //             return Evaluation(qEv, NO_MOVE);
+        //         }
+        //         moves = nonQuietMoves;
+        //     }
+        // }
         // Checkmate / Draw
         if (moves.empty()) {
             auto eval = game.isCheck ?
@@ -265,7 +265,7 @@ namespace Search {
             i++;
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
             if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
-                // Late move reduction
+                // Late move reduction TODO: reduce more very bad moves?}
                 auto unmakeInfo = game.makeMove(move);
                 eval = searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
                 eval.score = -eval.score;

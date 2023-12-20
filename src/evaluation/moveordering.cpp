@@ -142,21 +142,22 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
 
     int s = moves.size();
     for (int i = 0; i < s && !moves.empty();) {
-        auto move = moves[i];
+        // auto move = moves[i];
         int rating = 0;
-        u16 from = Move::from(move);
-        u16 to = Move::to(move);
-        int pieceMoved = Move::pieceMoved(move);
-        int pieceCaptured = Move::pieceCaptured(move);
-        if (move == bestMove) {
+        u16 from = Move::from(moves[i]);
+        u16 to = Move::to(moves[i]);
+        int pieceMoved = Move::pieceMoved(moves[i]);
+        int pieceCaptured = Move::pieceCaptured(moves[i]);
+        int promotedTo = Move::promotedTo(moves[i]);
+        if (moves[i] == bestMove) {
             ratings.push_back(100000);
             seeValues.push_back(0);
             i++;
             continue;
         }
-        int see = SEE::moveSee(game, move);
+        int see = SEE::moveSee(game, moves[i]);
 
-        if (see < 0) {
+        if (see < 0 && !promotedTo) {
             moves.erase(moves.begin() + i);
             s--;
             continue;
@@ -169,7 +170,7 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
         }
 
         if (pieceMoved == PAWN) {
-            if (Move::promotedTo(move) == QUEEN) {
+            if (promotedTo == QUEEN) {
                 rating += 10000;
             }
         }

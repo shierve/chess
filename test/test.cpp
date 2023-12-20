@@ -295,6 +295,30 @@ void checkDetectionTests() {
     assert(!moveChecks(fromAlgebraic("b5"), fromAlgebraic("a6"), moves));
 }
 
+void seeTests() {
+    Game game = Game::fromFEN("r1b1kb1r/p1p2ppp/1pn1pn2/3q4/5B2/2NP1N2/PPP2PPP/R2QKB1R w KQkq - 0 7");
+    u32 move = game.getMoveFromString("c3d5");
+    int see = SEE::moveSee(game, move);
+    assert(see == 600);
+
+    game = Game::fromFEN("r1b1kb1r/p1p2ppp/1pn1pn2/3q4/4PB2/2NP1B2/PPP2PPP/R2QK2R w KQkq - 0 7");
+    move = game.getMoveFromString("e4d5");
+    see = SEE::moveSee(game, move);
+    assert(see == 900);
+    move = game.getMoveFromString("c3d5");
+    see = SEE::moveSee(game, move);
+    assert(see == 700);
+
+    game = Game::fromFEN("r1b2rk1/p1p3pp/1pn5/2bn4/8/3P4/PPPB1PPP/R2QR1K1 b - - 5 11");
+    move = game.getMoveFromString("f8f2");
+    see = SEE::moveSee(game, move);
+    assert(see == 100);
+    game = Game::fromFEN("r1b2rk1/p1p3pp/1pn5/3n4/8/3P4/PPPB1PPP/R2QR1K1 b - - 5 11");
+    move = game.getMoveFromString("f8f2");
+    see = SEE::moveSee(game, move);
+    assert(see == -400);
+}
+
 void puzzleBenchmark() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
@@ -317,6 +341,7 @@ int main() {
     moveApplicationTests();
     checkDetectionTests();
     perftTests();
+    seeTests();
     zobristTests();
     puzzleBenchmark();
     auto stop = chrono::high_resolution_clock::now();

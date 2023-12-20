@@ -52,6 +52,9 @@ namespace SEE {
     }
 
     int moveSee(Game &game, const u32 &move) {
+        if (Move::isEnPassant(move)) {
+            return 50; // not handling ep captures for now
+        }
         int value = 0;
         u16 from = Move::from(move);
         u16 to = Move::to(move);

@@ -36,6 +36,7 @@ namespace Search {
     bool timedOver = false;
 
     array<array<u32, 2>, MAX_DEPTH> killerMoves;
+    int history[2][7][64] = {0}; // [color][piece][square]
 
     bool timeOver() {
         if (timedOver) return true;
@@ -66,9 +67,10 @@ namespace Search {
         return false;
     }
 
-    void killerMove(const u32 &move, const int &depth) {
+    void killerMove(const u32 &move, const int &depth, const int &color) {
         if (Move::pieceCaptured(move)) return;
         killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
+        history[color][Move::pieceMoved(move)][Move::to(move)] += 1 << depth;
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
@@ -233,7 +235,7 @@ namespace Search {
             return eval;
         }
 
-        orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth]);
+        orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
         int i = 0;
         for (const auto &move : moves) {
@@ -273,7 +275,7 @@ namespace Search {
                 bestEval.bestMove = move;
                 if (alpha >= beta) {
                     if (move == bestMove) break;
-                    killerMove(move, depth);
+                    killerMove(move, depth, game.whiteToMove ? 1 : 0);
                     break;
                 }
             }
@@ -295,6 +297,13 @@ namespace Search {
         for (int i = 0; i < MAX_DEPTH; i++) {
             killerMoves[i][0] = 0;
             killerMoves[i][1] = 0;
+        }
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 7; j++) {
+                for (int k = 0; k < 64; k++) {
+                    history[i][j][k] = 0;
+                }
+            }
         }
         if (game.whiteToMove) {
             return searchEval<true>(game, depth, alpha, beta);
@@ -319,7 +328,6 @@ namespace Search {
 
     SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
-        // Transposition::table.clear();
         timer_ms = time_ms;
         timerQueries = 0;
         nodesVisited = 0;
@@ -336,15 +344,9 @@ namespace Search {
             int beta = (depth > 2) ? eval.score + 30 : INF;
             bool found = false;
 
-            // Aspiration windows
-            for (int i = 0; i <= 3 && !found; i++) {
+            // Aspiration windows (Direct research for now -> Could experiment with more levels)
+            for (int i = 0; i <= 1 && !found; i++) {
                 if (i == 1) {
-                    alpha = -INF;
-                    beta = INF;
-                } else if (i == 2) {
-                    alpha = -INF;
-                    beta = INF;
-                } else if (i == 3) {
                     alpha = -INF;
                     beta = INF;
                 }

@@ -62,7 +62,7 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high, vect
 const int WINNING_CAPTURE = 2000;
 const int LOSING_CAPTURE = 100;
 
-void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const array<u32, 2> &killerMoves = {}) {
+void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const array<u32, 2> &killerMoves = {}, const int (&history)[2][7][64] = {}) {
     vector<int> ratings;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
     u64 enemySees = game.whiteToMove ?
@@ -96,6 +96,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             if (isKillerMove(move, killerMoves)) {
                 rating += 2500;
             }
+            rating += history[game.whiteToMove ? 1 : 0][pieceMoved][to];
             if (SQUARE_BB[to] & enemyPawnSees) {
                 rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {

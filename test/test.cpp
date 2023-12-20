@@ -298,24 +298,24 @@ void checkDetectionTests() {
 void seeTests() {
     Game game = Game::fromFEN("r1b1kb1r/p1p2ppp/1pn1pn2/3q4/5B2/2NP1N2/PPP2PPP/R2QKB1R w KQkq - 0 7");
     u32 move = game.getMoveFromString("c3d5");
-    int see = SEE::moveSee(game, move);
+    int see = SEE::captureSee(game, move);
     assert(see == 600);
 
     game = Game::fromFEN("r1b1kb1r/p1p2ppp/1pn1pn2/3q4/4PB2/2NP1B2/PPP2PPP/R2QK2R w KQkq - 0 7");
     move = game.getMoveFromString("e4d5");
-    see = SEE::moveSee(game, move);
+    see = SEE::captureSee(game, move);
     assert(see == 900);
     move = game.getMoveFromString("c3d5");
-    see = SEE::moveSee(game, move);
+    see = SEE::captureSee(game, move);
     assert(see == 700);
 
     game = Game::fromFEN("r1b2rk1/p1p3pp/1pn5/2bn4/8/3P4/PPPB1PPP/R2QR1K1 b - - 5 11");
     move = game.getMoveFromString("f8f2");
-    see = SEE::moveSee(game, move);
+    see = SEE::captureSee(game, move);
     assert(see == 100);
     game = Game::fromFEN("r1b2rk1/p1p3pp/1pn5/3n4/8/3P4/PPPB1PPP/R2QR1K1 b - - 5 11");
     move = game.getMoveFromString("f8f2");
-    see = SEE::moveSee(game, move);
+    see = SEE::captureSee(game, move);
     assert(see == -400);
 }
 

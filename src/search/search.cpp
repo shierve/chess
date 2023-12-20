@@ -132,7 +132,7 @@ namespace Search {
             auto move = moves[i];
             // delta pruning
             if (!game.isCheck) {
-                // int eval = staticEv + SEE::moveSee(game, move) + DELTA_MARGIN;
+                // int eval = staticEv + SEE::captureSee(game, move) + DELTA_MARGIN;
                 int eval = staticEv + seeValues[i] + DELTA_MARGIN;
                 if (eval <= alpha && !endgame && !Move::promotedTo(move)) {
                     continue;

@@ -51,7 +51,7 @@ namespace SEE {
         return value;
     }
 
-    int moveSee(Game &game, const u32 &move) {
+    int captureSee(Game &game, const u32 &move) {
         if (Move::isEnPassant(move)) {
             return 50; // not handling ep captures for now
         }
@@ -63,6 +63,17 @@ namespace SEE {
         game.makeCapture(from, to, pieceMoved, pieceCaptured);
         value = basePieceValue[abs(pieceCaptured)].opening - see(!game.whiteToMove, game, to);
         game.unmakeCapture(from, to, pieceMoved, pieceCaptured);
+        return value;
+    }
+
+    int moveSee(Game &game, const u32 &move) {
+        int value = 0;
+        u16 from = Move::from(move);
+        u16 to = Move::to(move);
+        int pieceMoved = game.whiteToMove ? Move::pieceMoved(move) : -Move::pieceMoved(move);
+        game.makeMoveSimple(from, to, pieceMoved);
+        value = -see(!game.whiteToMove, game, to);
+        game.makeMoveSimple(to, from, pieceMoved);
         return value;
     }
 }

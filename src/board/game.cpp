@@ -736,4 +736,11 @@ class Game {
             board.getBitBoard(pieceCaptured) ^= SQUARE_BB[to];
             board.resetCombined();
         }
+
+        void makeMoveSimple(const int &from, const int &to, const int &pieceMoved) {
+            board.pieces[to] = pieceMoved;
+            board.pieces[from] = NO_PIECE;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
+            board.resetCombined();
+        }
 };

@@ -80,13 +80,9 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             ratings.push_back(100000);
             continue;
         }
-        if (isKillerMove(move, killerMoves)) {
-            // rating += 10000;
-            rating += 2000;
-        }
         int see = 0;
         if (pieceCaptured != NO_PIECE) {
-            see = SEE::moveSee(game, move);
+            see = SEE::captureSee(game, move);
 
             if (see < 0) {
                 rating += LOSING_CAPTURE + see;
@@ -97,11 +93,13 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
                 rating += 500;
             }
         } else {
-            // TODO: apply SEE to non-captures?
+            if (isKillerMove(move, killerMoves)) {
+                rating += 2500;
+            }
             if (SQUARE_BB[to] & enemyPawnSees) {
-                rating -= 100;
+                rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {
-                rating -= 25;
+                rating -= basePieceValue[pieceMoved].opening / 4;
             }
         }
         if (pieceMoved == PAWN) {
@@ -125,7 +123,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             if (safe) { // safe check
                 rating += 500;
             } else if (see >= 0) { // winning check
-                rating += 100;
+                rating += 500;
             }
         }
         ratings.push_back(rating);
@@ -156,7 +154,7 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
             i++;
             continue;
         }
-        int see = SEE::moveSee(game, moves[i]);
+        int see = SEE::captureSee(game, moves[i]);
 
         if (see < 0 && !promotedTo) {
             moves.erase(moves.begin() + i);

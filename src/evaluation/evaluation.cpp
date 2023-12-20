@@ -164,11 +164,6 @@ S evalPawn(
 }
 
 int staticEvaluation(const Game &g, const Board &board, const bool &white) {
-    auto cached = Transposition::evalTable.getEntry(g.zobristHash);
-    if (cached != nullptr) {
-        return cached->score;
-    }
-
     u64 whitePawnsSee = pawnSees(true, board.WPawn);
     u64 blackPawnsSee = pawnSees(false, board.BPawn);
 
@@ -312,7 +307,6 @@ int staticEvaluation(const Game &g, const Board &board, const bool &white) {
 
     S s = (whiteScore + whitePieceScore) - (blackScore + blackPieceScore);
     int score = white ? s.score(g.phase) : -s.score(g.phase);
-    Transposition::evalTable.updateEntry(g.zobristHash, score);
     return score;
 }
 

@@ -324,7 +324,7 @@ namespace Search {
         if (game.whiteToMove) {
             return searchEval<true>(game, depth, alpha, beta);
         } else {
-            auto eval = searchEval<true>(game, depth, alpha, beta);
+            auto eval = searchEval<true>(game, depth, -beta, -alpha);
             eval.score = -eval.score;
             return eval;
         }
@@ -357,17 +357,37 @@ namespace Search {
         int depth = 1;
         Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
         while (true) {
-            // int alpha = (depth > 2) ? eval.score + 50 : -INF;
-            // int beta = (depth > 2) ? eval.score - 50 : INF;
-            eval = searchEval(game, depth);
+            int alpha = (depth > 2) ? eval.score - 30 : -INF;
+            int beta = (depth > 2) ? eval.score + 30 : INF;
+            bool found = false;
+
+            // Aspiration windows
+            for (int i = 0; i <= 3 && !found; i++) {
+                if (i == 1) {
+                    alpha = -INF;
+                    beta = INF;
+                } else if (i == 2) {
+                    alpha = -INF;
+                    beta = INF;
+                } else if (i == 3) {
+                    alpha = -INF;
+                    beta = INF;
+                }
+
+                eval = searchEval(game, depth, alpha, beta);
+                if (timeOver()) {
+                    timedOut = true;
+                    break;
+                }
+                if (eval.score < beta && eval.score > alpha) {
+                    found = true;
+                }
+            }
             if (timeOver()) {
                 timedOut = true;
                 break;
             }
-            // if (eval.score > alpha) {
-            //     cout << "research at depth " << depth << endl;
-            //     eval = searchEval(game, depth);
-            // }
+
             if (eval.score > CHECKMATE_THRESHOLD || eval.score < -CHECKMATE_THRESHOLD || depth >= MAX_DEPTH) {
                 bestRootEval = eval.score;
                 bestRootMove = eval.bestMove;

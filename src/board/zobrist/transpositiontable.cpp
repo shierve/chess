@@ -1,7 +1,6 @@
 #pragma once
 #include "../../utils/utils.cpp"
 #include "../game.cpp"
-#include "evalTransposition.cpp"
 #include <algorithm>
 #include <unordered_map>
 #include <list>
@@ -66,7 +65,6 @@ class TranspositionTable {
 
 namespace Transposition {
     TranspositionTable table;
-    EvalTable evalTable;
 
     // Gets the best moves by checking the transposition table
     vector<u32> bestMoves(Game game) {

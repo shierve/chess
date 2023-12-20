@@ -63,8 +63,30 @@ class TranspositionTable {
         }
 };
 
+struct TranspositionLookup {
+    int score;
+    u32 bestMove;
+};
+
 namespace Transposition {
     TranspositionTable table;
+
+    TranspositionLookup lookup(const u64 &zobristKey, const int &depth, const int &alpha, const int &beta) {
+        auto transpositionEntry = Transposition::table.getEntry(zobristKey);
+        if (transpositionEntry != nullptr) {
+            if (transpositionEntry->depth >= depth) {
+                if (transpositionEntry->exact) {
+                    return TranspositionLookup(transpositionEntry->score, transpositionEntry->bestMove);
+                } else if (transpositionEntry->upperBound && transpositionEntry->score <= alpha) {
+                    return TranspositionLookup(alpha, transpositionEntry->bestMove);
+                } else if (!transpositionEntry->upperBound && transpositionEntry->score >= beta) {
+                    return TranspositionLookup(beta, transpositionEntry->bestMove);
+                }
+            }
+            return TranspositionLookup(NO_EVAL, transpositionEntry->bestMove);
+        }
+        return TranspositionLookup(NO_EVAL, NO_MOVE);
+    }
 
     // Gets the best moves by checking the transposition table
     vector<u32> bestMoves(Game game) {

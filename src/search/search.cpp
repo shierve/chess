@@ -50,6 +50,7 @@ namespace Search {
     }
 
     bool isThreefoldRepetition(const Game &g) {
+        // Should check for just 1 repetition?
         if (g.history.size() >= 2) {
             int repetitions = 0;
             int size = g.history.size();
@@ -66,40 +67,30 @@ namespace Search {
     }
 
     void killerMove(const u32 &move, const int &depth) {
+        if (Move::pieceCaptured(move)) return;
         killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
-        if (timeOver()) {
-            return NO_EVAL;
-        }
-        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
+        if (timeOver()) return NO_EVAL;
+        if (insufficientMaterial(game.board)) return DRAW;
+
         u32 bestMove = NO_MOVE;
-        if (transpositionEntry != nullptr) {
-            if (transpositionEntry->depth >= depth) {
-                if (transpositionEntry->exact) {
-                    return transpositionEntry->score;
-                } else if (transpositionEntry->upperBound && transpositionEntry->score <= alpha) {
-                    return alpha;
-                } else if (!transpositionEntry->upperBound && transpositionEntry->score >= beta) {
-                    return beta;
-                }
-            }
-            bestMove = transpositionEntry->bestMove;
+        auto transpositionLookup = Transposition::lookup(game.zobristHash, depth, alpha, beta);
+        if (transpositionLookup.score != NO_EVAL) {
+            return transpositionLookup.score;
         }
+        if (transpositionLookup.bestMove != NO_MOVE) {
+            bestMove = transpositionLookup.bestMove;
+        }
+
         qnodesVisited++;
-        if (insufficientMaterial(game.board)) {
-            Transposition::table.updateEntry(game.zobristHash, DRAW, depth, NO_MOVE, true);
-            return DRAW;
-        }
         if (depth < Q_MAX_DEPTH) {
             int eval = staticEvaluation(game, game.board, game.whiteToMove);
-            Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
             return eval;
         }
 
-        bool endgame = noDelta(game.board);
-
+        bool endgame = noDelta(game);
         int staticEv = -INF;
         if (!game.isCheck) {
             staticEv = staticEvaluation(game, game.board, game.whiteToMove);
@@ -108,12 +99,12 @@ namespace Search {
                 return alpha;
             }
             // Check if can prune with big margin -> QUEEN value (delta pruning)
-            // int BIG_DELTA = 900;
-            // if (game.whiteToMove && (RANK_7 & game.board.WPawn)) BIG_DELTA = 900 + 775;
-            // if (!game.whiteToMove && (RANK_2 & game.board.BPawn)) BIG_DELTA = 900 + 775;
-            // if (staticEv + BIG_DELTA < alpha) {
-            //     return alpha;
-            // }
+            int BIG_DELTA = 900;
+            if (game.whiteToMove && (RANK_7 & game.board.WPawn)) BIG_DELTA = 900 + 775;
+            if (!game.whiteToMove && (RANK_2 & game.board.BPawn)) BIG_DELTA = 900 + 775;
+            if (staticEv + BIG_DELTA < alpha) {
+                return alpha;
+            }
         }
 
         auto moves = game.isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
@@ -152,11 +143,8 @@ namespace Search {
             eval = -eval;
             game.unmakeMove(move, unmakeInfo);
             if (eval > bestEval && eval != NO_EVAL) {
-                if (eval > CHECKMATE_THRESHOLD) {
-                    eval -= 1;
-                } else if (eval < -CHECKMATE_THRESHOLD) {
-                    eval += 1;
-                }
+                if (eval > CHECKMATE_THRESHOLD) eval -= 1;
+                else if (eval < -CHECKMATE_THRESHOLD) eval += 1;
                 bestEval = eval;
                 bestMove = move;
                 moveFound = true;
@@ -180,34 +168,21 @@ namespace Search {
 
     template<bool IsRoot>
     Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE, bool nullMove = false, int extension = 0) {
-        if (timeOver()) {
-            return Evaluation(NO_EVAL, NO_MOVE);
-        }
-        if (isThreefoldRepetition(game)) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
-        if (game.halfMoveClock >= 100) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
+        if (timeOver()) return Evaluation(NO_EVAL, NO_MOVE);
+        if (isThreefoldRepetition(game)) return Evaluation(DRAW, NO_MOVE);
+        if (game.halfMoveClock >= 100) return Evaluation(DRAW, NO_MOVE);
+        if (insufficientMaterial(game.board)) return Evaluation(DRAW, NO_MOVE);
         // Transposition table
-        auto transpositionEntry = Transposition::table.getEntry(game.zobristHash);
         u32 bestMove = NO_MOVE;
-        if (transpositionEntry != nullptr) {
-            if (transpositionEntry->depth >= depth) {
-                if (transpositionEntry->exact) {
-                    return Evaluation(transpositionEntry->score, transpositionEntry->bestMove);
-                } else if (transpositionEntry->upperBound && transpositionEntry->score <= alpha) {
-                    return Evaluation(alpha, transpositionEntry->bestMove);
-                } else if (!transpositionEntry->upperBound && transpositionEntry->score >= beta) {
-                    return Evaluation(beta, transpositionEntry->bestMove);
-                }
-            }
-            bestMove = transpositionEntry->bestMove;
+        auto transpositionLookup = Transposition::lookup(game.zobristHash, depth, alpha, beta);
+        if (transpositionLookup.score != NO_EVAL) {
+            return Evaluation(transpositionLookup.score, transpositionLookup.bestMove);
         }
+        if (transpositionLookup.bestMove != NO_MOVE) {
+            bestMove = transpositionLookup.bestMove;
+        }
+
         nodesVisited++;
-        if (insufficientMaterial(game.board)) {
-            return Evaluation(DRAW, NO_MOVE);
-        }
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         // Qsearch
         if (depth == 0) {
@@ -219,21 +194,21 @@ namespace Search {
                 return Evaluation(qEv, NO_MOVE);
             }
         }
-        // Null move pruning
-        // if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
-        //     if (not noNullMove(game.board, game.whiteToMove)) {
-        //         auto ui = game.makeNullMove();
-        //         Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
-        //         eval.score = -eval.score;
-        //         game.unmakeNullMove(ui);
-        //         if (eval.score >= beta && eval.score != NO_EVAL) {
-        //             return eval;
-        //         }
-        //     }
-        // }
+        // Null move pruning (Evaluate if worth it)
+        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
+            if (not noNullMove(game)) {
+                auto ui = game.makeNullMove();
+                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
+                eval.score = -eval.score;
+                game.unmakeNullMove(ui);
+                if (eval.score >= beta && eval.score != NO_EVAL) {
+                    return eval;
+                }
+            }
+        }
 
         auto moves = Movegen::getMoves(game);
-        // Futility pruning
+        // Futility pruning (Fix bug)
         // if (depth == 1 && !game.isCheck && !moves.empty()) {
         //     int staticEv = staticEvaluation(game, game.board, game.whiteToMove);
         //     if (staticEv + FUTILITY_MARGIN < alpha) {
@@ -265,7 +240,7 @@ namespace Search {
             i++;
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
             if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
-                // Late move reduction TODO: reduce more very bad moves?}
+                // Late move reduction: reduce more very bad moves?
                 auto unmakeInfo = game.makeMove(move);
                 eval = searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
                 eval.score = -eval.score;

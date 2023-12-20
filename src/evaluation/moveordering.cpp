@@ -81,7 +81,8 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             continue;
         }
         if (isKillerMove(move, killerMoves)) {
-            rating += 10000;
+            // rating += 10000;
+            rating += 2000;
         }
         int see = 0;
         if (pieceCaptured != NO_PIECE) {

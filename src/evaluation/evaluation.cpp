@@ -333,24 +333,17 @@ bool insufficientMaterial(const Board &board) {
 }
 
 // Evaluates if there is too little material to apply null move pruning
-bool noNullMove(const Board &board, const bool &white) {
-    if (white) {
-        int totalPieces = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
-        if (totalPieces <= 2) return true;
-        return false;
-    } else {
-        int totalPieces = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
-        if (totalPieces <= 2) return true;
-        return false;
-    }
+bool noNullMove(const Game &game) {
+    return game.piecePhase <= 8;
 }
 
-bool noDelta(const Board &board) {
-    int totalPiecesW = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
-    if (totalPiecesW <= 3) return true;
-    int totalPiecesB = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
-    if (totalPiecesB <= 3) return true;
-    return false;
+bool noDelta(const Game &game) {
+    return game.piecePhase <= 12;
+    // int totalPiecesW = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
+    // if (totalPiecesW <= 3) return true;
+    // int totalPiecesB = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
+    // if (totalPiecesB <= 3) return true;
+    // return false;
 }
 
 bool isQuietMove(const u32 &move, const bool &white, const Board &board) {

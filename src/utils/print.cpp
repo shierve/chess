@@ -60,18 +60,21 @@ void printMoves(const vector<u32> &moves) {
     cout << endl;
 }
 
-void printEval(const Evaluation &eval, const vector<u32> &moves = vector<u32>()) {
-    string evalString;
-    if (eval.score > CHECKMATE_THRESHOLD) {
-        evalString = "M" + to_string((CHECKMATE - eval.score - 1)/2 + 1);
+string evalString(int eval) {
+    if (eval > CHECKMATE_THRESHOLD) {
+        return "M" + to_string((CHECKMATE - eval - 1)/2 + 1);
     }
-    else if (eval.score < -CHECKMATE_THRESHOLD) {
-        evalString = "-M" + to_string((CHECKMATE + eval.score - 1)/2 + 1);
+    else if (eval < -CHECKMATE_THRESHOLD) {
+        return "-M" + to_string((CHECKMATE + eval - 1)/2 + 1);
     }
     else {
-        evalString = to_string(eval.score);
+        return to_string(eval);
     }
-    cout << "Eval: [" << evalString << "] ";
+}
+
+void printEval(const Evaluation &eval, const vector<u32> &moves = vector<u32>()) {
+    string evalS = evalString(eval.score);
+    cout << "Eval: [" << evalS << "] ";
     if (moves.size() == 0) {
         cout << "Best move: " << moveString(eval.bestMove) << endl;
     } else {

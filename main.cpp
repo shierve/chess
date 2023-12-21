@@ -6,23 +6,23 @@
 using namespace std;
 
 void evalTest() {
-    Game game = Game::fromFEN("R7/8/5pk1/P5p1/6K1/r7/7P/8 w - - 6 77");
+    Game game = Game::fromFEN("1rbq1rk1/p1b1nppp/1p2p3/8/1B1pN3/P2B4/1P3PPP/2RQ1R1K w - - 0 1");
     // game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
     printPosition(game);
 
-    Evaluation eval = Evaluation(0, NO_MOVE);
+    SearchResult res;
     auto start = chrono::high_resolution_clock::now();
-    for (int i = 1; i <= 7; i++) {
+    for (int i = 1; i <= 10; i++) {
         Transposition::table.clear();
-        eval = Search::iterativeDeepening(game, i);
-        cout << i << ": " << moveString(eval.bestMove) << endl;
+        res = Search::searchDepth(game, i);
+        cout << i << ": " << "[" << evalString(res.eval.score) << "]" << moveString(res.eval.bestMove) << endl;
     }
     auto stop = chrono::high_resolution_clock::now();
     cout << "Static eval: " << staticEvaluation(game, game.board, game.whiteToMove) << endl;
     auto moves = Transposition::bestMoves(game);
-    printEval(eval, moves);
+    printEval(res.eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
@@ -108,9 +108,9 @@ void tst() {
 int main() {
     init(false);
 
-    // evalTest();
+    evalTest();
     // puzzleBenchmark();
-    play();
+    // play();
     // tst();
     // cout << "----------" << endl;
     // searchTest();

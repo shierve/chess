@@ -16,6 +16,8 @@ struct SearchResult {
 
     SearchResult(Evaluation eval, int depth, int nodes, int qnodes, int time) :
         eval(eval), depth(depth), nodes(nodes), qnodes(qnodes), time(time) {}
+
+    SearchResult() : eval(Evaluation(NO_EVAL, NO_MOVE)), depth(0), nodes(0), qnodes(0), time(0) {}
 };
 
 const int MAX_DEPTH = 64;
@@ -23,7 +25,7 @@ const int Q_MAX_DEPTH = -8;
 const int MAX_EXTENSION = 10;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
-const int DELTA_MARGIN = 200;
+const int DELTA_MARGIN = 110;
 
 namespace Search {
     chrono::high_resolution_clock::time_point startTime;
@@ -141,8 +143,7 @@ namespace Search {
                 }
             }
             auto unmakeInfo = game.makeMove(move);
-            int eval = quiescenceSearch(game, depth - 1, -beta, -alpha, Move::to(move));
-            eval = -eval;
+            int eval = -quiescenceSearch(game, depth - 1, -beta, -alpha, Move::to(move));
             game.unmakeMove(move, unmakeInfo);
             if (eval > bestEval && eval != NO_EVAL) {
                 if (eval > CHECKMATE_THRESHOLD) eval -= 1;
@@ -196,37 +197,8 @@ namespace Search {
                 return Evaluation(qEv, NO_MOVE);
             }
         }
-        // Null move pruning (Evaluate if worth it)
-        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
-            if (not noNullMove(game)) {
-                auto ui = game.makeNullMove();
-                Evaluation eval = searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -alpha, NO_MOVE, true, extension);
-                eval.score = -eval.score;
-                game.unmakeNullMove(ui);
-                if (eval.score >= beta && eval.score != NO_EVAL) {
-                    return eval;
-                }
-            }
-        }
 
         auto moves = Movegen::getMoves(game);
-        // Futility pruning (Fix bug)
-        // if (depth == 1 && !game.isCheck && !moves.empty()) {
-        //     int staticEv = staticEvaluation(game, game.board, game.whiteToMove);
-        //     if (staticEv + FUTILITY_MARGIN < alpha) {
-        //         vector<u32> nonQuietMoves;
-        //         for (auto move : moves) {
-        //             if (!isQuietMove(move, game.whiteToMove, game.board)) {
-        //                 nonQuietMoves.push_back(move);
-        //             }
-        //         }
-        //         if (nonQuietMoves.empty()) {
-        //             int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-        //             return Evaluation(qEv, NO_MOVE);
-        //         }
-        //         moves = nonQuietMoves;
-        //     }
-        // }
         // Checkmate / Draw
         if (moves.empty()) {
             auto eval = game.isCheck ?
@@ -234,6 +206,35 @@ namespace Search {
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE, true);
             return eval;
         }
+        // Null move pruning (Evaluate if worth it)
+        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
+            if (not noNullMove(game)) {
+                auto ui = game.makeNullMove();
+                Evaluation eval = -searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -beta + 1, NO_MOVE, true, extension);
+                game.unmakeNullMove(ui);
+                if (
+                    eval.score >= beta && eval.score != NO_EVAL // && eval.score < 1000
+                ) {
+                    return eval;
+                }
+            }
+        }
+        // Futility pruning (Slows down? -> staticev instead of qsearch?)
+        // if (depth == 1 && !game.isCheck) {
+        //     int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
+        //     if (qEv != NO_EVAL && qEv + FUTILITY_MARGIN < alpha) {
+        //         vector<u32> nonQuietMoves;
+        //         for (auto move : moves) {
+        //             if (!isQuietMove(move, game.whiteToMove, game.board)) {
+        //                 nonQuietMoves.push_back(move);
+        //             }
+        //         }
+        //         if (nonQuietMoves.empty()) {
+        //             return Evaluation(qEv, NO_MOVE);
+        //         }
+        //         moves = nonQuietMoves;
+        //     }
+        // }
 
         orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
@@ -244,17 +245,14 @@ namespace Search {
             if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
                 // Late move reduction: reduce more very bad moves?
                 auto unmakeInfo = game.makeMove(move);
-                eval = searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
-                eval.score = -eval.score;
+                eval = -searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
                 if (eval.score > alpha) {
-                    eval = searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
-                    eval.score = -eval.score;
+                    eval = -searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
                 }
                 game.unmakeMove(move, unmakeInfo);
             } else {
                 auto unmakeInfo = game.makeMove(move);
-                eval = searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
-                eval.score = -eval.score;
+                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
                 game.unmakeMove(move, unmakeInfo);
             }
 
@@ -308,8 +306,7 @@ namespace Search {
         if (game.whiteToMove) {
             return searchEval<true>(game, depth, alpha, beta);
         } else {
-            auto eval = searchEval<true>(game, depth, -beta, -alpha);
-            eval.score = -eval.score;
+            auto eval = -searchEval<true>(game, depth, -beta, -alpha);
             return eval;
         }
     }
@@ -326,6 +323,37 @@ namespace Search {
         return eval;
     }
 
+    SearchResult searchDepth(Game &game, int depth) {
+        startTime = chrono::high_resolution_clock::now();
+        timer_ms = 0;
+        bestRootEval = NO_EVAL;
+        bestRootMove = NO_MOVE;
+
+        Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
+        for (int d = 1; d <= depth; d++) {
+            int alpha = (d > 2) ? eval.score - 50 : -INF;
+            int beta = (d > 2) ? eval.score + 50 : INF;
+            bool found = false;
+
+            // Aspiration windows (Direct research for now -> Could experiment with more levels)
+            for (int i = 0; i <= 1 && !found; i++) {
+                if (i == 1) {
+                    alpha = -INF;
+                    beta = INF;
+                }
+
+                eval = searchEval(game, d, alpha, beta);
+                if (eval.score < beta && eval.score > alpha) {
+                    found = true;
+                }
+            }
+            // eval = searchEval(game, d, alpha, beta);
+        }
+        int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
+
+        return SearchResult(eval, depth, nodesVisited + qnodesVisited, qnodesVisited, time);
+    }
+
     SearchResult search(Game &game, int time_ms) {
         startTime = chrono::high_resolution_clock::now();
         timer_ms = time_ms;
@@ -336,12 +364,11 @@ namespace Search {
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
 
-        bool timedOut = false;
         int depth = 1;
         Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
         while (true) {
-            int alpha = (depth > 2) ? eval.score - 30 : -INF;
-            int beta = (depth > 2) ? eval.score + 30 : INF;
+            int alpha = (depth > 2) ? eval.score - 50 : -INF;
+            int beta = (depth > 2) ? eval.score + 50 : INF;
             bool found = false;
 
             // Aspiration windows (Direct research for now -> Could experiment with more levels)
@@ -353,7 +380,6 @@ namespace Search {
 
                 eval = searchEval(game, depth, alpha, beta);
                 if (timeOver()) {
-                    timedOut = true;
                     break;
                 }
                 if (eval.score < beta && eval.score > alpha) {
@@ -361,7 +387,6 @@ namespace Search {
                 }
             }
             if (timeOver()) {
-                timedOut = true;
                 break;
             }
 

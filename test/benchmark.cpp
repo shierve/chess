@@ -8,7 +8,22 @@ using namespace std;
 struct TestPosition {
     string fen;
     string id;
-    vector<string> bestMoves;
+    vector<u32> bestMoves;
+    vector<u32> avoidMoves;
+
+    bool isCorrect(u32 move) {
+        for (auto bestMove : bestMoves) {
+            if (bestMove == move) {
+                return true;
+            }
+        }
+        for (auto avoidMove : avoidMoves) {
+            if (avoidMove == move) {
+                return false;
+            }
+        }
+        return bestMoves.empty();
+    }
 };
 
 vector<string> tokenize(string s) {
@@ -41,7 +56,6 @@ vector<string> tokenize(string s) {
 
 TestPosition parseEPD(string epd) {
     // FEN
-
     string fen = "";
     int i = 0;
     while (epd[i] != ' ') {
@@ -69,7 +83,6 @@ TestPosition parseEPD(string epd) {
     i++;
 
     // TOKENS
-
     string rest = "";
     while (i < epd.size()) {
         rest += epd[i];
@@ -97,6 +110,19 @@ TestPosition parseEPD(string epd) {
             break;
         }
     }
+    // find token am
+    vector<string> avoidMoves;
+    for (int i = 0; i < tokens.size(); i++) {
+        if (tokens[i] == "am") {
+            avoidMoves.push_back(tokens[i + 1]);
+            i++;
+            while (i + 2 < tokens.size() && tokens[i + 1] == ",") {
+                avoidMoves.push_back(tokens[i + 2]);
+                i += 2;
+            }
+            break;
+        }
+    }
     // hmvc 0; fmvn 1;
     string hmvc = "0";
     string fmvn = "1";
@@ -110,7 +136,35 @@ TestPosition parseEPD(string epd) {
 
     fen += " " + hmvc + " " + fmvn;
 
-    return {fen, id, bestMoves};
+    // Parse moves
+    vector<u32> bestMovesU32;
+    for (string bestMove : bestMoves) {
+        u32 move = getMoveFromSan(Game::fromFEN(fen), bestMove);
+        if (move == NO_MOVE) {
+            cout << "********************" << endl;
+            cout << "PARSE ERROR: " << endl;
+            cout << "  - ID: " << id << endl;
+            cout << "  - FEN: " << fen << endl;
+            cout << "  - Move: " << bestMove << endl;
+            cout << "********************" << endl;
+        }
+        bestMovesU32.push_back(move);
+    }
+    vector<u32> avoidMovesU32;
+    for (string avoidMove : avoidMoves) {
+        u32 move = getMoveFromSan(Game::fromFEN(fen), avoidMove);
+        if (move == NO_MOVE) {
+            cout << "********************" << endl;
+            cout << "PARSE ERROR: " << endl;
+            cout << "  - ID: " << id << endl;
+            cout << "  - FEN: " << fen << endl;
+            cout << "  - Move: " << avoidMove << endl;
+            cout << "********************" << endl;
+        }
+        avoidMovesU32.push_back(move);
+    }
+
+    return {fen, id, bestMovesU32, avoidMovesU32};
 }
 
 void updateProgressBar(int progress) {
@@ -129,7 +183,8 @@ void updateProgressBar(int progress) {
     std::cout << "] " << std::setw(3) << progress << "%\r" << std::flush;
 }
 
-void testFile(string filename, int msPerLine = 1000, bool logAll = false, bool bar = true) {
+void testFile(string filename, int msPerLine = 1000, bool logAll = false) {
+    bool bar = !logAll; // progress bar
     cout << "Testing " << filename << endl;
     string path = __FILE__;
     ifstream file(path.substr(0, path.find_last_of("/")) + "/" + filename);
@@ -148,36 +203,22 @@ void testFile(string filename, int msPerLine = 1000, bool logAll = false, bool b
 
     for (auto testPosition : testPositions) {
         Game game = Game::fromFEN(testPosition.fen);
-        vector<u32> bestMoves;
-        for (string bestMove : testPosition.bestMoves) {
-            u32 move = getMoveFromSan(game, bestMove);
-            if (move == NO_MOVE) {
-                cout << "********************" << endl;
-                cout << "PARSE ERROR: " << endl;
-                cout << "  - ID: " << testPosition.id << endl;
-                cout << "  - FEN: " << testPosition.fen << endl;
-                cout << "  - Move: " << bestMove << endl;
-                cout << "********************" << endl;
-            }
-            bestMoves.push_back(move);
-        }
         Transposition::table.clear();
         auto s = Search::search(game, msPerLine);
         results.push_back(s);
-        bool c = false;
-        for (auto move : bestMoves) {
-            if (move == s.eval.bestMove) {
-                c = true;
-            }
-        }
+
+        bool c = testPosition.isCorrect(s.eval.bestMove);
         if (c) {
             correct++;
             if (logAll) cout << testPosition.id << " OK" << endl;
         } else if (logAll) {
             cout << testPosition.id << " FAIL" << endl;
             cout << "  - Expected: ";
-            for (auto move : bestMoves) {
+            for (auto move : testPosition.bestMoves) {
                 cout << getSanMove(game, move) << " ";
+            }
+            for (auto move : testPosition.avoidMoves) {
+                cout << "!" << getSanMove(game, move) << " ";
             }
             cout << endl;
             cout << "  - Got: " << getSanMove(game, s.eval.bestMove) << endl;
@@ -193,12 +234,75 @@ void testFile(string filename, int msPerLine = 1000, bool logAll = false, bool b
     cout << "Percentage: " << (float)correct / total * 100 << "%" << endl;
 }
 
+void puzzleBenchmark() {
+    // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
+    Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0");
+    auto start = chrono::high_resolution_clock::now();
+    auto search = Search::search(game, 10000);
+    auto stop = chrono::high_resolution_clock::now();
+    Evaluation eval = search.eval;
+    auto moves = Transposition::bestMoves(game);
+    assert(eval.score == whiteMateIn(4));
+    cout << "Puzzle Benchmark time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
+}
+
+void puzzleBenchmark2() {
+    // Solution: [M3] g7g8n b6b5 g8e7 a3b4 e7c6
+    Game game = Game::fromFEN("5B2/6P1/1p6/8/1N6/kP6/2K5/8 w - - 0 1");
+    auto start = chrono::high_resolution_clock::now();
+    // auto search = Search::search(game, 10000);
+    auto search = Search::searchDepth(game, 6);
+    auto stop = chrono::high_resolution_clock::now();
+    Evaluation eval = search.eval;
+    assert(eval.score == whiteMateIn(3));
+}
+
+void kaufman1Benchmark() {
+    // Best move e4f6 (Nf6+)
+    Game game = Game::fromFEN("1rbq1rk1/p1b1nppp/1p2p3/8/1B1pN3/P2B4/1P3PPP/2RQ1R1K w - - 0 1");
+    auto r = Search::searchDepth(game, 10);
+    cout << "----- Kaufman 1 Benchmark -----" << endl;
+    cout << "Score: " << r.eval.score << endl;
+    cout << "Best move: " << moveString(r.eval.bestMove) << endl;
+    cout << "Nodes: " << r.nodes << endl;
+    cout << "qNodes: " << r.qnodes << endl;
+    cout << "Time: " << r.time << "ms" << endl;
+    cout << "NPS: " << r.nodes / (r.time / 1000) << endl;
+    cout << "------------------------------" << endl;
+
+    /* TIMES:
+        V7: 49932ms
+        Fixed Null move pruning:
+            Score: 379
+            Best move: e4f6
+            Nodes: 42871967
+            qNodes: 22610055
+            Time: 29549ms
+            NPS: 1478343
+    */
+
+}
+
 int main() {
     Masks::init();
     M42::init();
     Zobrist::init();
 
-    // testFile("test-suites/winatchess.txt", 2500);
-    // testFile("test-suites/ERET.txt", 2500, true, false);
-    testFile("test-suites/sbd.txt", 1000, true, false);
+    // testFile("test-suites/winatchess.epd", 2500);
+    // testFile("test-suites/ERET.epd", 2500, true);
+    // testFile("test-suites/sbd.epd", 1000, true);
+    // testFile("test-suites/kaufman.epd", 2500, true);
+
+
+    kaufman1Benchmark();
+    // puzzleBenchmark();
+    // puzzleBenchmark2();
 }
+
+/*
+
+Kaufman:
+    - 18(2500) 18(5000)
+
+
+*/

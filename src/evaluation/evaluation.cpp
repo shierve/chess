@@ -15,6 +15,12 @@ struct Evaluation {
     u32 bestMove;
 
     Evaluation(int score, u32 bestMove) : score(score), bestMove(bestMove) {}
+    Evaluation() : score(NO_EVAL), bestMove(NO_MOVE) {}
+
+    Evaluation operator-() {
+        score = -score;
+        return *this;
+    }
 };
 
 template<bool isWhite>
@@ -334,28 +340,30 @@ bool insufficientMaterial(const Board &board) {
 
 // Evaluates if there is too little material to apply null move pruning
 bool noNullMove(const Game &game) {
-    return game.piecePhase <= 8;
+    if(game.piecePhase <= 8) return true;
+    if (game.whiteToMove) {
+        int pieces = countSetBits(game.board.WRook | game.board.WQueen | game.board.WKnight | game.board.WBishop);
+        if (pieces <= 2) return true;
+    } else {
+        int pieces = countSetBits(game.board.BRook | game.board.BQueen | game.board.BKnight | game.board.BBishop);
+        if (pieces <= 2) return true;
+    }
+    return false;
 }
 
 bool noDelta(const Game &game) {
-    return game.piecePhase <= 12;
-    // int totalPiecesW = countSetBits(board.WKnight | board.WBishop | board.WRook | board.WQueen);
-    // if (totalPiecesW <= 3) return true;
-    // int totalPiecesB = countSetBits(board.BKnight | board.BBishop | board.BRook | board.BQueen);
-    // if (totalPiecesB <= 3) return true;
-    // return false;
+    if (game.piecePhase <= 10) return true;
+    int totalPiecesW = countSetBits(game.board.WKnight | game.board.WBishop | game.board.WRook | game.board.WQueen);
+    if (totalPiecesW <= 3) return true;
+    int totalPiecesB = countSetBits(game.board.BKnight | game.board.BBishop | game.board.BRook | game.board.BQueen);
+    if (totalPiecesB <= 3) return true;
+    return false;
 }
 
 bool isQuietMove(const u32 &move, const bool &white, const Board &board) {
-    u16 pieceMoved = Move::pieceMoved(move);
-    u16 pieceCaptured = Move::pieceCaptured(move);
-    if (pieceCaptured) return false;
-    if (pieceMoved == PAWN) {
-        if (Move::promotedTo(move) != NO_PIECE) return false;
-        u16 to = Move::to(move);
-        if (pawnCaptures(white, to, board.BKing)) return false;
-        return true;
-    }
+    if (Move::pieceCaptured(move)) return false;
     if (Move::isCheck(move)) return false;
+    if (Move::promotedTo(move)) return false;
+    if (Move::isEvasion(move)) return false;
     return true;
 }

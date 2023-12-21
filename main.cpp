@@ -31,6 +31,7 @@ void puzzleBenchmark() {
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
     // Game game = Game::fromFEN("6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1"); // M5
     Game game = Game::fromFEN("4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 0"); // M4
+    // Game game = Game::fromFEN("5B2/6P1/1p6/8/1N6/kP6/2K5/8 w - - 0 1"); // M3 Not 4
     // Game game = Game::fromFEN("8/7K/8/8/8/8/R7/7k w - - 0 1"); // M8
     printPosition(game);
     auto start = chrono::high_resolution_clock::now();
@@ -72,7 +73,7 @@ void play() {
 }
 
 void searchTest() {
-    Game game = Game::fromFEN("r1b1k1nr/pppp1ppp/3bpn2/1B6/4P2q/P1NP3N/1PP2PPP/R1BQ1RK1 b kq - 2 8");
+    Game game = Game::fromFEN("5B2/6P1/1p6/8/1N6/kP6/2K5/8 w - - 0 1");
     printBoard(game);
     printPosition(game);
 

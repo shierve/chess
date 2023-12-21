@@ -219,8 +219,25 @@ string getSanMove(Game game, const u32 &move) {
 u32 getMoveFromSan(Game game, string san) {
     auto moves = Movegen::getMoves(game);
     for (u32 move : moves) {
-        if (getSanMove(game, move) == san) {
+        string sanMove = getSanMove(game, move);
+        if (sanMove == san) {
             return move;
+        }
+        if (sanMove[sanMove.size() - 1] == '+') {
+            sanMove = sanMove.substr(0, sanMove.size() - 1);
+            if (sanMove == san) {
+                return move;
+            }
+        }
+        if (Move::promotedTo(move)) {
+            // Try Without '='
+            string sanMove2 = "";
+            for (int i = 0; i < sanMove.size(); i++) {
+                if (sanMove[i] != '=') sanMove2 += sanMove[i];
+            }
+            if (sanMove2 == san) {
+                return move;
+            }
         }
     }
     return NO_MOVE;

@@ -345,6 +345,5 @@ int main() {
     zobristTests();
     puzzleBenchmark();
     auto stop = chrono::high_resolution_clock::now();
-
     cout << "All tests passed in " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms!" << endl;
 }

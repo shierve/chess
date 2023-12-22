@@ -6,7 +6,7 @@
 using namespace std;
 
 void evalTest() {
-    Game game = Game::fromFEN("1rbq1rk1/p1b1nppp/1p2p3/8/1B1pN3/P2B4/1P3PPP/2RQ1R1K w - - 0 1");
+    Game game = Game::fromFEN("2r2rk1/1bqnbpp1/1p1ppn1p/pP6/N1P1P3/P2B1N1P/1B2QPP1/R2R2K1 b - - 0 1");
     // game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
@@ -108,9 +108,9 @@ void tst() {
 int main() {
     init(false);
 
-    evalTest();
+    // evalTest();
     // puzzleBenchmark();
-    // play();
+    play();
     // tst();
     // cout << "----------" << endl;
     // searchTest();

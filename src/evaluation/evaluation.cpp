@@ -43,26 +43,26 @@ const int kingAttackersWeights[7] = {0, 0, 20, 20, 40, 80, 0};
 const int kingAttackTable[9] = {0, 0, 50, 75, 88, 94, 97, 99, 99};
 
 // BONUS
-const S PASSED_PAWN_BONUS[8] = {S(0), S(5, 7), S(10, 13), S(20, 25), S(35, 50), S(60, 75), S(130, 150), S(0)};
+const S PASSED_PAWN_BONUS[8] = {S(0), S(5, 7), S(10, 13), S(20, 25), S(35, 50), S(60, 75), S(70, 100), S(0)};
 const S KNIGHT_MOBILITY = S(2);
-const S BISHOP_MOBILITY = S(2, 1);
+const S BISHOP_MOBILITY = S(3, 2);
 const S QUEEN_MOBILITY = S(1);
-const S ROOK_MOBILITY_FILE = S(3, 1);
+const S ROOK_MOBILITY_FILE = S(3, 2);
 const S ROOK_MOBILITY_RANK = S(2);
 const S ROOK_ON_SOPEN_FILE = S(5, 2);
 const S ROOK_ON_OPEN_FILE = S(10, 2);
 const S DOUBLED_ROOKS = S(10);
-const S ROOK_BEHIND_PASSED = S(5, 20);
+const S ROOK_BEHIND_PASSED = S(10, 20);
 const S KING_PAWN_SHIELD = S(15, 3);
 const S DEFENDED_PAWN = S(5, 10);
 const S PAWN_DEFENDED_PIECE = S(5, 20);
 const S BISHOP_PAIR = S(10, 20);
 
 // PENALTIES
-const S OPEN_FILES_AROUND_KING[] = {0, S(-20, 0), S(-45, 0), S(-90, -5)};
+const S OPEN_FILES_AROUND_KING[] = {0, S(-20, -5), S(-45, -10), S(-100, -15)};
 const S ISOLATED_PAWN = S(-15, -10);
-const S DOUBLED_PAWN = S(-10, -15);
-const S KING_WEAK_SQUARE = S(-15, -5);
+const S DOUBLED_PAWN = S(-10, -30);
+const S KING_WEAK_SQUARE = S(-40, -15);
 const S KNIGHT_PAIR = S(-10, -20);
 
 S evalKnight(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &doubleAttacked, int &kingAttackers, int &kingAttackersWeight, const u64 &enemyKingRing) {
@@ -291,8 +291,8 @@ int staticEvaluation(const Game &g, const Board &board, const bool &white) {
             & attackedByBlack[QUEEN] | attackedByBlack[KING] | ~attackedByBlack[0];
 
         // King safety
-        whiteScore += KING_WEAK_SQUARE * countSetBits(whiteWeak & whiteKingRing);
-        blackScore += KING_WEAK_SQUARE * countSetBits(blackWeak & blackKingRing);
+        // whiteScore += KING_WEAK_SQUARE * countSetBits(whiteWeak & whiteKingRing);
+        // blackScore += KING_WEAK_SQUARE * countSetBits(blackWeak & blackKingRing);
         whiteScore += KING_WEAK_SQUARE * countSetBits(whiteWeak & attackedByWhite[KING]);
         blackScore += KING_WEAK_SQUARE * countSetBits(blackWeak & attackedByBlack[KING]);
 

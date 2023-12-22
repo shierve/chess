@@ -52,8 +52,22 @@ namespace Search {
         return timedOver;
     }
 
+    // Checks for a single repetition
+    bool isRepetition(const Game &g) {
+        if (g.history.size() >= 2) {
+            int repetitions = 0;
+            int size = g.history.size();
+            for (int i = 2; i <= g.halfMoveClock; i+=2) {
+                if (g.history[size - i] == g.zobristHash) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Checks for actual threefold repetition
     bool isThreefoldRepetition(const Game &g) {
-        // Should check for just 1 repetition?
         if (g.history.size() >= 2) {
             int repetitions = 0;
             int size = g.history.size();
@@ -170,9 +184,9 @@ namespace Search {
     }
 
     template<bool IsRoot>
-    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE, bool nullMove = false, int extension = 0) {
+    Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, bool pv = true, const u32 &lastMove = NO_MOVE, bool nullMove = false, int extension = 0) {
         if (timeOver()) return Evaluation(NO_EVAL, NO_MOVE);
-        if (isThreefoldRepetition(game)) return Evaluation(DRAW, NO_MOVE);
+        if (isRepetition(game)) return Evaluation(DRAW, NO_MOVE);
         if (game.halfMoveClock >= 100) return Evaluation(DRAW, NO_MOVE);
         if (insufficientMaterial(game.board)) return Evaluation(DRAW, NO_MOVE);
         // Transposition table
@@ -207,10 +221,10 @@ namespace Search {
             return eval;
         }
         // Null move pruning (Evaluate if worth it)
-        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !IsRoot) {
+        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !pv && !IsRoot) {
             if (not noNullMove(game)) {
                 auto ui = game.makeNullMove();
-                Evaluation eval = -searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -beta + 1, NO_MOVE, true, extension);
+                Evaluation eval = -searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -beta + 1, false, NO_MOVE, true, extension);
                 game.unmakeNullMove(ui);
                 if (
                     eval.score >= beta && eval.score != NO_EVAL // && eval.score < 1000
@@ -242,17 +256,21 @@ namespace Search {
         for (const auto &move : moves) {
             i++;
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
-            if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
-                // Late move reduction: reduce more very bad moves?
+            if (i == 1) {
                 auto unmakeInfo = game.makeMove(move);
-                eval = -searchEval<false>(game, depth - 2, -beta, -alpha, move, false, extension);
-                if (eval.score > alpha) {
-                    eval = -searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
-                }
+                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, true, move, false, extension);
                 game.unmakeMove(move, unmakeInfo);
             } else {
+                int reduce = 1;
+                if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
+                    // Late move reduction: reduce more very bad moves?
+                    reduce = 2;
+                }
                 auto unmakeInfo = game.makeMove(move);
-                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, move, false, extension);
+                eval = -searchEval<false>(game, depth - reduce, -alpha - 1, -alpha, false, move, false, extension);
+                if (eval.score > alpha && eval.score < beta) {
+                    eval = -searchEval<false>(game, depth - 1, -beta, -alpha, false, move, false, extension);
+                }
                 game.unmakeMove(move, unmakeInfo);
             }
 
@@ -304,9 +322,9 @@ namespace Search {
             }
         }
         if (game.whiteToMove) {
-            return searchEval<true>(game, depth, alpha, beta);
+            return searchEval<true>(game, depth, alpha, beta, true);
         } else {
-            auto eval = -searchEval<true>(game, depth, -beta, -alpha);
+            auto eval = -searchEval<true>(game, depth, -beta, -alpha, true);
             return eval;
         }
     }

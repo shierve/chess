@@ -279,6 +279,13 @@ void kaufman1Benchmark() {
             qNodes: 22610055
             Time: 29549ms
             NPS: 1478343
+        PVS:
+            Score: 103
+            Best move: e4f6
+            Nodes: 17918576
+            qNodes: 9291218
+            Time: 10357ms
+            NPS: 1791857
     */
 
 }
@@ -291,12 +298,11 @@ int main() {
     // testFile("test-suites/winatchess.epd", 2500);
     // testFile("test-suites/ERET.epd", 2500, true);
     // testFile("test-suites/sbd.epd", 1000, true);
-    // testFile("test-suites/kaufman.epd", 2500, true);
-
+    // testFile("test-suites/kaufman.epd", 5000, true);
 
     kaufman1Benchmark();
-    // puzzleBenchmark();
-    // puzzleBenchmark2();
+    puzzleBenchmark();
+    puzzleBenchmark2();
 }
 
 /*

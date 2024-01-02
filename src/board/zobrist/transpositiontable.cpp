@@ -5,6 +5,8 @@
 #include <unordered_map>
 #include <list>
 
+
+
 // 24 bytes per entry
 struct TranspositionEntry {
     u64 zobristKey;
@@ -13,53 +15,96 @@ struct TranspositionEntry {
     u32 bestMove;
     bool exact;
     bool upperBound;
+
+    TranspositionEntry(const u64 &zobristKey, const int &score, const int &depth, const u32 &bestMove, bool exact, bool upperBound = false) : zobristKey(zobristKey), score(score), depth(depth), bestMove(bestMove), exact(exact), upperBound(upperBound) {}
+    TranspositionEntry() : zobristKey(0), score(NO_EVAL), depth(0), bestMove(NO_MOVE), exact(false), upperBound(false) {}
 };
 
 class TranspositionTable {
     private:
-        static const size_t maxSize = 20000000; // 24bytes * 20M = 480MB
-        std::unordered_map<uint64_t, std::list<TranspositionEntry>::iterator> table;
-        std::list<TranspositionEntry> entryList;
+        static const int size = 1 << 25;
+        TranspositionEntry entries[size];
+
+        int index(const u64 &zobristKey) const {
+            return zobristKey & 0x1FFFFFF;
+        }
     public:
+        TranspositionTable() {
+            clear();
+        }
+
         void updateEntry(const u64 &zobristKey, const int &score, const int &depth, const u32 &bestMove, bool exact, bool upperBound = false) {
-            auto it = table.find(zobristKey);
+            int i = index(zobristKey);
+            TranspositionEntry* entry = &entries[i];
 
-            if (it != table.end()) {
-                if (it->second->depth < depth || (it->second->depth == depth && it->second->exact == false)) {
-                    it->second->score = score;
-                    it->second->depth = depth;
-                    it->second->bestMove = bestMove;
-                    it->second->exact = exact;
-                    it->second->upperBound = upperBound;
-                };
-                entryList.splice(entryList.begin(), entryList, it->second);
-            } else {
-                if (table.size() >= maxSize) {
-                    // clear 5% of the table
-                    // cout << "clearing table" << endl;
-                    // for (int i = 0; i < maxSize * 0.05; i++) {
-                    auto last = entryList.end();
-                    --last;
-                    table.erase(last->zobristKey);
-                    entryList.pop_back();
-                    // }
-                    // table.clear();
-                    // cout << "table cleared" << endl;
-                }
-
-                entryList.push_front({zobristKey, score, depth, bestMove, exact, upperBound});
-                table[zobristKey] = entryList.begin();
+            if ((*entry).zobristKey == 0) {
+                (*entry).zobristKey = zobristKey;
+                (*entry).score = score;
+                (*entry).depth = depth;
+                (*entry).bestMove = bestMove;
+                (*entry).exact = exact;
+                (*entry).upperBound = upperBound;
+            } else if ((*entry).depth < depth || ((*entry).depth == depth && (*entry).exact == false)) {
+                (*entry).zobristKey = zobristKey;
+                (*entry).score = score;
+                (*entry).depth = depth;
+                (*entry).bestMove = bestMove;
+                (*entry).exact = exact;
+                (*entry).upperBound = upperBound;
             }
         }
 
         const TranspositionEntry* getEntry(const u64 &zobristKey) const {
-            auto it = table.find(zobristKey);
-            return (it != table.end()) ? &(*(it->second)) : nullptr;
+            int i = index(zobristKey);
+            auto entry = &entries[i];
+            return (*entry).zobristKey == zobristKey ? entry : nullptr;
         }
 
         void clear() {
-            table.clear();
-            entryList.clear();
+            for (int i = 0; i < size; i++) {
+                entries[i] = TranspositionEntry();
+            }
+        }
+};
+
+struct EvalEntry {
+    u64 zobristKey;
+    int score;
+
+    EvalEntry(const u64 &zobristKey, const int &score) : zobristKey(zobristKey), score(score) {}
+    EvalEntry() : zobristKey(0), score(NO_EVAL) {}
+};
+
+class EvalTable {
+    private:
+        static const int size = 1 << 25;
+        EvalEntry entries[size];
+
+        int index(const u64 &zobristKey) const {
+            return zobristKey & 0x1FFFFFF;
+        }
+    public:
+        EvalTable() {
+            clear();
+        }
+
+        void updateEntry(const u64 &zobristKey, const int &score) {
+            int i = index(zobristKey);
+            EvalEntry* entry = &entries[i];
+            (*entry).zobristKey = zobristKey;
+            (*entry).score = score;
+        }
+
+        const EvalEntry* getEntry(const u64 &zobristKey) const {
+            int i = index(zobristKey);
+            auto entry = &entries[i];
+            return (*entry).zobristKey == zobristKey ? entry : nullptr;
+        }
+
+        void clear() {
+            for (int i = 0; i < size; i++) {
+                entries[i] = EvalEntry();
+            }
         }
 };
 
@@ -70,6 +115,7 @@ struct TranspositionLookup {
 
 namespace Transposition {
     TranspositionTable table;
+    EvalTable evalTable;
 
     TranspositionLookup lookup(const u64 &zobristKey, const int &depth, const int &alpha, const int &beta) {
         auto transpositionEntry = Transposition::table.getEntry(zobristKey);

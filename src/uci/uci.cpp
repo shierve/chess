@@ -7,7 +7,7 @@
 using namespace std;
 
 const int DEFAULT_TIME = 2500;
-const string NAME = "SCv6-2500ms";
+const string NAME = "SCv8-2500ms";
 
 namespace UCI {
     vector<string> readCommand() {

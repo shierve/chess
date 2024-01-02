@@ -65,7 +65,9 @@ namespace Play {
                 this->lastMove = NO_MOVE;
             }
             u32 makeMove(Game g, bool isRetry = false) {
-                SearchResult search = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
+                auto hist = g.history;
+                g.history = {};
+                SearchResult search;
                 u32 move;
                 if (isRetry) {
                     cout << endl;
@@ -85,6 +87,7 @@ namespace Play {
                 this->lastNodes = search.nodes;
                 this->lastqNodes = search.qnodes;
                 this->lastMove = move;
+                g.history = hist;
                 return move;
             }
             void logMove(const Game &g, u32 move, int time) {

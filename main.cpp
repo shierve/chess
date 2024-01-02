@@ -106,7 +106,7 @@ void tst() {
 }
 
 int main() {
-    init(false);
+    init(true);
 
     // evalTest();
     // puzzleBenchmark();

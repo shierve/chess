@@ -59,8 +59,15 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high, vect
     }
 }
 
+const int BEST_MOVE = 100000;
+const int PROMOTED_QUEEN = 10000;
 const int WINNING_CAPTURE = 2000;
 const int LOSING_CAPTURE = 100;
+const int KILLER_MOVE = 2000;
+const int LAST_SQUARE_CAPTURE = 500;
+const int CASTLE = 500;
+const int SAFE_CHECK = 500;
+const int BASE_MOVE = 50;
 
 void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const array<u32, 2> &killerMoves = {}, const int (&history)[2][7][64] = {}) {
     vector<int> ratings;
@@ -77,7 +84,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
         int pieceMoved = Move::pieceMoved(move);
         int pieceCaptured = Move::pieceCaptured(move);
         if (move == bestMove) {
-            ratings.push_back(100000);
+            ratings.push_back(BEST_MOVE);
             continue;
         }
         int see = 0;
@@ -90,13 +97,13 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
                 rating += WINNING_CAPTURE + see;
             }
             if (to == lastSquare) {
-                rating += 500;
+                rating += LAST_SQUARE_CAPTURE;
             }
         } else {
             if (isKillerMove(move, killerMoves)) {
-                rating += 2500;
+                rating += KILLER_MOVE;
             }
-            rating += history[game.whiteToMove ? 1 : 0][pieceMoved][to];
+            rating += history[game.whiteToMove ? 1 : 0][pieceMoved][to] / 100;
             if (SQUARE_BB[to] & enemyPawnSees) {
                 rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {
@@ -105,12 +112,12 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
         }
         if (pieceMoved == PAWN) {
             if (Move::promotedTo(move) == QUEEN && safe) {
-                rating += 10000;
+                rating += PROMOTED_QUEEN;
             }
         }
         if (pieceMoved == KING) {
             if (abs(to - from) == 2) {
-                rating += 500;
+                rating += CASTLE;
             }
         } else {
             // Take phase into account?
@@ -118,13 +125,11 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
             rating += toScore - fromScore;
 
-            rating += 50;
+            rating += BASE_MOVE;
         }
         if (Move::isCheck(move)) {
-            if (safe) { // safe check
-                rating += 500;
-            } else if (see >= 0) { // winning check
-                rating += 500;
+            if (safe || see >= 0) { // safe check
+                rating += SAFE_CHECK;
             }
         }
         ratings.push_back(rating);

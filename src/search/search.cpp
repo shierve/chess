@@ -86,7 +86,7 @@ namespace Search {
     void killerMove(const u32 &move, const int &depth, const int &color) {
         if (Move::pieceCaptured(move)) return;
         killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
-        history[color][Move::pieceMoved(move)][Move::to(move)] += 1 << depth;
+        history[color][Move::pieceMoved(move)][Move::to(move)] += depth * depth;
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
@@ -314,13 +314,6 @@ namespace Search {
             killerMoves[i][0] = 0;
             killerMoves[i][1] = 0;
         }
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 7; j++) {
-                for (int k = 0; k < 64; k++) {
-                    history[i][j][k] = 0;
-                }
-            }
-        }
         if (game.whiteToMove) {
             return searchEval<true>(game, depth, alpha, beta, true);
         } else {
@@ -346,6 +339,14 @@ namespace Search {
         timer_ms = 0;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
+
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 7; j++) {
+                for (int k = 0; k < 64; k++) {
+                    history[i][j][k] = 0;
+                }
+            }
+        }
 
         Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
         for (int d = 1; d <= depth; d++) {
@@ -381,6 +382,14 @@ namespace Search {
         timedOver = false;
         bestRootEval = NO_EVAL;
         bestRootMove = NO_MOVE;
+
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 7; j++) {
+                for (int k = 0; k < 64; k++) {
+                    history[i][j][k] = 0;
+                }
+            }
+        }
 
         int depth = 1;
         Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);

@@ -43,7 +43,7 @@ const int kingAttackersWeights[7] = {0, 0, 20, 20, 40, 80, 0};
 const int kingAttackTable[9] = {0, 0, 50, 75, 88, 94, 97, 99, 99};
 
 // BONUS
-const S PASSED_PAWN_BONUS[8] = {S(0), S(5, 7), S(10, 13), S(20, 25), S(35, 50), S(60, 75), S(70, 100), S(0)};
+const S PASSED_PAWN_BONUS[8] = {S(0), S(10), S(20, 25), S(40, 45), S(60, 70), S(90, 100), S(100, 120), S(0)};
 const S KNIGHT_MOBILITY = S(2);
 const S BISHOP_MOBILITY = S(3, 2);
 const S QUEEN_MOBILITY = S(1);
@@ -170,6 +170,9 @@ S evalPawn(
 }
 
 int staticEvaluation(const Game &g, const Board &board, const bool &white) {
+    auto tt = Transposition::evalTable.getEntry(g.zobristHash);
+    if (tt != nullptr) return tt->score;
+
     u64 whitePawnsSee = pawnSees(true, board.WPawn);
     u64 blackPawnsSee = pawnSees(false, board.BPawn);
 
@@ -313,6 +316,7 @@ int staticEvaluation(const Game &g, const Board &board, const bool &white) {
 
     S s = (whiteScore + whitePieceScore) - (blackScore + blackPieceScore);
     int score = white ? s.score(g.phase) : -s.score(g.phase);
+    Transposition::evalTable.updateEntry(g.zobristHash, score);
     return score;
 }
 

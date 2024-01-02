@@ -295,6 +295,12 @@ int main() {
     M42::init();
     Zobrist::init();
 
+    // tt size
+    int tt_Size = sizeof(Transposition::table);
+    int et_Size = sizeof(Transposition::evalTable);
+    cout << "TT size: " << tt_Size / (1024*1024) << " MB" << endl;
+    cout << "ET size: " << et_Size / (1024*1024) << " MB" << endl;
+
     // testFile("test-suites/winatchess.epd", 2500);
     // testFile("test-suites/ERET.epd", 2500, true);
     // testFile("test-suites/sbd.epd", 1000, true);

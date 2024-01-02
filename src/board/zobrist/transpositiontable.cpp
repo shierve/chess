@@ -5,9 +5,9 @@
 #include <unordered_map>
 #include <list>
 
+const int SIZE = 1 << 25;
+const int MASK = SIZE - 1;
 
-
-// 24 bytes per entry
 struct TranspositionEntry {
     u64 zobristKey;
     int score;
@@ -22,11 +22,10 @@ struct TranspositionEntry {
 
 class TranspositionTable {
     private:
-        static const int size = 1 << 25;
-        TranspositionEntry entries[size];
+        TranspositionEntry entries[SIZE];
 
         int index(const u64 &zobristKey) const {
-            return zobristKey & 0x1FFFFFF;
+            return zobristKey & MASK;
         }
     public:
         TranspositionTable() {
@@ -61,7 +60,7 @@ class TranspositionTable {
         }
 
         void clear() {
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < SIZE; i++) {
                 entries[i] = TranspositionEntry();
             }
         }
@@ -77,11 +76,10 @@ struct EvalEntry {
 
 class EvalTable {
     private:
-        static const int size = 1 << 25;
-        EvalEntry entries[size];
+        EvalEntry entries[SIZE];
 
         int index(const u64 &zobristKey) const {
-            return zobristKey & 0x1FFFFFF;
+            return zobristKey & MASK;
         }
     public:
         EvalTable() {
@@ -102,7 +100,7 @@ class EvalTable {
         }
 
         void clear() {
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < SIZE; i++) {
                 entries[i] = EvalEntry();
             }
         }

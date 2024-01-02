@@ -103,7 +103,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             if (isKillerMove(move, killerMoves)) {
                 rating += KILLER_MOVE;
             }
-            rating += history[game.whiteToMove ? 1 : 0][pieceMoved][to] / 100;
+            rating += min(history[game.whiteToMove ? 1 : 0][pieceMoved][to] / 10, 1000);
             if (SQUARE_BB[to] & enemyPawnSees) {
                 rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {
@@ -111,7 +111,7 @@ void orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUAR
             }
         }
         if (pieceMoved == PAWN) {
-            if (Move::promotedTo(move) == QUEEN && safe) {
+            if (Move::promotedTo(move) == QUEEN) {
                 rating += PROMOTED_QUEEN;
             }
         }

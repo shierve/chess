@@ -303,11 +303,14 @@ int staticEvaluation(const Game &g, const Board &board, const bool &white) {
         blackScore += whiteKingAttackersWeight * kingAttackTable[whiteKingAttackers] / 100;
 
         // Pawn shield, open files
-        whiteScore += KING_PAWN_SHIELD * Lookup::pawnsShield<true>(whiteKingSquare, board.WPawn);
-        blackScore += KING_PAWN_SHIELD * Lookup::pawnsShield<false>(blackKingSquare, board.BPawn);
-
-        whiteScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(whiteKingSquare, board.WPawn)];
-        blackScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(blackKingSquare, board.BPawn)];
+        if (whiteKingSquare < 16) {
+            whiteScore += KING_PAWN_SHIELD * Lookup::pawnsShield<true>(whiteKingSquare, board.WPawn);
+            whiteScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(whiteKingSquare, board.WPawn)];
+        }
+        if (blackKingSquare > 47) {
+            blackScore += KING_PAWN_SHIELD * Lookup::pawnsShield<false>(blackKingSquare, board.BPawn);
+            blackScore += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(blackKingSquare, board.BPawn)];
+        }
 
         // Tempo
         if (white) whiteScore += S(10);

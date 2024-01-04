@@ -4,7 +4,7 @@
 #include "../utils/utils.cpp"
 
 namespace Move {
-    inline u32 Move(const u16 &from, const u16 &to, const int &pieceMoved, const int &pieceCaptured, const int &promotedTo, const bool &isEnPassant, const bool &isCheck, const bool &isEvasion) {
+    inline u32 Move(const u16 from, const u16 to, const int pieceMoved, const int pieceCaptured, const int promotedTo, const bool isEnPassant, const bool isCheck, const bool isEvasion) {
         return (from) | (to << 6) | (pieceMoved << 12) | (pieceCaptured << 16) | (promotedTo << 20) | (isEnPassant << 24) | (isCheck << 25) | (isEvasion << 26);
     }
 
@@ -99,7 +99,8 @@ class Game {
         Game(const Game &other) :
             board(other.board), whiteToMove(other.whiteToMove), whiteCanCastleKingside(other.whiteCanCastleKingside), whiteCanCastleQueenside(other.whiteCanCastleQueenside),
             blackCanCastleKingside(other.blackCanCastleKingside), blackCanCastleQueenside(other.blackCanCastleQueenside), enPassantSquare(other.enPassantSquare),
-            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), history(other.history), isCheck(other.isCheck)
+            halfMoveClock(other.halfMoveClock), fullMoveNumber(other.fullMoveNumber), zobristHash(other.zobristHash), history(other.history), isCheck(other.isCheck),
+            piecePhase(other.piecePhase), phase(other.phase)
         {}
 
         Game& operator=(const Game& other) {
@@ -116,6 +117,8 @@ class Game {
                 zobristHash = other.zobristHash;
                 history = other.history;
                 isCheck = other.isCheck;
+                piecePhase = other.piecePhase;
+                phase = other.phase;
             }
             return *this;
         }
@@ -398,8 +401,7 @@ class Game {
         // MOVE APPLICATION
 
         void moveSimple(const int &pieceMoved, const u16 &from, const u16 &to, const int &pieceCaptured) {
-            u64 updateBB = SQUARE_BB[from] | SQUARE_BB[to];
-            board.getBitBoard(pieceMoved) ^= updateBB;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
             if (whiteToMove) {
                 zobristHash ^= Zobrist::getWhitePieceHash(pieceMoved, from);
                 zobristHash ^= Zobrist::getWhitePieceHash(pieceMoved, to);
@@ -600,11 +602,10 @@ class Game {
             whiteToMove = !whiteToMove;
             board.resetCombined();
             zobristHash ^= Zobrist::getBlackTurn();
-            if (pCaptured != NO_PIECE) {
-                subPhase(pCaptured);
-            }
             if (pPromoted != NO_PIECE) {
                 calcPhase();
+            } else if (pCaptured != NO_PIECE) {
+                subPhase(pCaptured);
             }
             return unmakeInfo;
         }
@@ -678,11 +679,10 @@ class Game {
                     }
                 }
             }
-            if (pCaptured != NO_PIECE) {
-                addPhase(pCaptured);
-            }
             if (pPromoted != NO_PIECE) {
                 calcPhase();
+            } else if (pCaptured != NO_PIECE) {
+                addPhase(pCaptured);
             }
             board.resetCombined();
         }

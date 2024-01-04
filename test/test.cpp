@@ -217,13 +217,48 @@ void perftTests() {
 }
 
 void zobristTests() {
+    // Test that all zobrist numbers are different
+    vector<u64> zobristNumbers;
+    for (int piece = 1; piece <= 6; piece++) {
+        for (int square = 0; square < 64; square++) {
+            u64 w = Zobrist::getWhitePieceHash(piece, square);
+            assert(!exists(zobristNumbers, w));
+            zobristNumbers.push_back(w);
+            u64 b = Zobrist::getBlackPieceHash(piece, square);
+            assert(!exists(zobristNumbers, b));
+            zobristNumbers.push_back(b);
+        }
+    }
+    u64 z1 = Zobrist::getBlackTurn();
+    assert(!exists(zobristNumbers, z1));
+    zobristNumbers.push_back(z1);
+    u64 z2 = Zobrist::getWhiteCastleKingside();
+    assert(!exists(zobristNumbers, z2));
+    zobristNumbers.push_back(z2);
+    u64 z3 = Zobrist::getWhiteCastleQueenside();
+    assert(!exists(zobristNumbers, z3));
+    zobristNumbers.push_back(z3);
+    u64 z4 = Zobrist::getBlackCastleKingside();
+    assert(!exists(zobristNumbers, z4));
+    zobristNumbers.push_back(z4);
+    u64 z5 = Zobrist::getBlackCastleQueenside();
+    assert(!exists(zobristNumbers, z5));
+    zobristNumbers.push_back(z5);
+    for (int i = 0; i <=7; i++) {
+        u64 z = Zobrist::getEnPassantFile(i);
+        assert(!exists(zobristNumbers, z));
+        zobristNumbers.push_back(z);
+    }
+
+    // Test the zobrist hashes are consistent by making and unmaking moves
+
     Game game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    u64 z1 = game.zobristHash;
+    u64 zob1 = game.zobristHash;
     game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("f3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
     game.makeMove(Move::Move(fromAlgebraic("b8"), fromAlgebraic("a6"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
     game.makeMove(Move::Move(fromAlgebraic("f3"), fromAlgebraic("g1"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
     game.makeMove(Move::Move(fromAlgebraic("a6"), fromAlgebraic("b8"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));
-    assert(z1 == game.zobristHash);
+    assert(zob1 == game.zobristHash);
 
     game = Game::fromFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     game.makeMove(Move::Move(fromAlgebraic("g1"), fromAlgebraic("h3"), KNIGHT, NO_PIECE, NO_PIECE, false, false, false));

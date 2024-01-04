@@ -7,21 +7,31 @@ using namespace std;
 namespace Zobrist {
     vector<u64> random_numbers = vector<u64>();
 
+    int whiteIndex[7][64];
+    int blackIndex[7][64];
+
     void init() {
-        random_device rd;
-        mt19937_64 gen(rd());
+        // random_device rd;
+        mt19937_64 gen(12345);
         uniform_int_distribution<u64> dist(0, UINT64_MAX);
         for (int i = 0; i < 781; i++) {
             random_numbers.push_back(dist(gen));
         }
+
+        for (int piece = 1; piece <= 6; piece++) {
+            for (int square = 0; square < 64; square++) {
+                whiteIndex[piece][square] = 64 * (piece - 1) + square;
+                blackIndex[piece][square] = 64 * (piece - 1) + 384 + square;
+            }
+        }
     }
 
     u64& getWhitePieceHash(const int &piece, const u16 &square) {
-        return random_numbers[64 * (piece - 1) + square];
+        return random_numbers[whiteIndex[piece][square]];
     }
 
     u64& getBlackPieceHash(const int &piece, const u16 &square) {
-        return random_numbers[64 * (abs(piece)-1) + 384 + square];
+        return random_numbers[blackIndex[abs(piece)][square]];
     }
 
     u64& getBlackTurn() {

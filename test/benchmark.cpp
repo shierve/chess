@@ -304,7 +304,7 @@ int main() {
     // testFile("test-suites/winatchess.epd", 2500);
     // testFile("test-suites/ERET.epd", 2500, true);
     // testFile("test-suites/sbd.epd", 1000, true);
-    // testFile("test-suites/kaufman.epd", 5000, true);
+    testFile("test-suites/kaufman.epd", 5000, true);
 
     kaufman1Benchmark();
     puzzleBenchmark();

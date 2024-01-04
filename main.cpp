@@ -20,7 +20,7 @@ void evalTest() {
         cout << i << ": " << "[" << evalString(res.eval.score) << "]" << moveString(res.eval.bestMove) << endl;
     }
     auto stop = chrono::high_resolution_clock::now();
-    cout << "Static eval: " << staticEvaluation(game, game.board, game.whiteToMove) << endl;
+    cout << "Static eval: " << staticEvaluation(game) << endl;
     auto moves = Transposition::bestMoves(game);
     printEval(res.eval, moves);
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
@@ -106,7 +106,7 @@ void tst() {
 }
 
 int main() {
-    init(true);
+    init(false);
 
     // evalTest();
     // puzzleBenchmark();

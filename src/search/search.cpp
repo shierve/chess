@@ -6,6 +6,7 @@
 #include "../utils/utils.cpp"
 #include "../board/zobrist/transpositiontable.cpp"
 #include "../utils/print.cpp"
+#include "utils.cpp"
 
 struct SearchResult {
     Evaluation eval;
@@ -104,14 +105,14 @@ namespace Search {
 
         qnodesVisited++;
         if (depth < Q_MAX_DEPTH) {
-            int eval = staticEvaluation(game, game.board, game.whiteToMove);
+            int eval = staticEvaluation(game);
             return eval;
         }
 
         bool endgame = noDelta(game);
         int staticEv = -INF;
         if (!game.isCheck) {
-            staticEv = staticEvaluation(game, game.board, game.whiteToMove);
+            staticEv = staticEvaluation(game);
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
                 return alpha;
@@ -137,7 +138,7 @@ namespace Search {
                 Transposition::table.updateEntry(game.zobristHash, -CHECKMATE, depth, NO_MOVE, true);
                 return -CHECKMATE;
             } else {
-                int eval = staticEvaluation(game, game.board, game.whiteToMove);
+                int eval = staticEvaluation(game);
                 Transposition::table.updateEntry(game.zobristHash, eval, depth, NO_MOVE, true);
                 return eval;
             }
@@ -233,22 +234,23 @@ namespace Search {
                 }
             }
         }
-        // Futility pruning (Slows down? -> staticev instead of qsearch?)
-        // if (depth == 1 && !game.isCheck) {
-        //     int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-        //     if (qEv != NO_EVAL && qEv + FUTILITY_MARGIN < alpha) {
-        //         vector<u32> nonQuietMoves;
-        //         for (auto move : moves) {
-        //             if (!isQuietMove(move, game.whiteToMove, game.board)) {
-        //                 nonQuietMoves.push_back(move);
-        //             }
-        //         }
-        //         if (nonQuietMoves.empty()) {
-        //             return Evaluation(qEv, NO_MOVE);
-        //         }
-        //         moves = nonQuietMoves;
-        //     }
-        // }
+        // Futility pruning
+        else if (depth == 1 && !game.isCheck) {
+            int sEv = staticEvaluation(game);
+            if (sEv != NO_EVAL && sEv + FUTILITY_MARGIN < alpha) {
+                vector<u32> nonQuietMoves;
+                for (auto move : moves) {
+                    if (!isQuietMove(move, game.whiteToMove, game.board)) {
+                        nonQuietMoves.push_back(move);
+                    }
+                }
+                if (nonQuietMoves.empty()) {
+                    Transposition::table.updateEntry(game.zobristHash, alpha, 1, NO_MOVE, false, true);
+                    return Evaluation(alpha, NO_MOVE);
+                }
+                moves = nonQuietMoves;
+            }
+        }
 
         orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);

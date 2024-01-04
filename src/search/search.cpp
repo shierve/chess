@@ -260,7 +260,7 @@ namespace Search {
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
             if (i == 1) {
                 auto unmakeInfo = game.makeMove(move);
-                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, true, move, false, extension);
+                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, pv, move, false, extension);
                 game.unmakeMove(move, unmakeInfo);
             } else {
                 int reduce = 1;

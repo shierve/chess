@@ -260,7 +260,7 @@ void puzzleBenchmark2() {
 void kaufman1Benchmark() {
     // Best move e4f6 (Nf6+)
     Game game = Game::fromFEN("1rbq1rk1/p1b1nppp/1p2p3/8/1B1pN3/P2B4/1P3PPP/2RQ1R1K w - - 0 1");
-    auto r = Search::searchDepth(game, 10);
+    auto r = Search::searchDepth(game, 11);
     cout << "----- Kaufman 1 Benchmark -----" << endl;
     cout << "Score: " << r.eval.score << endl;
     cout << "Best move: " << moveString(r.eval.bestMove) << endl;
@@ -271,7 +271,6 @@ void kaufman1Benchmark() {
     cout << "------------------------------" << endl;
 
     /* TIMES:
-        V7: 49932ms
         Fixed Null move pruning:
             Score: 379
             Best move: e4f6
@@ -293,6 +292,16 @@ void kaufman1Benchmark() {
             qNodes: 1061257
             Time: 2325ms
             NPS: 1162630
+        
+        -------- Depth 11
+
+        Better NMP:
+            Score: 339
+            Best move: e4f6
+            Nodes: 3776925
+            qNodes: 1585350
+            Time: 4286ms
+            NPS: 944231
     */
 
 }

@@ -8,6 +8,7 @@
 #include "lookup.cpp"
 #include "../board/game.cpp"
 #include "../board/zobrist/transpositiontable.cpp"
+#include "see.cpp"
 using namespace std;
 
 struct Evaluation {
@@ -43,7 +44,8 @@ const int kingAttackersWeights[7] = {0, 0, 20, 20, 40, 80, 0};
 const int kingAttackTable[9] = {0, 0, 50, 75, 88, 94, 97, 99, 99};
 
 // BONUS
-const S PASSED_PAWN_BONUS[8] = {S(0), S(10), S(20, 25), S(40, 45), S(60, 70), S(90, 100), S(100, 120), S(0)};
+const S PASSED_PAWN_BONUS[8] = {S(0), S(10), S(20, 25), S(40, 45), S(60, 70), S(90, 100), S(100, 130), S(0)};
+const S PASSED_STOP_CONTROL[8] = {S(0), S(5), S(5), S(10), S(20), S(50), S(300), S(0)};
 const S KNIGHT_MOBILITY = S(2);
 const S BISHOP_MOBILITY = S(3, 2);
 const S QUEEN_MOBILITY = S(1);
@@ -135,7 +137,52 @@ S evalQueen(const Board &board, const u16 &square, u64 (&attacked)[7], u64 &doub
 }
 
 template <bool isWhite>
+S passedPawnEval(Game &game, const u16 &square, const u64 &friendlyRooks) {
+    int pawnRank = square / 8;
+    int i = isWhite ? pawnRank : 7 - square / 8;
+    S score = PASSED_PAWN_BONUS[i];
+    u64 defendingRooks = friendlyRooks & M42::rook_attacks(square, game.board.Occupied);
+    while (defendingRooks) {
+        int rookSquare = pop_LSB(defendingRooks);
+        int rookRank = rookSquare / 8;
+        if (isWhite) {
+            if (rookRank < pawnRank) score += ROOK_BEHIND_PASSED;
+        } else {
+            if (rookRank > pawnRank) score += ROOK_BEHIND_PASSED;
+        }
+    }
+    // SEE pawn advance if not stopped (if turn to move)
+    // u16 stopSquare = isWhite ? square + 8 : square - 8;
+    // if (isWhite == game.whiteToMove) {
+    //     if (isWhite) {
+    //         if (!game.board.Occupied & SQUARE_BB[stopSquare]) {
+    //             int see = SEE::moveSee(game, Move::Move(square, stopSquare, PAWN, NO_PIECE, NO_PIECE, false, false, false));
+    //             if (see >= 0) {
+    //                 score += PASSED_STOP_CONTROL[i];
+    //             }
+    //         }
+    //     } else {
+    //         if (!game.board.Occupied & SQUARE_BB[stopSquare]) {
+    //             int see = SEE::moveSee(game, Move::Move(square, stopSquare, PAWN, NO_PIECE, NO_PIECE, false, false, false));
+    //             if (see >= 0) {
+    //                 score += PASSED_STOP_CONTROL[i];
+    //             }
+    //         }
+    //     }
+    // } else {
+    //     // Control of stop square (crashes engine??)
+    //     // int see = SEE::squareSee(game, stopSquare);
+    //     // if (see < 0) {
+    //     //     score -= PASSED_STOP_CONTROL[i] / 2;
+    //     // }
+    // }
+    // TODO: square rule if only enemy king defender
+    return score;
+}
+
+template <bool isWhite>
 S evalPawn(
+    Game& game,
     const u64 &friendlyPawns, const u64 &enemyPawns,
     const u16 &square, const u64 &friendlyPawnsSee,
     const u64 &friendlyRooks, const u64 &occ
@@ -148,19 +195,7 @@ S evalPawn(
     bool isDefended = get_bit(friendlyPawnsSee, square);
     bool isSideBySide = get_bit(friendlyPawnsSee, square + (isWhite ? 8 : -8));
     if (isPassed) {
-        int i = isWhite ? square / 8 : 7 - square / 8;
-        score += PASSED_PAWN_BONUS[i];
-        u64 defendingRooks = friendlyRooks & M42::rook_attacks(square, occ);
-        while (defendingRooks) {
-            int rookSquare = pop_LSB(defendingRooks);
-            int rookRank = rookSquare / 8;
-            int pawnRank = square / 8;
-            if (isWhite) {
-                if (rookRank < pawnRank) score += ROOK_BEHIND_PASSED;
-            } else {
-                if (rookRank > pawnRank) score += ROOK_BEHIND_PASSED;
-            }
-        }
+        score += passedPawnEval<isWhite>(game, square, friendlyRooks);
     }
     if (isIsolated) score += ISOLATED_PAWN;
     if (isDoubled) score += DOUBLED_PAWN;
@@ -169,7 +204,7 @@ S evalPawn(
     return score;
 }
 
-int staticEvaluation(const Game &g) {
+int staticEvaluation(Game &g) {
     auto tt = Transposition::evalTable.getEntry(g.zobristHash);
     if (tt != nullptr) return tt->score;
 
@@ -267,12 +302,12 @@ int staticEvaluation(const Game &g) {
     while (wPawn) {
         int square = pop_LSB(wPawn);
         whitePieceScore += Lookup::whitePawnValue(square);
-        whiteScore += evalPawn<true>(g.board.WPawn, g.board.BPawn, square, whitePawnsSee, g.board.WRook, g.board.Occupied);
+        whiteScore += evalPawn<true>(g, g.board.WPawn, g.board.BPawn, square, whitePawnsSee, g.board.WRook, g.board.Occupied);
     }
     while (bPawn) {
         int square = pop_LSB(bPawn);
         blackPieceScore += Lookup::blackPawnValue(square);
-        blackScore += evalPawn<false>(g.board.BPawn, g.board.WPawn, square, blackPawnsSee, g.board.BRook, g.board.Occupied);
+        blackScore += evalPawn<false>(g, g.board.BPawn, g.board.WPawn, square, blackPawnsSee, g.board.BRook, g.board.Occupied);
     }
 
     {

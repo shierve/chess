@@ -78,7 +78,7 @@ void printEval(const Evaluation &eval, const vector<u32> &moves = vector<u32>())
     if (moves.size() == 0) {
         cout << "Best move: " << moveString(eval.bestMove) << endl;
     } else {
-        cout << "Best moves: ";
+        cout << "PV: ";
         printMoves(moves);
     }
 }

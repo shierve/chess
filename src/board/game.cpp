@@ -40,6 +40,10 @@ namespace Move {
         return get_bit(move, 26);
     }
 
+    inline bool isQuiet(const u32 &move) {
+        return (move >> 16) == 0;
+    }
+
     inline void setCheck(u32 &move) {
         move |= (1 << 25);
     }

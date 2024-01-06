@@ -204,13 +204,8 @@ namespace Search {
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         // Qsearch
         if (depth == 0) {
-            if ((game.isCheck or Move::promotedTo(lastMove) or Move::isEvasion(lastMove)) && extension < MAX_EXTENSION) {
-                depth += 1;
-                extension += 1;
-            } else {
-                int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
-                return Evaluation(qEv, NO_MOVE);
-            }
+            int qEv = quiescenceSearch(game, 0, alpha, beta, lastMove);
+            return Evaluation(qEv, NO_MOVE);
         }
 
         auto moves = Movegen::getMoves(game);
@@ -221,15 +216,14 @@ namespace Search {
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE, true);
             return eval;
         }
-        // Null move pruning (Evaluate if worth it)
-        if ((depth > NULL_MOVE_R + 1) && !game.isCheck && !nullMove && !pv && !IsRoot) {
+
+        // Null move pruning
+        if ((depth > NULL_MOVE_R + 2) && !game.isCheck && !nullMove && !pv && !IsRoot) {
             if (not noNullMove(game)) {
                 auto ui = game.makeNullMove();
                 Evaluation eval = -searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -beta + 1, false, NO_MOVE, true, extension);
                 game.unmakeNullMove(ui);
-                if (
-                    eval.score >= beta && eval.score != NO_EVAL // && eval.score < 1000
-                ) {
+                if (eval.score >= beta && eval.score != NO_EVAL) {
                     return eval;
                 }
             }
@@ -240,7 +234,7 @@ namespace Search {
             if (sEv != NO_EVAL && sEv + FUTILITY_MARGIN < alpha) {
                 vector<u32> nonQuietMoves;
                 for (auto move : moves) {
-                    if (!isQuietMove(move, game.whiteToMove, game.board)) {
+                    if (!isQuietMove(move)) {
                         nonQuietMoves.push_back(move);
                     }
                 }
@@ -252,29 +246,26 @@ namespace Search {
             }
         }
 
-        orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
+        auto see = orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
         int i = 0;
         for (const auto &move : moves) {
             i++;
             Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
+            int d = depth - 1;
+            int ext = IsRoot ? 0 : moveExtension(move, depth, see[i-1]);
+            ext = min(MAX_EXTENSION - extension, ext);
+            auto unmakeInfo = game.makeMove(move);
             if (i == 1) {
-                auto unmakeInfo = game.makeMove(move);
-                eval = -searchEval<false>(game, depth - 1, -beta, -alpha, pv, move, false, extension);
-                game.unmakeMove(move, unmakeInfo);
+                eval = -searchEval<false>(game, d + ext, -beta, -alpha, pv, move, false, extension + ext);
             } else {
-                int reduce = 1;
-                if (i > 3 && depth >= 3 && !game.isCheck && !Move::promotedTo(move) && !Move::pieceCaptured(move)) {
-                    // Late move reduction: reduce more very bad moves?
-                    reduce = 2;
-                }
-                auto unmakeInfo = game.makeMove(move);
-                eval = -searchEval<false>(game, depth - reduce, -alpha - 1, -alpha, false, move, false, extension);
+                int r = reduce(game, move, see[i-1], depth, i, moves.size());
+                eval = -searchEval<false>(game, d - r + ext, -alpha - 1, -alpha, false, move, false, extension + ext);
                 if (eval.score > alpha && eval.score < beta) {
-                    eval = -searchEval<false>(game, depth - 1, -beta, -alpha, false, move, false, extension);
+                    eval = -searchEval<false>(game, d + ext, -beta, -alpha, false, move, false, extension + ext);
                 }
-                game.unmakeMove(move, unmakeInfo);
             }
+            game.unmakeMove(move, unmakeInfo);
 
             if (eval.score > bestEval.score && eval.score != NO_EVAL) {
                 if constexpr (IsRoot) {

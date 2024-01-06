@@ -12,7 +12,7 @@ namespace Zobrist {
 
     void init() {
         // random_device rd;
-        mt19937_64 gen(12345);
+        mt19937_64 gen(123456);
         uniform_int_distribution<u64> dist(0, UINT64_MAX);
         for (int i = 0; i < 781; i++) {
             random_numbers.push_back(dist(gen));

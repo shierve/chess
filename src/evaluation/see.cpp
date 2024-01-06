@@ -38,7 +38,32 @@ namespace SEE {
         return PS(NO_PIECE, NO_SQUARE);
     }
 
-    int see(const bool &isWhite, Game &game, const int &square) {
+    PS getSmallestMover(const bool &isWhite, const Game &game, const int &square) {
+        // Not including pawns (used for passed pawn stopping eval)
+        u64 knightAttackers = knightSees(SQUARE_BB[square]) & (isWhite ? game.board.WKnight : game.board.BKnight);
+        if (knightAttackers) {
+            return PS((isWhite? KNIGHT : BKNIGHT), pop_LSB(knightAttackers));
+        }
+        u64 bishopAttackers = M42::bishop_attacks(square, game.board.Occupied) & (isWhite ? game.board.WBishop : game.board.BBishop);
+        if (bishopAttackers) {
+            return PS((isWhite? BISHOP : BBISHOP), pop_LSB(bishopAttackers));
+        }
+        u64 rookAttackers = M42::rook_attacks(square, game.board.Occupied) & (isWhite ? game.board.WRook : game.board.BRook);
+        if (rookAttackers) {
+            return PS((isWhite? ROOK : BROOK), pop_LSB(rookAttackers));
+        }
+        u64 queenAttackers = M42::queen_attacks(square, game.board.Occupied) & (isWhite ? game.board.WQueen : game.board.BQueen);
+        if (queenAttackers) {
+            return PS((isWhite? QUEEN : BQUEEN), pop_LSB(queenAttackers));
+        }
+        u64 kingAttackers = M42::king_attacks(square) & (isWhite ? game.board.WKing : game.board.BKing);
+        if (kingAttackers) {
+            return PS((isWhite? KING : BKING), pop_LSB(kingAttackers));
+        }
+        return PS(NO_PIECE, NO_SQUARE);
+    }
+
+    int see(const bool &isWhite, Game &game, const u16 &square) {
         int value = 0;
         auto ps = getSmallestAttacker(isWhite, game, square);
         if (ps.piece != NO_PIECE) {
@@ -75,5 +100,17 @@ namespace SEE {
         value = -see(!game.whiteToMove, game, to);
         game.makeMoveSimple(to, from, pieceMoved);
         return value;
+    }
+
+    int squareSee(Game &game, const u16 &square) {
+        // TODO: FIX
+        if (game.getPieceAt(square) < 0 && !game.whiteToMove) return 0;
+        if (game.getPieceAt(square) > 0 && game.whiteToMove) return 0;
+        if (game.getPieceAt(square) == NO_PIECE) {
+            auto sm = getSmallestMover(game.whiteToMove, game, square);
+            if (sm.piece == NO_PIECE) return 0;
+            return moveSee(game, Move::Move(sm.square, square, sm.piece, NO_PIECE, NO_PIECE, false, false, false));
+        };
+        return see(game.whiteToMove, game, square);
     }
 }

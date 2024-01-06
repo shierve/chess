@@ -23,9 +23,31 @@ struct S {
         return S(opening * other, endgame * other);
     }
 
+    S operator/(const int &other) const {
+        return S(opening / other, endgame / other);
+    }
+
+    S operator+=(const int &other) {
+        opening += other;
+        endgame += other;
+        return *this;
+    }
+
+    S operator-=(const int &other) {
+        opening -= other;
+        endgame -= other;
+        return *this;
+    }
+
     S operator+=(const S &other) {
         opening += other.opening;
         endgame += other.endgame;
+        return *this;
+    }
+
+    S operator-=(const S &other) {
+        opening -= other.opening;
+        endgame -= other.endgame;
         return *this;
     }
 
@@ -132,8 +154,8 @@ const int kingTable[64] = {
     -30,-40,-40,-50,-50,-40,-40,-30,
     -20,-30,-30,-40,-40,-30,-30,-20,
     -10,-20,-20,-20,-20,-20,-20,-10,
-    20, 20, -5, -5, -5, -5, 20, 20,
-     0, 40, 25,  0,  0, 10, 40,  0
+     20, 20, -5, -5, -5, -5, 20, 20,
+     10, 40, 25,  0,  0, 10, 40, 10
 };
 
 const int kingTableEndgame[64] = {
@@ -210,28 +232,35 @@ namespace Masks {
 
             // King shield masks
             u64 whiteShield = 0;
-            u64 shieldFiles = FILES[file];
-            u64 whiteShieldRanks = 0;
-            u64 blackShieldRanks = 0;
+            u64 shieldFiles = 0;
+            u64 whiteShieldRanks = RANKS[1] | RANKS[2];
+            u64 blackShieldRanks = RANKS[6] | RANKS[5];
 
-            if (file > 0) shieldFiles |= FILES[file - 1];
-            if (file < 7) shieldFiles |= FILES[file + 1];
+            if(file >= 0 && file <= 2) shieldFiles |= FILE_A | FILE_B | FILE_C;
+            if(file >= 5 && file <= 7) shieldFiles |= FILE_F | FILE_G | FILE_H;
 
-            if (rank > 0) blackShieldRanks |= RANKS[rank - 1];
-            if (rank > 1) blackShieldRanks |= RANKS[rank - 2];
-            if (rank < 7) whiteShieldRanks |= RANKS[rank + 1];
-            if (rank < 6) whiteShieldRanks |= RANKS[rank + 2];
-            
-            whiteKingShieldMasks.push_back(whiteShieldRanks & shieldFiles);
-            blackKingShieldMasks.push_back(blackShieldRanks & shieldFiles);
+            if (rank <= 1) whiteKingShieldMasks.push_back(whiteShieldRanks & shieldFiles);
+            else whiteKingShieldMasks.push_back(0);
+            if (rank >= 6) blackKingShieldMasks.push_back(blackShieldRanks & shieldFiles);
+            else blackKingShieldMasks.push_back(0);
 
             // King attack masks
-            u64 blackAttackRanks = blackShieldRanks | RANKS[rank];
-            u64 whiteAttackRanks = whiteShieldRanks | RANKS[rank];
+            u64 adjFiles = FILES[file];
+            u64 whiteFrontRanks = 0;
+            u64 blackFrontRanks = 0;
+            if (file > 0) adjFiles |= FILES[file - 1];
+            if (file < 7) adjFiles |= FILES[file + 1];
+            if (rank > 0) blackFrontRanks |= RANKS[rank - 1];
+            if (rank > 1) blackFrontRanks |= RANKS[rank - 2];
+            if (rank < 7) whiteFrontRanks |= RANKS[rank + 1];
+            if (rank < 6) whiteFrontRanks |= RANKS[rank + 2];
+
+            u64 blackAttackRanks = blackFrontRanks | RANKS[rank];
+            u64 whiteAttackRanks = whiteFrontRanks | RANKS[rank];
             if (rank < 7) blackAttackRanks |= RANKS[rank + 1];
             if (rank > 0) whiteAttackRanks |= RANKS[rank - 1];
-            whiteKingAttackMasks.push_back(whiteAttackRanks & shieldFiles);
-            blackKingAttackMasks.push_back(blackAttackRanks & shieldFiles);
+            whiteKingAttackMasks.push_back(whiteAttackRanks & adjFiles);
+            blackKingAttackMasks.push_back(blackAttackRanks & adjFiles);
         }
     }
 }

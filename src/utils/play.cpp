@@ -9,7 +9,7 @@
 using namespace std;
 
 bool isFinished(const Game &g) {
-    if (Search::isThreefoldRepetition(g)) {
+    if (isThreefoldRepetition(g)) {
         return true;
     }
     if (g.halfMoveClock >= 100) {
@@ -20,7 +20,7 @@ bool isFinished(const Game &g) {
 }
 
 int getResult(const Game &g) {
-    if (Search::isThreefoldRepetition(g)) {
+    if (isThreefoldRepetition(g)) {
         return DRAW;
     }
     auto moves = Movegen::getMoves(g);

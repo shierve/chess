@@ -97,6 +97,16 @@ struct Board {
         }
         return Occupied;
     }
+
+    template <bool isWhite>
+    u64& getFriendly(const int &piece) {
+        return isWhite ? getBitBoard(piece) : getBitBoard(-piece);
+    }
+
+    template <bool isWhite>
+    u64& getEnemy(const int &piece) {
+        return isWhite ? getBitBoard(-piece) : getBitBoard(piece);
+    }
 };
 
 void setSquare(u16 square, char piece, u64 &WPawn, u64 &WRook, u64 &WKnight, u64 &WBishop, u64 &WQueen, u64 &WKing, u64 &BPawn, u64 &BRook, u64 &BKnight, u64 &BBishop, u64 &BQueen, u64 &BKing) {

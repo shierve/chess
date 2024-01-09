@@ -63,6 +63,11 @@ struct S {
         return *this;
     }
 
+    friend ostream& operator<<(ostream& os, const S& score) {
+        os << "S(" << score.opening << "," << score.endgame << ")";
+        return os;
+    }
+
     int score(const int &phase) const {
         return ((opening * (256 - phase)) + (endgame * phase)) / 256;
     }
@@ -186,8 +191,8 @@ namespace Masks {
     vector<u64> whitePassedPawnMasks = vector<u64>();
     vector<u64> blackPassedPawnMasks = vector<u64>();
     vector<u64> isolatedPawnMasks = vector<u64>();
-    vector<u64> whiteDoubledPawnMasks = vector<u64>();
-    vector<u64> blackDoubledPawnMasks = vector<u64>();
+    vector<u64> whiteFrontSquaresMasks = vector<u64>();
+    vector<u64> blackFrontSquaresMasks = vector<u64>();
 
     vector<u64> whiteKingShieldMasks = vector<u64>();
     vector<u64> blackKingShieldMasks = vector<u64>();
@@ -217,7 +222,7 @@ namespace Masks {
             // Isolated pawns
             u64 isolatedPawnMask = ~FILES[file] & threeFiles;
             isolatedPawnMasks.push_back(isolatedPawnMask);
-            // Doubled pawns
+            // Doubled pawns (front squares)
             u64 f = FILES[file];
             u64 whiteDoubledPawnMask = f;
             for (int j = rank; j >= 0; j--) {
@@ -227,8 +232,8 @@ namespace Masks {
             for (int j = rank; j < 8; j++) {
                 blackDoubledPawnMask &= ~RANKS[j];
             }
-            whiteDoubledPawnMasks.push_back(whiteDoubledPawnMask);
-            blackDoubledPawnMasks.push_back(blackDoubledPawnMask);
+            whiteFrontSquaresMasks.push_back(whiteDoubledPawnMask);
+            blackFrontSquaresMasks.push_back(blackDoubledPawnMask);
 
             // King shield masks
             u64 whiteShield = 0;
@@ -314,9 +319,17 @@ namespace Lookup {
     template<bool isWhite>
     bool isDoubledPawn(const u16 &square, const u64 &friendlyPawns) {
         if constexpr (isWhite) {
-            return (Masks::whiteDoubledPawnMasks[square] & friendlyPawns);
+            return (Masks::whiteFrontSquaresMasks[square] & friendlyPawns);
         }
-        return (Masks::blackDoubledPawnMasks[square] & friendlyPawns);
+        return (Masks::blackFrontSquaresMasks[square] & friendlyPawns);
+    }
+
+    template<bool isWhite>
+    u64& frontSquares(const u16 &square) {
+        if constexpr (isWhite) {
+            return Masks::whiteFrontSquaresMasks[square];
+        }
+        return Masks::blackFrontSquaresMasks[square];
     }
 
     template<bool isWhite>

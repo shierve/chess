@@ -22,10 +22,11 @@ struct SearchResult {
 };
 
 const int MAX_DEPTH = 64;
-const int Q_MAX_DEPTH = -8;
+const int Q_MAX_DEPTH = -6;
 const int MAX_EXTENSION = 8;
 const int NULL_MOVE_R = 2;
 const int FUTILITY_MARGIN = 110;
+const int EXT_FUTILITY_MARGIN = 410;
 const int DELTA_MARGIN = 50;
 
 namespace Search {
@@ -83,7 +84,7 @@ namespace Search {
             staticEv = staticEvaluation(game);
             alpha = max(alpha, staticEv);
             if (alpha >= beta) {
-                return alpha;
+                return beta;
             }
             // Check if can prune with big margin -> QUEEN value (delta pruning)
             int BIG_DELTA = 900;
@@ -153,10 +154,12 @@ namespace Search {
 
     template<bool IsRoot>
     Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF, bool pv = true, const u32 &lastMove = NO_MOVE, bool nullMove = false, int extension = 0) {
-        if (timeOver()) return Evaluation(NO_EVAL, NO_MOVE);
-        if (isRepetition(game)) return Evaluation(DRAW, NO_MOVE);
-        if (game.halfMoveClock >= 100) return Evaluation(DRAW, NO_MOVE);
-        if (insufficientMaterial(game.board)) return Evaluation(DRAW, NO_MOVE);
+        if (!IsRoot) {
+            if (timeOver()) return Evaluation(NO_EVAL, NO_MOVE);
+            if (isRepetition(game)) return Evaluation(DRAW, NO_MOVE);
+            if (game.halfMoveClock > 100) return Evaluation(DRAW, NO_MOVE);
+            if (insufficientMaterial(game.board)) return Evaluation(DRAW, NO_MOVE);
+        }
         // Transposition table
         u32 bestMove = NO_MOVE;
         auto transpositionLookup = Transposition::lookup(game.zobristHash, depth, alpha, beta);
@@ -182,6 +185,8 @@ namespace Search {
                 Evaluation(-CHECKMATE, NO_MOVE) : Evaluation(DRAW, NO_MOVE);
             Transposition::table.updateEntry(game.zobristHash, eval.score, depth, NO_MOVE, true);
             return eval;
+        } else if (moves.size() == 1 && IsRoot) {
+            return Evaluation(NO_EVAL, moves[0]);
         }
 
         // Null move pruning
@@ -190,7 +195,7 @@ namespace Search {
                 auto ui = game.makeNullMove();
                 Evaluation eval = -searchEval<false>(game, depth - NULL_MOVE_R - 1, -beta, -beta + 1, false, NO_MOVE, true, extension);
                 game.unmakeNullMove(ui);
-                if (eval.score >= beta && eval.score != NO_EVAL) {
+                if (eval.score >= beta && eval.score != NO_EVAL && eval.score < CHECKMATE_THRESHOLD) {
                     return eval;
                 }
             }
@@ -198,8 +203,9 @@ namespace Search {
         // Futility pruning
         else if (depth == 1 && !game.isCheck) {
             int sEv = staticEvaluation(game);
-            if (sEv != NO_EVAL && sEv + FUTILITY_MARGIN < alpha) {
+            if (sEv + FUTILITY_MARGIN < alpha) {
                 vector<u32> nonQuietMoves;
+                // int diff = alpha - (sEv + FUTILITY_MARGIN);
                 for (auto move : moves) {
                     if (!isQuietMove(move)) {
                         nonQuietMoves.push_back(move);
@@ -207,6 +213,22 @@ namespace Search {
                 }
                 if (nonQuietMoves.empty()) {
                     Transposition::table.updateEntry(game.zobristHash, alpha, 1, NO_MOVE, false, true);
+                    return Evaluation(alpha, NO_MOVE);
+                }
+                moves = nonQuietMoves;
+            }
+        } else if (depth == 2 && !game.isCheck) {
+            int sEv = staticEvaluation(game);
+            if (sEv + EXT_FUTILITY_MARGIN < alpha) {
+                vector<u32> nonQuietMoves;
+                // int diff = alpha - (sEv + FUTILITY_MARGIN);
+                for (auto move : moves) {
+                    if (!isQuietMove(move)) {
+                        nonQuietMoves.push_back(move);
+                    }
+                }
+                if (nonQuietMoves.empty()) {
+                    Transposition::table.updateEntry(game.zobristHash, alpha, 2, NO_MOVE, false, true);
                     return Evaluation(alpha, NO_MOVE);
                 }
                 moves = nonQuietMoves;

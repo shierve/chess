@@ -11,7 +11,7 @@
 #include "see.cpp"
 using namespace std;
 
-const bool LOG = false;
+const bool TRACE = false;
 
 struct Evaluation {
     int score;
@@ -26,12 +26,46 @@ struct Evaluation {
     }
 };
 
+struct EvalTrace {
+    S material, imbalance, pawns, knights, bishops, rooks, queens, mobility, king, kingSafety,
+        threats, passedPawns, space, winnable;
+
+    void reset() {
+        material = S(0); imbalance = S(0); pawns = S(0); knights = S(0); bishops = S(0);
+        rooks = S(0); queens = S(0); mobility = S(0); king = S(0); kingSafety = S(0);
+        threats = S(0); passedPawns = S(0); space = S(0); winnable = S(0);
+    }
+    EvalTrace() : material(S(0)), imbalance(S(0)), pawns(S(0)), knights(S(0)), bishops(S(0)),
+        rooks(S(0)), queens(S(0)), mobility(S(0)), king(S(0)), kingSafety(S(0)),
+        threats(S(0)), passedPawns(S(0)), space(S(0)), winnable(S(0)) {}
+};
+
+void printCompare(EvalTrace w, EvalTrace b) {
+        cout << "Material:     " << w.material << " - " << b.material << " = " << w.material - b.material << endl;
+        cout << "Imbalance:    " << w.imbalance << " - " << b.imbalance << " = " << w.imbalance - b.imbalance << endl;
+        cout << "Pawns:        " << w.pawns << " - " << b.pawns << " = " << w.pawns - b.pawns << endl;
+        cout << "Knights:      " << w.knights << " - " << b.knights << " = " << w.knights - b.knights << endl;
+        cout << "Bishops:      " << w.bishops << " - " << b.bishops << " = " << w.bishops - b.bishops << endl;
+        cout << "Rooks:        " << w.rooks << " - " << b.rooks << " = " << w.rooks - b.rooks << endl;
+        cout << "Queens:       " << w.queens << " - " << b.queens << " = " << w.queens - b.queens << endl;
+        cout << "Mobility:     " << w.mobility << " - " << b.mobility << " = " << w.mobility - b.mobility << endl;
+        cout << "King:         " << w.king << " - " << b.king << " = " << w.king - b.king << endl;
+        cout << "King safety:  " << w.kingSafety << " - " << b.kingSafety << " = " << w.kingSafety - b.kingSafety << endl;
+        cout << "Threats:      " << w.threats << " - " << b.threats << " = " << w.threats - b.threats << endl;
+        cout << "Passed pawns: " << w.passedPawns << " - " << b.passedPawns << " = " << w.passedPawns - b.passedPawns << endl;
+        cout << "Space:        " << w.space << " - " << b.space << " = " << w.space - b.space << endl;
+        cout << "Winnable:     " << w.winnable << " - " << b.winnable << " = " << w.winnable - b.winnable << endl;
+    }
+
+EvalTrace whiteTrace;
+EvalTrace blackTrace;
+
 struct EvaluationContext {
     u64 attacked[7];
     u64 doubleAttacked;
-    int kingAttackers;
-    int kingAttackersWeight;
+    int kingAttackCounter;
     u64 kingRing;
+    u64 kingAttackArea;
     u64 pawnsSee;
     u16 kingSquare;
 };
@@ -52,11 +86,11 @@ int winEval(const Board &board) {
     }
 }
 
-const int kingAttackersWeights[7] = {0, 0, 20, 20, 40, 80, 0};
+const int kingAttackerWeights[7] = {0, 0, 2, 2, 3, 5, 0};
 const int kingAttackTable[9] = {0, 0, 50, 75, 88, 94, 97, 99, 99};
 
 // BONUS
-const S PASSED_PAWN_BONUS[8] = {S(0), S(10), S(20, 25), S(40, 45), S(60, 70), S(90, 100), S(100, 130), S(0)};
+const S PASSED_PAWN_BONUS[8] = {S(0), S(3, 10), S(8, 25), S(15, 45), S(40, 70), S(90, 100), S(100, 130), S(0)};
 const S PASSED_STOP_CONTROL[8] = {S(0), S(5), S(5), S(10), S(20), S(50), S(300), S(0)};
 const S KNIGHT_MOBILITY = S(2);
 const S BISHOP_MOBILITY = S(3, 2);
@@ -86,22 +120,17 @@ S evalKnight(Board &board, const u16 &square, EvaluationContext &friendly, Evalu
     friendly.doubleAttacked |= friendly.attacked[0] & attacks;
     friendly.attacked[0] |= attacks;
     int moves = countSetBits(attacks);
-    if (attacks & enemy.kingRing) {
-        // Count multiple occ: countSetBits?
-        enemy.kingAttackers++;
-        enemy.kingAttackersWeight += kingAttackersWeights[KNIGHT];
+    if (attacks & enemy.kingAttackArea) {
+        enemy.kingAttackCounter += kingAttackerWeights[KNIGHT] * countSetBits(attacks & enemy.kingAttackArea);
     }
     S score = isWhite ? Lookup::whiteKnightValue(square) : Lookup::blackKnightValue(square);
-    if constexpr (LOG) {
-        cout << "Eval Knight at " << toAlgebraic(square) << ":" << endl;
-        cout << " - PIECE SQUARE TABLE: " << score << endl;
-        cout << " - MOBILITY SCORE: " << KNIGHT_MOBILITY * moves << endl;
-    }
-    if (SQUARE_BB[square] & friendly.pawnsSee) {
-        score += PAWN_DEFENDED_PIECE;
-        if constexpr (LOG) {
-            cout << " - DEFENDED BY PAWN: " << PAWN_DEFENDED_PIECE << endl;
-        }
+    
+    if (SQUARE_BB[square] & friendly.pawnsSee) score += PAWN_DEFENDED_PIECE;
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->material += basePieceValue[KNIGHT];
+        trace->knights += score - basePieceValue[KNIGHT];
+        trace->mobility += KNIGHT_MOBILITY * moves;
     }
     return KNIGHT_MOBILITY * moves + score;
 }
@@ -113,22 +142,16 @@ S evalBishop(Board &board, const u16 &square, EvaluationContext &friendly, Evalu
     friendly.doubleAttacked |= friendly.attacked[0] & attacks;
     friendly.attacked[0] |= attacks;
     int moves = countSetBits(attacks);
-    if (attacks & enemy.kingRing) {
-        // Count multiple occ: countSetBits?
-        enemy.kingAttackers++;
-        enemy.kingAttackersWeight += kingAttackersWeights[KNIGHT];
+    if (attacks & enemy.kingAttackArea) {
+        enemy.kingAttackCounter += kingAttackerWeights[KNIGHT]  * countSetBits(attacks & enemy.kingAttackArea);
     }
     S score = isWhite ? Lookup::whiteBishopValue(square) : Lookup::blackBishopValue(square);
-    if constexpr (LOG) {
-        cout << "Eval Bishop at " << toAlgebraic(square) << ":" << endl;
-        cout << " - PIECE SQUARE TABLE: " << score << endl;
-        cout << " - MOBILITY SCORE: " << BISHOP_MOBILITY * moves << endl;
-    }
-    if (SQUARE_BB[square] & friendly.pawnsSee) {
-        score += PAWN_DEFENDED_PIECE;
-        if constexpr (LOG) {
-            cout << " - DEFENDED BY PAWN: " << PAWN_DEFENDED_PIECE << endl;
-        }
+    if (SQUARE_BB[square] & friendly.pawnsSee) score += PAWN_DEFENDED_PIECE;
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->material += basePieceValue[BISHOP];
+        trace->bishops += score - basePieceValue[BISHOP];
+        trace->mobility += BISHOP_MOBILITY * moves;
     }
     return BISHOP_MOBILITY * moves + score;
 }
@@ -143,36 +166,31 @@ S evalRook(Board &board, const u16 &square, EvaluationContext &friendly, Evaluat
     int file = square % 8;
     int filemoves = countSetBits(attacks & FILES[file]);
     int rankmoves = countSetBits(attacks & RANKS[square / 8]);
-    S score = ROOK_MOBILITY_FILE * filemoves;
-    score += ROOK_MOBILITY_RANK * rankmoves;
-    if constexpr (LOG) {
-        cout << "Eval Rook at " << toAlgebraic(square) << ":" << endl;
-        cout << " - MOBILITY SCORE: " << score << endl;
-        cout << " - PIECE SQUARE TABLE: " << (isWhite ? Lookup::whiteRookValue(square) : Lookup::blackRookValue(square)) << endl;
-    }
-    score += isWhite ? Lookup::whiteRookValue(square) : Lookup::blackRookValue(square);
-    if (attacks & board.getFriendly<isWhite>(ROOK)) {
-        score += CONNECTED_ROOKS;
-        if constexpr (LOG) {
-            cout << " - CONNECTED ROOKS BONUS: " << CONNECTED_ROOKS << endl;
-        }
-    }
-    if (attacks & enemy.kingRing) {
-        enemy.kingAttackers++;
-        enemy.kingAttackersWeight += kingAttackersWeights[KNIGHT];
-    }
-
+    // PSQT
+    S score = isWhite ? Lookup::whiteRookValue(square) : Lookup::blackRookValue(square);
+    // MOBILITY
+    S mobility = ROOK_MOBILITY_FILE * filemoves;
+    mobility += ROOK_MOBILITY_RANK * rankmoves;
+    // CONNECTED ROOKS
+    if (attacks & board.getFriendly<isWhite>(ROOK)) score += CONNECTED_ROOKS;
+    // OPEN FILE BONUS
     bool isOnSemiOpenFile = (board.getFriendly<isWhite>(PAWN) & FILES[file]) == 0;
     if (isOnSemiOpenFile) {
         bool isOnOpenFile = ((board.WPawn | board.BPawn) & FILES[file]) == 0;
         if (isOnOpenFile) score += ROOK_ON_OPEN_FILE;
         else score += ROOK_ON_SOPEN_FILE;
-        if constexpr (LOG) {
-            if (isOnOpenFile) cout << " - OPEN FILE BONUS: " << ROOK_ON_OPEN_FILE << endl;
-            else cout << " - SEMI OPEN FILE BONUS: " << ROOK_ON_SOPEN_FILE << endl;
-        }
     }
-    return score;
+    // KING ATTACKS
+    if (attacks & enemy.kingAttackArea) {
+        enemy.kingAttackCounter += kingAttackerWeights[ROOK]  * countSetBits(attacks & enemy.kingAttackArea);
+    }
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->material += basePieceValue[ROOK];
+        trace->rooks += score - basePieceValue[ROOK];
+        trace->mobility += mobility;
+    }
+    return score + mobility;
 }
 
 template <bool isWhite>
@@ -183,48 +201,32 @@ S evalQueen(Board &board, const u16 &square, EvaluationContext &friendly, Evalua
     friendly.doubleAttacked |= friendly.attacked[0] & attacks;
     friendly.attacked[0] |= attacks;
     int moves = countSetBits(M42::queen_attacks(square, board.Occupied));
-    if (attacks & enemy.kingRing) {
-        enemy.kingAttackers++;
-        enemy.kingAttackersWeight += kingAttackersWeights[KNIGHT];
+    if (attacks & enemy.kingAttackArea) {
+        enemy.kingAttackCounter += kingAttackerWeights[QUEEN]  * countSetBits(attacks & enemy.kingAttackArea);
     }
     S pieceSqTable = isWhite ? Lookup::whiteQueenValue(square) : Lookup::blackQueenValue(square);
-    if constexpr (LOG) {
-        cout << "Eval Queen at " << toAlgebraic(square) << ":" << endl;
-        cout << " - PIECE SQUARE TABLE: " << pieceSqTable << endl;
-        cout << " - MOBILITY SCORE: " << QUEEN_MOBILITY * moves << endl;
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->material += basePieceValue[QUEEN];
+        trace->queens += pieceSqTable - basePieceValue[QUEEN];
+        trace->mobility += QUEEN_MOBILITY * moves;
     }
     return QUEEN_MOBILITY * moves + pieceSqTable;
 }
 
 template <bool isWhite>
 S passedPawnEval(Game &game, const u16 &square) {
-    if constexpr (LOG) {
-        cout << " - PASSED PAWN: " << endl;
-    }
     int pawnRank = square / 8;
     int i = isWhite ? pawnRank : 7 - square / 8;
     S score = PASSED_PAWN_BONUS[i];
-    if constexpr (LOG) {
-        cout << "   - BONUS: " << score << endl;
-    }
     u64 defendingRooks = game.board.getFriendly<isWhite>(ROOK) & M42::rook_attacks(square, game.board.Occupied);
     while (defendingRooks) {
         int rookSquare = pop_LSB(defendingRooks);
         int rookRank = rookSquare / 8;
         if (isWhite) {
-            if (rookRank < pawnRank) {
-                score += ROOK_BEHIND_PASSED;
-                if constexpr (LOG) {
-                    cout << "   - ROOK BEHIND: " << ROOK_BEHIND_PASSED << endl;
-                }
-            }
+            if (rookRank < pawnRank) score += ROOK_BEHIND_PASSED;
         } else {
-            if (rookRank > pawnRank) {
-                score += ROOK_BEHIND_PASSED;
-                if constexpr (LOG) {
-                    cout << "   - ROOK BEHIND: " << ROOK_BEHIND_PASSED << endl;
-                }
-            }
+            if (rookRank > pawnRank) score += ROOK_BEHIND_PASSED;
         }
     }
     u64 frontSquares = Lookup::frontSquares<isWhite>(square);
@@ -252,6 +254,10 @@ S passedPawnEval(Game &game, const u16 &square) {
         // }
     // TODO: square rule if only enemy king defender
     // TODO: Scale to enemy pieces
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->passedPawns += score;
+    }
     return score;
 }
 
@@ -265,71 +271,44 @@ S evalPawn(Game& game, const u16 &square, EvaluationContext &friendly, Evaluatio
     bool isDefended = get_bit(friendly.pawnsSee, square);
     bool isSideBySide = get_bit(friendly.pawnsSee, square + (isWhite ? 8 : -8));
     score += isWhite ? Lookup::whitePawnValue(square) : Lookup::blackPawnValue(square);
-    if constexpr (LOG) {
-        cout << "Eval Pawn at " << toAlgebraic(square) << ":" << endl;
-        cout << " - PIECE SQUARE TABLE: " << (isWhite ? Lookup::whitePawnValue(square) : Lookup::blackPawnValue(square)) << endl;
+    if (isDefended || isSideBySide) score += DEFENDED_PAWN; // defended or side by side?
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->material += basePieceValue[PAWN];
+        trace->pawns += score - basePieceValue[PAWN];
     }
-    if (isIsolated) {
-        score += ISOLATED_PAWN;
-        if constexpr (LOG) {
-            cout << " - ISOLATED PAWN: " << ISOLATED_PAWN << endl;
-        }
-    }
-    if (isDoubled) {
-        score += DOUBLED_PAWN;
-        if constexpr (LOG) {
-            cout << " - DOUBLED PAWN: " << DOUBLED_PAWN << endl;
-        }
-    }
-    if (isDefended || isSideBySide) {
-        score += DEFENDED_PAWN; // defended or side by side?
-        if constexpr (LOG) {
-            cout << " - DEFENDED OR SIDE PAWN: " << DEFENDED_PAWN << endl;
-        }
-    }
-    if (isPassed) {
-        score += passedPawnEval<isWhite>(game, square);
-    }
+    if (isPassed) score += passedPawnEval<isWhite>(game, square);
 
     return score;
 }
 
 template <bool isWhite>
 S evalKingSafety(const Board &board, EvaluationContext &friendly, EvaluationContext &enemy) {
-    S score = isWhite ? Lookup::whiteKingValue(friendly.kingSquare) : Lookup::blackKingValue(friendly.kingSquare);
+    S psqt = isWhite ? Lookup::whiteKingValue(friendly.kingSquare) : Lookup::blackKingValue(friendly.kingSquare);
     u64 weak =
         enemy.attacked[0]
         & ~friendly.doubleAttacked
         & (friendly.attacked[QUEEN] | friendly.attacked[KING] | ~friendly.attacked[0]);
 
-    score += KING_WEAK_SQUARE * countSetBits(weak & friendly.attacked[KING]);
-    if constexpr (LOG) {
-        cout << "Eval King at " << toAlgebraic(friendly.kingSquare) << ":" << endl;
-        cout << " - PIECE SQUARE TABLE: " << (isWhite ? Lookup::whiteKingValue(friendly.kingSquare) : Lookup::blackKingValue(friendly.kingSquare)) << endl;
-        cout << " - WEAK SQUARES: " << (KING_WEAK_SQUARE * countSetBits(weak & friendly.attacked[KING])) << endl;
-        cout << " - KING ATTACKERS: " << enemy.kingAttackersWeight * kingAttackTable[enemy.kingAttackers] / 100 << endl;
-    }
+    S score = KING_WEAK_SQUARE * countSetBits(weak & friendly.attacked[KING]);
 
-    score += enemy.kingAttackersWeight * kingAttackTable[enemy.kingAttackers] / 100;
+    score -= safetyTable[friendly.kingAttackCounter];
 
     // Pawn shield, open files
     if (isWhite && friendly.kingSquare < 16) {
         score += KING_PAWN_SHIELD * Lookup::pawnsShield<true>(friendly.kingSquare, board.WPawn);
         score += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(friendly.kingSquare, board.WPawn)];
-        if constexpr (LOG) {
-            cout << " - PAWN SHIELD: " << KING_PAWN_SHIELD * Lookup::pawnsShield<true>(friendly.kingSquare, board.WPawn) << endl;
-            cout << " - OPEN FILES AROUND KING: " << OPEN_FILES_AROUND_KING[Lookup::openFilesAround(friendly.kingSquare, board.WPawn)] << endl;
-        }
     } else if (!isWhite && friendly.kingSquare > 47) {
         score += KING_PAWN_SHIELD * Lookup::pawnsShield<false>(friendly.kingSquare, board.BPawn);
         score += OPEN_FILES_AROUND_KING[Lookup::openFilesAround(friendly.kingSquare, board.BPawn)];
-        if constexpr (LOG) {
-            cout << " - PAWN SHIELD: " << KING_PAWN_SHIELD * Lookup::pawnsShield<false>(friendly.kingSquare, board.BPawn) << endl;
-            cout << " - OPEN FILES AROUND KING: " << OPEN_FILES_AROUND_KING[Lookup::openFilesAround(friendly.kingSquare, board.BPawn)] << endl;
-        }
     }
 
-    return score;
+    if constexpr (TRACE) {
+        auto trace = isWhite ? &whiteTrace : &blackTrace;
+        trace->king += psqt;
+        trace->kingSafety += score;
+    }
+    return score + psqt;
 }
 
 EvaluationContext white;
@@ -339,16 +318,21 @@ int staticEvaluation(Game &g) {
     auto tt = Transposition::evalTable.getEntry(g.zobristHash);
     if (tt != nullptr) return tt->score;
 
+    if constexpr (TRACE) {
+        whiteTrace.reset();
+        blackTrace.reset();
+    }
+
     white.pawnsSee = pawnSees(true, g.board.WPawn);
     black.pawnsSee = pawnSees(false, g.board.BPawn);
-    white.kingAttackersWeight = 0;
-    black.kingAttackersWeight = 0;
-    white.kingAttackers = 0;
-    black.kingAttackers = 0;
+    white.kingAttackCounter = 0;
+    black.kingAttackCounter = 0;
     white.kingSquare = get_LSB(g.board.WKing);
     black.kingSquare = get_LSB(g.board.BKing);
     white.kingRing = Lookup::kingRing<true>(white.kingSquare);
     black.kingRing = Lookup::kingRing<false>(black.kingSquare);
+    white.kingAttackArea = M42::king_attacks(white.kingSquare) | SQUARE_BB[white.kingSquare];
+    black.kingAttackArea = M42::king_attacks(black.kingSquare) | SQUARE_BB[black.kingSquare];
     white.attacked[0] = white.pawnsSee; white.attacked[1] = white.pawnsSee; white.attacked[2] = 0;
     white.attacked[3] = 0; white.attacked[4] = 0; white.attacked[5] = 0; white.attacked[6] = 0;
     black.attacked[0] = black.pawnsSee; black.attacked[1] = black.pawnsSee; black.attacked[2] = 0;
@@ -362,8 +346,8 @@ int staticEvaluation(Game &g) {
     u64 wKnight = g.board.WKnight;
     if (countSetBits(wKnight) > 1) {
         whiteScore += KNIGHT_PAIR;
-        if constexpr (LOG) {
-            cout << "--- WHITE KNIGHT PAIR: " << KNIGHT_PAIR << endl;
+        if constexpr (TRACE) {
+            whiteTrace.knights += KNIGHT_PAIR;
         }
     }
     while (wKnight) {
@@ -373,8 +357,8 @@ int staticEvaluation(Game &g) {
     u64 wBishop = g.board.WBishop;
     if (countSetBits(wBishop) > 1) {
         whiteScore += BISHOP_PAIR;
-        if constexpr (LOG) {
-            cout << "--- WHITE BISHOP PAIR: " << BISHOP_PAIR << endl;
+        if constexpr (TRACE) {
+            whiteTrace.bishops += BISHOP_PAIR;
         }
     }
     while (wBishop) {
@@ -394,16 +378,16 @@ int staticEvaluation(Game &g) {
 
     if (whiteScore.opening < 200) {
         blackScore += winEval<false>(g.board);
-        if constexpr (LOG) {
-            cout << "--- BLACK WIN EVAL: " << winEval<false>(g.board) << endl;
+        if constexpr (TRACE) {
+            blackTrace.winnable += winEval<false>(g.board);
         }
     }
 
     u64 bKnight = g.board.BKnight;
     if (countSetBits(bKnight) > 1) {
         blackScore += KNIGHT_PAIR;
-        if constexpr (LOG) {
-            cout << "--- BLACK KNIGHT PAIR: " << KNIGHT_PAIR << endl;
+        if constexpr (TRACE) {
+            blackTrace.knights += KNIGHT_PAIR;
         }
     }
     while (bKnight) {
@@ -413,8 +397,8 @@ int staticEvaluation(Game &g) {
     u64 bBishop = g.board.BBishop;
     if (countSetBits(bBishop) > 1) {
         blackScore += BISHOP_PAIR;
-        if constexpr (LOG) {
-            cout << "--- BLACK BISHOP PAIR: " << BISHOP_PAIR << endl;
+        if constexpr (TRACE) {
+            blackTrace.bishops += BISHOP_PAIR;
         }
     }
     while (bBishop) {
@@ -434,8 +418,8 @@ int staticEvaluation(Game &g) {
 
     if (blackScore.opening < 200) {
         whiteScore += winEval<true>(g.board);
-        if constexpr (LOG) {
-            cout << "--- WHITE WIN EVAL: " << winEval<true>(g.board) << endl;
+        if constexpr (TRACE) {
+            whiteTrace.winnable += winEval<true>(g.board);
         }
     }
 
@@ -460,14 +444,14 @@ int staticEvaluation(Game &g) {
     whiteScore += evalKingSafety<true>(g.board, white, black);
     blackScore += evalKingSafety<false>(g.board, black, white);
 
-    // Tempo
-    if (g.whiteToMove) whiteScore += S(10);
-    else blackScore += S(10);
-    if constexpr (LOG) {
-        cout << "--- TEMPO: " << S(10) << endl;
+    if constexpr (TRACE) {
+        cout << "---- Eval Trace ----" << endl;
+        printCompare(whiteTrace, blackTrace);
+        cout << "--------------------" << endl;
     }
 
     S s = (whiteScore) - (blackScore);
+    if constexpr (TRACE) cout << "Eval: " << s << endl;
     int score = g.whiteToMove ? s.score(g.phase) : -s.score(g.phase);
     Transposition::evalTable.updateEntry(g.zobristHash, score);
     return score;

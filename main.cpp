@@ -1,14 +1,15 @@
 #include "src/movegeneration/movegen.cpp"
 #include "src/evaluation/evaluation.cpp"
 #include "src/utils/print.cpp"
-#include "src/utils/play.cpp"
+#include "src/tournament/play.cpp"
+#include "src/tournament/players.cpp"
 #include "src/search/search.cpp"
 using namespace std;
 
 void evalTest() {
     // Game game = Game::fromFEN("2r2rk1/1bqnbpp1/1p1ppn1p/pP6/N1P1P3/P2B1N1P/1B2QPP1/R2R2K1 b - - 0 1");
     // Game game = Game::fromFEN("1k1rr3/ppp3bp/6p1/2P1P3/1P3B2/3p4/P4PPP/4RK1R w - - 2 35");
-    Game game = Game::fromFEN("8/8/8/8/7k/8/P7/K7 w - - 0 1");
+    Game game = Game::fromFEN("2R5/5pk1/4p2p/4b3/6P1/3r1B2/6K1/8 b - - 11 49");
     // game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
@@ -68,12 +69,13 @@ void puzzleBenchmark() {
 }
 
 void play() {
-    auto eng1 = Play::EnginePlayer(1000, true);
-    auto eng2 = Play::EnginePlayer(1000, true);
-    auto p2 = Play::ConsolePlayer();
+    auto eng1 = EnginePlayer(1000, false, true);
+    auto eng2 = EnginePlayer(1000, false, true);
+    auto p2 = ConsolePlayer();
     string setup = START_POSITION;
     // string setup = "8/1k6/6R1/8/8/4K3/8/8 w - - 0 1";
-    Play::start(eng1, eng2, setup);
+    TimeControl t = TimeControl::min_sec(10, 0);
+    Play::start(eng1, eng2, t, setup, true);
 }
 
 void searchTest() {
@@ -110,7 +112,7 @@ void tst() {
 }
 
 void staticTest() {
-    Game game = Game::fromFEN("1rbq1rk1/p1b1nppp/1p2p3/8/1B1pN3/P2B4/1P3PPP/2RQ1R1K w - - 0 1");
+    Game game = Game::fromFEN("4r1k1/Q5pp/2pB4/1q6/p1b3PP/4p3/8/5RK1 b - - 1 37");
     auto eval = staticEvaluation(game);
     cout << "Static eval: " << eval << endl;
 }

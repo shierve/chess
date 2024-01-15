@@ -62,8 +62,12 @@ bool isQuietMove(const u32 &move) {
 int reduce(Game &game, const u32 &move, const int &see, const int &depth, const int &position, const int &totalMoves) {
     // Late move reduction: reduce more very bad moves?
     if (position > 3 && depth >= 3) {
+        if (isQuietMove(move) && position > 10) return 2;
         if (isQuietMove(move)) return 1;
-        else if (Move::pieceCaptured(move) and see < 100) return 1;
+        if (Move::pieceCaptured(move) and see < -100) return 2;
+        if (Move::pieceCaptured(move) and see < 100) return 1;
+            // if (see < -100) return 2;
+            // if (see < 100) return 1;
     }
     return 0;
 }

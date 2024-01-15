@@ -2,11 +2,12 @@
 #include "../utils/utils.cpp"
 #include "../utils/print.cpp"
 #include "../search/search.cpp"
+#include "../search/timeManagement.cpp"
 #include <string>
 #include <vector>
 using namespace std;
 
-const int DEFAULT_TIME = 2500;
+const int MAX_TIME = 2500;
 const string NAME = "SCv8-2500ms";
 
 namespace UCI {
@@ -66,7 +67,8 @@ namespace UCI {
     }
 
     void ucinewgame() {
-        // TODO
+        Transposition::evalTable.clear();
+        Transposition::table.clear();
     }
 
     void position(const vector<string> &tokens, Game &game) {
@@ -134,55 +136,55 @@ namespace UCI {
     }
 
     string go(const vector<string> &tokens, Game &game) {
-        int wtime = -1, btime = -1, winc = -1, binc = -1, movestogo = -1, depth = -1, nodes = -1, mate = -1, movetime = -1;
+        TimeControl t;
         bool infinite = false;
         for (int i = 1; i < tokens.size(); i++) {
             if (tokens[i] == "wtime") {
-                wtime = stoi(tokens[i + 1]);
+                t.wtime = stoi(tokens[i + 1]);
             } else if (tokens[i] == "btime") {
-                btime = stoi(tokens[i + 1]);
+                t.btime = stoi(tokens[i + 1]);
             } else if (tokens[i] == "winc") {
-                winc = stoi(tokens[i + 1]);
+                t.winc = stoi(tokens[i + 1]);
             } else if (tokens[i] == "binc") {
-                binc = stoi(tokens[i + 1]);
+                t.binc = stoi(tokens[i + 1]);
             } else if (tokens[i] == "movestogo") {
-                movestogo = stoi(tokens[i + 1]);
+                t.movestogo = stoi(tokens[i + 1]);
             } else if (tokens[i] == "depth") {
-                depth = stoi(tokens[i + 1]);
+                t.depth = stoi(tokens[i + 1]);
             } else if (tokens[i] == "nodes") {
-                nodes = stoi(tokens[i + 1]);
+                t.nodes = stoi(tokens[i + 1]);
             } else if (tokens[i] == "mate") {
-                mate = stoi(tokens[i + 1]);
+                t.mate = stoi(tokens[i + 1]);
             } else if (tokens[i] == "movetime") {
-                movetime = stoi(tokens[i + 1]);
+                t.movetime = stoi(tokens[i + 1]);
             } else if (tokens[i] == "infinite") {
                 infinite = true;
             }
         }
         if (infinite) {
             // TODO
-        } else if (depth != -1) {
+        } else if (t.depth != -1) {
             bool valid = false;
-            Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
+            SearchResult eval = SearchResult();
             while (!valid) {
-                eval = Search::iterativeDeepening(game, depth);
+                eval = Search::searchDepth(game, t.depth);
                 auto moves = Movegen::getMoves(game);
-                if (find(moves.begin(), moves.end(), eval.bestMove) != moves.end()) {
+                if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
                     valid = true;
                 } else {
                     Transposition::table.clear();
                 }
             }
             evalInfo(game.whiteToMove, eval);
-            bestmove(moveString(eval.bestMove));
-            return moveString(eval.bestMove);
-        } else if (nodes != -1) {
+            bestmove(moveString(eval.eval.bestMove));
+            return moveString(eval.eval.bestMove);
+        } else if (t.nodes != -1) {
             // TODO
-        } else if (mate != -1) {
+        } else if (t.mate != -1) {
             // TODO
-        } else if (movetime != -1) {
+        } else if (t.movetime != -1) {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
+            SearchResult eval = SearchResult();
             while (!valid) {
                 eval = Search::search(game, 2000);
                 // eval = Search::search(game, movetime);
@@ -198,9 +200,10 @@ namespace UCI {
             return moveString(eval.eval.bestMove);
         } else {
             bool valid = false;
-            SearchResult eval = SearchResult(Evaluation(NO_EVAL, NO_MOVE), 0, 0, 0, 0);
+            SearchResult eval = SearchResult();
+            int time = chooseSearchTime(game, t, MAX_TIME);
             while (!valid) {
-                eval = Search::search(game, DEFAULT_TIME);
+                eval = Search::search(game, time);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
                     valid = true;

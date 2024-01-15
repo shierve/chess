@@ -141,7 +141,7 @@ namespace Transposition {
             visited.push_back(game.zobristHash);
             auto transpositionEntry = table.getEntry(game.zobristHash);
             if (transpositionEntry == nullptr) {
-                cout << "Entry not found in transposition table." << endl;
+                // cout << "Entry not found in transposition table." << endl;
                 break;
             }
             if (transpositionEntry->bestMove == NO_MOVE || transpositionEntry->depth <= 0) {

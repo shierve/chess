@@ -733,11 +733,33 @@ class Game {
             board.resetCombined();
         }
 
+        void makeCaptureEp(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
+            bool whiteMoves = pieceMoved > 0;
+            int epSquare = whiteMoves ? to - 8 : to + 8;
+            board.pieces[to] = pieceMoved;
+            board.pieces[from] = NO_PIECE;
+            board.pieces[epSquare] = NO_PIECE;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
+            board.getBitBoard(pieceCaptured) ^= SQUARE_BB[epSquare];
+            board.resetCombined();
+        }
+
         void unmakeCapture(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
             board.pieces[to] = pieceCaptured;
             board.pieces[from] = pieceMoved;
             board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
             board.getBitBoard(pieceCaptured) ^= SQUARE_BB[to];
+            board.resetCombined();
+        }
+
+        void unmakeCaptureEp(const int &from, const int &to, const int &pieceMoved, const int &pieceCaptured) {
+            bool whiteMoves = pieceMoved > 0;
+            int epSquare = whiteMoves ? to - 8 : to + 8;
+            board.pieces[epSquare] = pieceCaptured;
+            board.pieces[to] = NO_PIECE;
+            board.pieces[from] = pieceMoved;
+            board.getBitBoard(pieceMoved) ^= SQUARE_BB[from] | SQUARE_BB[to];
+            board.getBitBoard(pieceCaptured) ^= SQUARE_BB[epSquare];
             board.resetCombined();
         }
 

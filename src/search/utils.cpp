@@ -55,19 +55,14 @@ bool noDelta(const Game &game) {
     return false;
 }
 
-bool isQuietMove(const u32 &move) {
-    return Move::isQuiet(move);
-}
-
 int reduce(Game &game, const u32 &move, const int &see, const int &depth, const int &position, const int &totalMoves) {
-    // Late move reduction: reduce more very bad moves?
-    if (position > 3 && depth >= 3) {
-        if (isQuietMove(move) && position > 10) return 2;
-        if (isQuietMove(move)) return 1;
-        if (Move::pieceCaptured(move) and see < -100) return 2;
-        if (Move::pieceCaptured(move) and see < 100) return 1;
-            // if (see < -100) return 2;
-            // if (see < 100) return 1;
+    if (position > 3 && position < 7 && depth >= 3) {
+        if (Move::isQuiet(move)) return 1;
+        if (Move::pieceCaptured(move) and see < -100) return 1;
+    }
+    else if (position >= 7 && depth >= 3) {
+        if (Move::isQuiet(move)) return depth / 3;
+        if (Move::pieceCaptured(move) and see < -100) return depth / 3;
     }
     return 0;
 }

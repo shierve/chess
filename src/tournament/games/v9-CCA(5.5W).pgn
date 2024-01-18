@@ -1,0 +1,119 @@
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "1"]
+[White "CCA"]
+[Black "V9"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.e4 Nc6 2.Nf3 e5 3.d4 exd4 4.Nxd4 Nf6 5.Nc3 Bb4 6.Nxc6 bxc6 7.Bd3 O-O 8.O-O Bxc3 9.bxc3 d6 10.Bg5 h6 11.Bh4 Be6 12.Qf3 Rb8 13.c4 Qe7 14.c5 g5 15.cxd6 cxd6 16.Bg3 Ng4 17.Be2 f6 18.Qc3 Ne5 19.Rfd1 c5 20.f4 Nc6 21.f5 Nd4 22.Rxd4 cxd4 23.Qxd4 Bxf5 24.Bc4+ Kh8 25.exf5 Rb6 26.Bb3 Qd7 27.c4 Rbb8 28.Bxd6 Rbd8 29.c5 Qxf5 30.c6 Rfe8 31.c7 Ra8 32.Rf1 Re4 33.Qc3 Re1 34.Rxe1 g4 35.Bc2 Kg7 36.Bxf5 h5 37.c8=Q h4 38.Q8c7+ Kh6 39.Qxf6+ Kh5 40.Qcf7# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "2"]
+[White "V9"]
+[Black "CCA"]
+[Result "1/2-1/2"]
+[TimeControl "16:40/0"]
+
+1.Nc3 c6 2.d4 d6 3.Nf3 Nd7 4.e4 h6 5.Bd3 e5 6.Be3 Ngf6 7.O-O Be7 8.Qd2 O-O 9.Rad1 exd4 10.Bxd4 c5 11.Be3 Ne5 12.Nxe5 dxe5 13.Nd5 Ng4 14.Qc3 Nxe3 15.Nxe3 Qd4 16.Qb3 Bg5 17.Nd5 c4 18.Bxc4 Qxe4 19.Rde1 Qf5 20.Bd3 Qe6 21.f4 Bh4 22.g3 Be7 23.fxe5 Bc5+ 24.Kh1 Rd8 25.Be4 Rb8 26.Qd3 Bd7 27.Bf5 Qc6 28.Rd1 Be6 29.c4 Bxf5 30.Qxf5 Rf8 31.a3 Rbe8 32.b4 Bb6 33.Qe4 a6 34.b5 axb5 35.cxb5 Qe6 36.Nxb6 Qxb6 37.a4 Re7 38.Rf3 Qe6 39.Re3 Rfe8 40.Qf4 Rc7 41.Rde1 Rc2 42.Qe4 Qc8 43.Rf3 Rc5 44.Kg1 Qc7 45.Rfe3 Rc4 46.Qf5 Qc5 47.Qd7 Rxe5 48.Qd8+ Kh7 49.Qd3+ g6 50.Qxc4 Qxc4 51.Rxe5 Qxa4 52.h4 Kg7 53.R1e2 Qc4 54.Kh2 Kf6 55.Kg2 g5 56.hxg5+ hxg5 57.Kh2 Qd3 58.Kh3 Qd4 59.R5e3 Qd5 60.Kh2 Qxb5 61.Re4 Kg6 62.Re5 Qb3 63.Rf2 f6 64.Rc5 Qb1 65.Rc7 b5 66.Rb7 Qb4 67.Rb8 Qd4 68.Ra2 b4 69.Re2 f5 70.Rf8 f4 71.gxf4 gxf4 72.Rg2+ Kh6 73.Rfg8 Qe5 74.Kh1 Qa1+ 75.Rg1 Qc3 76.Kh2 Kh7 77.R8g4 Qd2+ 78.R1g2 Qd8 79.Rf2 Qd5 80.Rgxf4 b3 81.Rh4+ Kg6 82.Rh3 Qe5+ 83.Kg1 b2 84.Rb3 Qe1+ 85.Rf1 Qe2 86.Rb1 Qg4+ 87.Kh2 Qh4+ 88.Kg1 Qd4+ 89.Kh2 Qe5+ 90.Rg3+ Kf7 91.Kg2 Ke6 92.Rf3 Qg5+ 93.Kf2 Qd2+ 94.Kg3 Ke5 95.Rff1 Qe3+ 96.Kg2 Qe4+ 97.Kg1 Qc2 98.Rbd1 Ke4 99.Kh1 Ke3 100.Kg1 Qc3 101.Kh1 Ke2 102.Kg2 Qc6+ 103.Kg3 Qc7+ 104.Kg2 Qb7+ 105.Kh2 Qh7+ 106.Kg3 Qg7+ 107.Kh3 Qh6+ 108.Kg3 Qg5+ 109.Kh3 Qa5 110.Kg3 Qa3+ 111.Kh2 Qb4 112.Kg1 Qb3 113.Rb1 Qg3+ 114.Kh1 Qh4+ 115.Kg1 Qg4+ 116.Kh2 Qg5 117.Kh3 Qg6 118.Rbd1 Qh5+ 119.Kg3 Qa5 120.Kg2 Qc3 121.Rb1 Qg7+ 122.Kh3 Qg8 123.Kh4 Qg6 124.Rbd1 Qe4+ 125.Kh5 Qh7+ 126.Kg4 Qg8+ 127.Kh4 Qc4+ 128.Kg5 Qc5+ 129.Kh4 Qb5 130.Rfe1+ Kf2 131.Rg1 Qe2 132.Rb1 Qd3 133.Kg5 Qe4 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "3"]
+[White "CCA"]
+[Black "V9"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.e4 Nc6 2.d4 d5 3.e5 Bf5 4.Nf3 Qd7 5.Bd3 Bxd3 6.Qxd3 O-O-O 7.O-O e6 8.Nbd2 Be7 9.Nb3 Nh6 10.Bxh6 gxh6 11.a3 Rdg8 12.c4 Rg7 13.Kh1 Rhg8 14.Rg1 dxc4 15.Qxc4 Qd5 16.Qxd5 exd5 17.Nbd2 Rg4 18.h3 R4g6 19.b4 a6 20.Rae1 a5 21.bxa5 Nxa5 22.a4 Bb4 23.Rb1 Nc6 24.Nf1 Bc3 25.Rd1 f6 26.Rd3 fxe5 27.Rxc3 e4 28.Ne5 Nxe5 29.dxe5 Re6 30.Rc5 Rxe5 31.Ne3 c6 32.Rd1 Kb8 33.a5 Re6 34.Kg1 Reg6 35.h4 Rd8 36.Rc2 Ka7 37.Rd4 Rd7 38.h5 Rg5 39.g4 Rgg7 40.Kf1 Rc7 41.Ke2 Kb8 42.f3 exf3+ 43.Kxf3 Rge7 44.Nf5 Re1 45.Nxh6 Rf1+ 46.Kg2 Ra1 47.Rc5 Re7 48.Nf5 Re6 49.h6 Re2+ 50.Kf3 Ree1 51.Rb4 Re6 52.Rb3 Kc8 53.Rd3 Kb8 54.Re3 Rf1+ 55.Ke2 Rxe3+ 56.Kxe3 Kc7 57.Rc3 Re1+ 58.Kf2 Re4 59.Kf3 Re1 60.Re3 Rxe3+ 61.Nxe3 d4 62.Nc4 c5 63.g5 Kc6 64.g6 hxg6 65.Ke4 Kb5 66.Kd5 d3 67.h7 d2 68.Nxd2 Kb4 69.h8=Q Ka3 70.Qc3+ Ka4 71.Qb3+ Kxa5 72.Nc4+ Ka6 73.Qa4# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "4"]
+[White "V9"]
+[Black "CCA"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.Nc3 Nf6 2.Nf3 e6 3.e4 d5 4.e5 Nfd7 5.d4 c5 6.Bb5 a6 7.Bxd7+ Nxd7 8.O-O cxd4 9.Qxd4 Bc5 10.Qg4 Kf8 11.Bf4 Qc7 12.Rae1 Kg8 13.h3 Nb6 14.Nd2 Bd4 15.Qg3 Bxc3 16.bxc3 Kf8 17.Rb1 Nc4 18.Nxc4 Qxc4 19.Qh4 Qc7 20.Be3 b5 21.Qb4+ Kg8 22.Qd6 Qd7 23.Rfd1 Qe8 24.Qb4 Bd7 25.Qf4 Bc6 26.Qg3 Qe7 27.Bg5 Qf8 28.Bh6 a5 29.Rd4 f5 30.exf6 Qxf6 31.Bxg7 Qxg7 32.Rg4 Qxg4 33.Qxg4+ Kf7 34.Re1 Bd7 35.Qh5+ Kg7 36.Re3 Raf8 37.Rg3+ Kf6 38.Qg5+ Kf7 39.Qe5 Rfg8 40.Qh5+ Kf8 41.Rxg8+ Rxg8 42.Qxh7 Rg7 43.Qh8+ Rg8 44.Qh5 a4 45.a3 Rg7 46.f3 Ke7 47.Qh4+ Kd6 48.Qf4+ Kc6 49.Qb8 Re7 50.Qa8+ Kd6 51.Qd8 e5 52.Qb8+ Kc6 53.Qa8+ Kd6 54.Qf8 e4 55.Qb8+ Kc6 56.c4 bxc4 57.Qb4 Re5 58.Qxa4+ Kd6 59.Qb4+ Ke6 60.Qb6+ Ke7 61.Qc5+ Ke6 62.fxe4 Rxe4 63.Qb6+ Ke7 64.Qb7 Kd6 65.Qb4+ Ke6 66.Qf8 Ba4 67.c3 Bd1 68.Qh6+ Ke5 69.Qg5+ Ke6 70.Qg8+ Kd6 71.Qd8+ Ke6 72.Qb6+ Kd7 73.Qb7+ Kd6 74.Qb8+ Ke6 75.Qc8+ Kd6 76.Qa6+ Ke5 77.Qg6 Bc2 78.Kh2 Bd3 79.Qg5+ Kd6 80.Qd8+ Kc6 81.Qa8+ Kd6 82.Qb8+ Kc6 83.Qc8+ Kd6 84.Qf8+ Kd7 85.Qc5 Ke6 86.Qc6+ Ke5 87.Qc7+ Ke6 88.Qb6+ Ke5 89.Qb8+ Ke6 90.Qg8+ Kd6 91.a4 Re2 92.Qd8+ Ke6 93.Qe8+ Kd6 94.Qf8+ Kd7 95.Qg7+ Kc6 96.Qf6+ Kd7 97.Qf3 Ke6 98.Qg4+ Kd6 99.a5 Ra2 100.Qf4+ Ke6 101.Qh6+ Kd7 102.Qg7+ Kc6 103.Qf6+ Kd7 104.Qf7+ Kd6 105.Qf8+ Kd7 106.a6 Be4 107.Qf7+ Kc6 108.Qb7+ Kd6 109.h4 Rxg2+ 110.Kh3 Rg8 111.a7 Ke6 112.a8=Q Bf5+ 113.Kh2 Rxa8 114.Qxa8 Kd6 115.Qf8+ Ke6 116.h5 Bd3 117.h6 Bf5 118.Qg7 Be4 119.h7 Bxh7 120.Qxh7 Kd6 121.Qf5 d4 122.Qf6+ Kd5 123.Qxd4+ Ke6 124.Qxc4+ Kd6 125.Qd4+ Ke6 126.c4 Kf7 127.c5 Ke7 128.Qd6+ Ke8 129.c6 Kf7 130.c7 Kg7 131.c8=Q Kh7 132.Qcd7+ Kg8 133.Qb8# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "5"]
+[White "CCA"]
+[Black "V9"]
+[Result "0-1"]
+[TimeControl "16:40/0"]
+
+1.e4 Nc6 2.Nf3 e5 3.d4 exd4 4.Nxd4 Nf6 5.Nxc6 dxc6 6.Qxd8+ Kxd8 7.Nc3 Be6 8.Bg5 Kc8 9.Bxf6 gxf6 10.a3 Rg8 11.g3 Bc5 12.Bd3 Bh3 13.Ne2 Bg2 14.Rg1 Bf3 15.b4 Bb6 16.Kd2 Rd8 17.Nc3 Bg4 18.h3 Bxh3 19.Rh1 Be6 20.f4 a5 21.bxa5 Bxa5 22.f5 Bc4 23.g4 c5 24.Rad1 Bxd3 25.cxd3 c4 26.Rh3 Ra6 27.Kc2 Bxc3 28.Kxc3 cxd3 29.Rdxd3 Rxa3+ 30.Kd2 Rdxd3+ 31.Rxd3 Rxd3+ 32.Kxd3 b5 33.Kd4 b4 34.Kc4 c5 35.Kb3 Kd7 36.Ka4 Kc6 37.Kb3 Kb5 38.Kb2 c4 39.g5 fxg5 40.e5 Kc5 41.Kc1 Kd5 42.e6 fxe6 43.f6 Kd6 44.Kd2 e5 45.Kc1 Ke6 46.Kd2 Kxf6 47.Kc1 g4 48.Kd2 g3 49.Ke3 b3 50.Ke2 c3 51.Kd3 c2 52.Kd2 g2 53.Kc3 c1=Q+ 54.Kb4 g1=Q 55.Kb5 Qgc5+ 56.Ka6 Qa1+ 57.Kb7 Qaa7# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "6"]
+[White "V9"]
+[Black "CCA"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.Nc3 d5 2.Nf3 d4 3.Nb5 Nc6 4.e3 e5 5.exd4 exd4 6.c3 dxc3 7.dxc3 a6 8.Qxd8+ Kxd8 9.Nbd4 Nxd4 10.Nxd4 Nf6 11.Bc4 c5 12.Nf3 Be6 13.Bxe6 fxe6 14.Bf4 Nd5 15.Be5 c4 16.O-O-O Kd7 17.Rhe1 Bc5 18.Bxg7 Rhg8 19.Ng5 Bxf2 20.Rxe6 Rxg7 21.Rxd5+ Kc7 22.Re2 Kc6 23.Rf5 Ba7 24.Rf6+ Kd7 25.Ne6 Re7 26.Rd2+ Kc6 27.Nf4+ Kb5 28.Rd5+ Ka4 29.Kc2 b6 30.Rc6 Re4 31.g3 Rae8 32.Rd7 Kb5 33.Rh6 R4e7 34.Rd5+ Ka4 35.Rhh5 b5 36.Rh6 Bb6 37.Rxb6 Ra8 38.Rdd6 a5 39.Ne6 Rxe6 40.Rxe6 Rf8 41.b3+ Ka3 42.Rxb5 Rf2+ 43.Kc1 Kxa2 44.bxc4 a4 45.Ra6 a3 46.Rba5 Kb3 47.Rxa3+ Kxc4 48.Rh6 Rf7 49.Kd2 Rf2+ 50.Ke3 Rf7 51.Rc6+ Kb5 52.Raa6 Rg7 53.Kd3 Rg6 54.c4+ Kb4 55.Rab6+ Ka3 56.Rxg6 hxg6 57.Kc3 Ka2 58.Rxg6 Kb1 59.Ra6 Kc1 60.Ra1# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "7"]
+[White "CCA"]
+[Black "V9"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.d4 Nf6 2.e3 e6 3.f4 Nc6 4.Nf3 d5 5.Bd3 Bd6 6.Nc3 Nb4 7.Bb5+ Bd7 8.Bxd7+ Qxd7 9.Ne5 Qe7 10.a3 Nc6 11.Qd3 O-O 12.Qb5 a6 13.Nxc6 axb5 14.Nxe7+ Bxe7 15.Nxb5 Ne4 16.O-O Ra5 17.Nc3 Nxc3 18.bxc3 Rfa8 19.Rb1 b6 20.Re1 Bxa3 21.Kf2 Bxc1 22.Rexc1 f6 23.h4 Ra3 24.Rb3 Ra1 25.Rxa1 Rxa1 26.Ke2 Rg1 27.Kf3 Rf1+ 28.Ke2 Rc1 29.Rb2 Rg1 30.Kf2 Ra1 31.Ke2 Kh8 32.c4 h6 33.f5 exf5 34.cxd5 Rg1 35.Kd3 Rxg2 36.Rxb6 Rg3 37.Kd2 Rg2+ 38.Kc3 Rg3 39.Rb8+ Kh7 40.Kd2 Rg2+ 41.Kd1 Rg1+ 42.Ke2 Rg2+ 43.Kf3 Rxc2 44.Rc8 Rh2 45.Rxc7 Rh3+ 46.Kf4 Rxh4+ 47.Kxf5 Rh5+ 48.Ke6 Rh3 49.Rc3 Rh2 50.d6 Rb2 51.d7 Rb6+ 52.Kd5 Rb5+ 53.Kd6 Rb6+ 54.Kc7 Ra6 55.d8=Q f5 56.d5 Ra7+ 57.Kc6 Rf7 58.d6 f4 59.Qe8 Rf6 60.Kc7 fxe3 61.d7 Re6 62.Qxe6 e2 63.d8=Q e1=Q 64.Qdg8# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "8"]
+[White "V9"]
+[Black "CCA"]
+[Result "0-1"]
+[TimeControl "16:40/0"]
+
+1.Nc3 c6 2.d4 d6 3.Nf3 Nd7 4.e4 Qc7 5.Be3 Ngf6 6.Be2 e5 7.O-O Be7 8.Rc1 O-O 9.Qd3 Rd8 10.Rfd1 d5 11.h3 Nc5 12.dxc5 dxe4 13.Qc4 Be6 14.Rxd8+ Rxd8 15.Qa4 exf3 16.Bxf3 a6 17.Qa3 Bf5 18.Qb4 Nd5 19.Nxd5 cxd5 20.c3 Bf6 21.Qb6 Qe7 22.Re1 Qd7 23.Rc1 Bg6 24.Rd1 e4 25.Bg4 Qc6 26.Qxc6 bxc6 27.Bf4 h5 28.Be2 a5 29.Ba6 Rd7 30.Bc8 Ra7 31.a4 Bh4 32.Rc1 Be7 33.Bd6 h4 34.Re1 Kf8 35.Rc1 Ke8 36.Rd1 Bxd6 37.cxd6 Kd8 38.Bg4 f5 39.Be2 Kd7 40.Rd4 Kxd6 41.b4 Ke5 42.bxa5 c5 43.Rd2 Rxa5 44.Bb5 f4 45.Re2 Bh5 46.Re1 f3 47.Bc6 Ra6 48.Bd7 Rg6 49.Re3 Kd6 50.Bc8 fxg2 51.c4 d4 52.Rxe4 d3 53.Re3 d2 54.Rd3+ Kc7 55.Rxd2 Kxc8 56.Rd5 Bf3 57.Rxc5+ Kd7 58.Rf5 Rf6 59.Rg5 g6 60.Re5 Rb6 61.Re1 Rb4 62.Ra1 Rxc4 63.a5 g5 64.a6 g4 65.hxg4 Rxg4 66.a7 h3 67.Kh2 Rg8 68.Rg1 Kd6 69.Rc1 Ke5 70.Rb1 Kf4 71.Ra1 g1=Q+ 72.Rxg1 Rg2+ 73.Rxg2 hxg2 74.a8=N Bxa8 75.f3 Bxf3 76.Kg1 Ke3 77.Kh2 Kf2 78.Kh3 g1=Q 79.Kh4 Qg4# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "9"]
+[White "CCA"]
+[Black "V9"]
+[Result "0-1"]
+[TimeControl "16:40/0"]
+
+1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.g3 O-O 5.Bg2 d5 6.Nf3 dxc4 7.O-O Nc6 8.Bg5 h6 9.Bxf6 Qxf6 10.Rc1 Rb8 11.a4 Bd7 12.Ne4 Qf5 13.e3 a6 14.Ne5 Nxe5 15.dxe5 Bc6 16.Rxc4 a5 17.Nc5 Rbd8 18.Rd4 Rxd4 19.Qxd4 Bxg2 20.Kxg2 Qc2 21.Nd3 c5 22.Nxb4 axb4 23.Qd6 b3 24.Kg1 Ra8 25.Qb6 Rxa4 26.Qb5 Ra8 27.Qxb7 Ra2 28.Qe7 Rxb2 29.Qd8+ Kh7 30.Qd1 Ra2 31.Qxc2+ Rxc2 32.Rb1 b2 33.Kg2 c4 34.Kf3 c3 35.Ke4 Rd2 36.Kf3 c2 37.Rxb2 c1=Q 38.Rxd2 Qxd2 39.h3 Qd5+ 40.Ke2 Qxe5 41.Kf1 Qe4 42.Kg1 Qf3 43.e4 Qxe4 44.Kh2 Qf3 45.Kg1 e5 46.Kf1 Qh1+ 47.Ke2 Qxh3 48.Kf3 Qh1+ 49.Ke2 e4 50.Kd2 Qf3 51.Ke1 Qd3 52.g4 g5 53.f4 exf3 54.Kf2 Qe2+ 55.Kg3 Qg2# 
+
+
+[Event "CCA-V9"]
+[Site "?"]
+[Date "2024.01.18"]
+[Round "10"]
+[White "V9"]
+[Black "CCA"]
+[Result "1-0"]
+[TimeControl "16:40/0"]
+
+1.Nc3 Nf6 2.Nf3 g6 3.e4 d6 4.Bc4 Bg7 5.d4 c6 6.O-O O-O 7.e5 dxe5 8.dxe5 Qxd1 9.Rxd1 Ng4 10.Bf4 e6 11.h3 Nh6 12.Ng5 Nf5 13.Nce4 Nd7 14.Nxe6 Nxe5 15.Nxf8 Nxc4 16.Nd7 Bxd7 17.Rxd7 Bxb2 18.Rad1 b5 19.c3 Nb6 20.Rd8+ Rxd8 21.Rxd8+ Kg7 22.Be5+ f6 23.Nxf6 h6 24.Ne4+ Kf7 25.g4 Ne7 26.g5 h5 27.Bf6 Ba3 28.f3 a5 29.Bd4 Nbd5 30.Rd7 Ke6 31.Ra7 a4 32.c4 Nf4 33.Be3 Nd3 34.cxb5 cxb5 35.Nc3 Nc6 36.Ra6 Kd7 37.Nxb5 Bc5 38.Bxc5 Nxc5 39.Rb6 h4 40.Kg2 Nd3 41.Ra6 Nc5 42.Ra8 Nb4 43.Nc3 Nbd3 44.Kh2 Ke7 45.Ra7+ Kd6 46.Rh7 Ne1 47.f4 Ne6 48.Ne2 Kd5 49.Ra7 Ke4 50.Ra6 Nc5 51.Rxg6 Nf3+ 52.Kg2 Ne1+ 53.Kf1 Nc2 54.Rc6 Ne3+ 55.Kg1 Kd5 56.g6 Nf5 57.Rf6 Ng7 58.Rf7 Ne8 59.g7 Nxg7 60.Rxg7 Ne4 61.Rh7 Kc4 62.Rxh4 Nd6 63.f5+ Kd5 64.Rf4 Ke5 65.f6 Ke6 66.Nd4+ Ke5 67.f7 Nxf7 68.Rxf7 Kxd4 69.Rf4+ Ke5 70.Rxa4 Kf6 71.Ra6+ Ke7 72.a4 Kd7 73.Rb6 Kc8 74.h4 Kc7 75.a5 Kd7 76.h5 Ke7 77.h6 Kf7 78.a6 Ke7 79.a7 Kd7 80.a8=Q Ke7 81.Qa7+ Kf8 82.Rb8#
+

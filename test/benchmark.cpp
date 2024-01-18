@@ -267,7 +267,7 @@ void kaufman1Benchmark() {
     cout << "Nodes: " << r.nodes << endl;
     cout << "qNodes: " << r.qnodes << endl;
     cout << "Time: " << r.time << "ms" << endl;
-    cout << "NPS: " << r.nodes / (r.time / 1000) << endl;
+    cout << "NPS: " << int(ceil(r.nodes / (r.time / 1000.0))) << endl;
     cout << "------------------------------" << endl;
 
     /* TIMES:

@@ -9,7 +9,7 @@ using namespace std;
 void evalTest() {
     // Game game = Game::fromFEN("2r2rk1/1bqnbpp1/1p1ppn1p/pP6/N1P1P3/P2B1N1P/1B2QPP1/R2R2K1 b - - 0 1");
     // Game game = Game::fromFEN("1k1rr3/ppp3bp/6p1/2P1P3/1P3B2/3p4/P4PPP/4RK1R w - - 2 35");
-    Game game = Game::fromFEN("2R5/5pk1/4p2p/4b3/6P1/3r1B2/6K1/8 b - - 11 49");
+    Game game = Game::fromFEN("1r3rk1/p3q3/3p1p1p/5bp1/2BQP3/6B1/P1P3PP/R5K1 b - - 1 24");
     // game.makeMove(game.getMoveFromString("c3d4"));
     
     printBoard(game);
@@ -120,9 +120,9 @@ void staticTest() {
 int main() {
     init(false);
 
-    // evalTest();
+    evalTest();
     // puzzleBenchmark();
-    play();
+    // play();
     // tst();
     // cout << "----------" << endl;
     // searchTest();

@@ -76,6 +76,9 @@ bool deliversCheck(const Game &game, const u16 &from, const u16 &to, const u64 &
 }
 
 namespace Movegen {
+    // if set to false only queen and knight promotions are generated:
+    bool AllPromotions = false;
+
     void addPawnMoves(
         vector<u32> &allMoves, const Game &game, const u16 &from, u64 &moves,
         const bool &pinned, const u64 &pinMask, const u64 &enemyPinMask, const u64 &king,
@@ -93,10 +96,12 @@ namespace Movegen {
                     allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, QUEEN, false, qc, game.isCheck));
                     bool nc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, KNIGHT);
                     allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, KNIGHT, false, nc, game.isCheck));
-                    bool bc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, BISHOP);
-                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, BISHOP, false, bc, game.isCheck));
-                    bool rc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, ROOK);
-                    allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, ROOK, false, rc, game.isCheck));
+                    if (AllPromotions) {
+                        bool bc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, BISHOP);
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, BISHOP, false, bc, game.isCheck));
+                        bool rc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, ROOK);
+                        allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, ROOK, false, rc, game.isCheck));
+                    }
                 } else {
                     bool check = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, PAWN);
                     allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, NO_PIECE, false, check, game.isCheck));
@@ -134,10 +139,12 @@ namespace Movegen {
                     allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false, qc, game.isCheck));
                     bool nc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, KNIGHT);
                     allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, KNIGHT, false, nc, game.isCheck));
-                    bool bc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, BISHOP);
-                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false, bc, game.isCheck));
-                    bool rc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, ROOK);
-                    allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false, rc, game.isCheck));
+                    if (AllPromotions) {
+                        bool bc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, BISHOP);
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, BISHOP, false, bc, game.isCheck));
+                        bool rc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, ROOK);
+                        allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, ROOK, false, rc, game.isCheck));
+                    }
                 } else {
                     bool check = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, PAWN);
                     allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false, check, game.isCheck));

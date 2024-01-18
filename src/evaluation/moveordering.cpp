@@ -5,9 +5,19 @@
 #include "see.cpp"
 #include "lookup.cpp"
 
-bool isKillerMove(const u32 &move, const array<u32, 2> &killerMoves) {
-    if (killerMoves[0] == move) return true;
-    if (killerMoves[1] == move) return true;
+const int MAX_DEPTH = 64;
+u32 killerMoves[MAX_DEPTH][2] = {0}; // [depth][move1, move2]
+int history[2][7][64] = {0}; // [color][piece][square]
+
+void killerMove(const u32 &move, const int &depth, const int &color) {
+    if (Move::pieceCaptured(move)) return;
+    killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
+    history[color][Move::pieceMoved(move)][Move::to(move)] += depth * depth;
+}
+
+bool isKillerMove(const u32 &move, int depth) {
+    if (killerMoves[depth][0] == move) return true;
+    if (killerMoves[depth][1] == move) return true;
     return false;
 }
 
@@ -69,7 +79,7 @@ const int CASTLE = 500;
 const int SAFE_CHECK = 500;
 const int BASE_MOVE = 50;
 
-vector<int> orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE, const array<u32, 2> &killerMoves = {}, const int (&history)[2][7][64] = {}) {
+vector<int> orderMoves(vector<u32> &moves, Game &game, const int depth, const u16 &lastSquare = NO_SQUARE, const u32 &bestMove = NO_MOVE) {
     vector<int> ratings;
     vector<int> seeValues;
     u64 enemyPawnSees = pawnSees(game.whiteToMove, game.whiteToMove ? game.board.BPawn : game.board.WPawn);
@@ -102,13 +112,17 @@ vector<int> orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = N
                 rating += LAST_SQUARE_CAPTURE;
             }
         } else {
-            if (isKillerMove(move, killerMoves)) {
+            if (depth > 0 && isKillerMove(move, depth)) {
                 rating += KILLER_MOVE;
             }
-            rating += min(history[game.whiteToMove ? 1 : 0][pieceMoved][to] / 10, 1000);
+            rating += min(history[game.whiteToMove ? 1 : 0][pieceMoved][to], 1000);
             if (SQUARE_BB[to] & enemyPawnSees) {
+                // see = SEE::moveSee(game, move);
+                // rating += see;
                 rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {
+                // see = SEE::moveSee(game, move);
+                // rating += see;
                 rating -= basePieceValue[pieceMoved].opening / 4;
             }
         }
@@ -130,7 +144,7 @@ vector<int> orderMoves(vector<u32> &moves, Game &game, const u16 &lastSquare = N
             rating += BASE_MOVE;
         }
         if (Move::isCheck(move)) {
-            if (safe || see >= 0) { // safe check
+            if (safe || see > 0) { // safe check
                 rating += SAFE_CHECK;
             }
         }
@@ -181,6 +195,10 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
         if (pieceMoved == PAWN) {
             if (promotedTo == QUEEN) {
                 rating += 10000;
+            } else if (promotedTo != NO_PIECE) {
+                moves.erase(moves.begin() + i);
+                s--;
+                continue;
             }
         }
         if (pieceMoved == KING) {

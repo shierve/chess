@@ -21,7 +21,6 @@ struct SearchResult {
     SearchResult() : eval(Evaluation(NO_EVAL, NO_MOVE)), depth(0), nodes(0), qnodes(0), time(0) {}
 };
 
-const int MAX_DEPTH = 64;
 const int Q_MAX_DEPTH = -6;
 const int MAX_EXTENSION = 8;
 const int NULL_MOVE_R = 2;
@@ -39,9 +38,6 @@ namespace Search {
     int timerQueries = 0;
     bool timedOver = false;
 
-    array<array<u32, 2>, MAX_DEPTH> killerMoves;
-    int history[2][7][64] = {0}; // [color][piece][square]
-
     bool timeOver() {
         if (timedOver) return true;
         if (timerQueries++ < 1000 || timer_ms == 0) {
@@ -52,12 +48,6 @@ namespace Search {
         auto elapsedTime = chrono::duration_cast<chrono::milliseconds>(currentTime - startTime).count();
         timedOver = elapsedTime >= timer_ms;
         return timedOver;
-    }
-
-    void killerMove(const u32 &move, const int &depth, const int &color) {
-        if (Move::pieceCaptured(move)) return;
-        killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
-        history[color][Move::pieceMoved(move)][Move::to(move)] += depth * depth;
     }
 
     int quiescenceSearch(Game &game, int depth = 0, int alpha = -INF, int beta = INF, const u32 &lastMove = NO_MOVE) {
@@ -98,7 +88,7 @@ namespace Search {
         auto moves = game.isCheck ? Movegen::getMoves(game) : Movegen::getCaptures(game); // evasions if in check
         vector<int> seeValues;
         if (game.isCheck) {
-            orderMoves(moves, game, Move::to(lastMove), bestMove);
+            orderMoves(moves, game, depth, Move::to(lastMove), bestMove);
         } else {
             seeValues = orderCaptures(moves, game, Move::to(lastMove), bestMove);
         }
@@ -207,7 +197,7 @@ namespace Search {
                 vector<u32> nonQuietMoves;
                 // int diff = alpha - (sEv + FUTILITY_MARGIN);
                 for (auto move : moves) {
-                    if (!isQuietMove(move)) {
+                    if (!Move::isQuiet(move)) {
                         nonQuietMoves.push_back(move);
                     }
                 }
@@ -223,7 +213,7 @@ namespace Search {
                 vector<u32> nonQuietMoves;
                 // int diff = alpha - (sEv + FUTILITY_MARGIN);
                 for (auto move : moves) {
-                    if (!isQuietMove(move)) {
+                    if (!Move::isQuiet(move)) {
                         nonQuietMoves.push_back(move);
                     }
                 }
@@ -235,7 +225,7 @@ namespace Search {
             }
         }
 
-        auto see = orderMoves(moves, game, lastSquare, bestMove, killerMoves[depth], history);
+        auto see = orderMoves(moves, game, depth, lastSquare, bestMove);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
         int i = 0;
         for (const auto &move : moves) {
@@ -249,8 +239,14 @@ namespace Search {
                 eval = -searchEval<false>(game, d + ext, -beta, -alpha, pv, move, false, extension + ext);
             } else {
                 int r = reduce(game, move, see[i-1], depth, i, moves.size());
+                // Null window search
                 eval = -searchEval<false>(game, d - r + ext, -alpha - 1, -alpha, false, move, false, extension + ext);
-                if (eval.score > alpha && eval.score < beta) {
+                // Search full window with reductions
+                if (eval.score > alpha) {
+                    eval = -searchEval<false>(game, d - r + ext, -beta, -alpha, false, move, false, extension + ext);
+                }
+                // Search full window without reductions
+                if (eval.score > alpha && r > 0) {
                     eval = -searchEval<false>(game, d + ext, -beta, -alpha, false, move, false, extension + ext);
                 }
             }

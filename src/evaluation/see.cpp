@@ -9,6 +9,7 @@ struct PS {
     PS(const int &piece, const int &square) : piece(piece), square(square) {}
 };
 
+// Static exchange evaluation
 namespace SEE {
     PS getSmallestAttacker(const bool &isWhite, const Game &game, const int &square) {
         u64 pawnAttackers = pawnSees(!isWhite, SQUARE_BB[square]) & (isWhite ? game.board.WPawn : game.board.BPawn);
@@ -77,6 +78,7 @@ namespace SEE {
         return value;
     }
 
+    // SEE of a capture
     int captureSee(Game &game, const u32 &move) {
         if (Move::isEnPassant(move)) {
             int value = 0;
@@ -101,6 +103,7 @@ namespace SEE {
         }
     }
 
+    // SEE of a non-capture move (calculates exchange of the piece moved if it can be captured)
     int moveSee(Game &game, const u32 &move) {
         int value = 0;
         u16 from = Move::from(move);

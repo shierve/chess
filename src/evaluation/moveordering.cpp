@@ -21,6 +21,7 @@ bool isKillerMove(const u32 &move, int depth) {
     return false;
 }
 
+// Quicksort
 int partition(vector<u32> &moves, vector<int> &ratings, int low, int high) {
     int pivot = ratings[high];
     int i = low - 1;
@@ -35,7 +36,6 @@ int partition(vector<u32> &moves, vector<int> &ratings, int low, int high) {
     swap(moves[i + 1], moves[high]);
     return i + 1;
 }
-
 void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high) {
     if (low < high) {
         int pivot = partition(moves, ratings, low, high);
@@ -43,7 +43,7 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high) {
         quicksort(moves, ratings, pivot + 1, high);
     }
 }
-
+// Quicksort with SEE values
 int partition(vector<u32> &moves, vector<int> &ratings, int low, int high, vector<int> &seeValues) {
     int pivot = ratings[high];
     int i = low - 1;
@@ -60,7 +60,6 @@ int partition(vector<u32> &moves, vector<int> &ratings, int low, int high, vecto
     swap(seeValues[i + 1], seeValues[high]);
     return i + 1;
 }
-
 void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high, vector<int> &seeValues) {
     if (low < high) {
         int pivot = partition(moves, ratings, low, high, seeValues);
@@ -69,6 +68,7 @@ void quicksort(vector<u32> &moves, vector<int> &ratings, int low, int high, vect
     }
 }
 
+// Move ordering
 const int BEST_MOVE = 100000;
 const int PROMOTED_QUEEN = 10000;
 const int WINNING_CAPTURE = 2000;
@@ -87,6 +87,7 @@ vector<int> orderMoves(vector<u32> &moves, Game &game, const int depth, const u1
         seesNoPawn(game.board.BKnight, game.board.BBishop, game.board.BRook, game.board.BQueen, game.board.BKing, game.board.Occupied) :
         seesNoPawn(game.board.WKnight, game.board.WBishop, game.board.WRook, game.board.WQueen, game.board.WKing, game.board.Occupied);
 
+    // Assign scores to moves
     for (auto move : moves) {
         int rating = 0;
         u16 from = Move::from(move);
@@ -117,12 +118,8 @@ vector<int> orderMoves(vector<u32> &moves, Game &game, const int depth, const u1
             }
             rating += min(history[game.whiteToMove ? 1 : 0][pieceMoved][to], 1000);
             if (SQUARE_BB[to] & enemyPawnSees) {
-                // see = SEE::moveSee(game, move);
-                // rating += see;
                 rating -= basePieceValue[pieceMoved].opening;
             } else if (SQUARE_BB[to] & enemySees) {
-                // see = SEE::moveSee(game, move);
-                // rating += see;
                 rating -= basePieceValue[pieceMoved].opening / 4;
             }
         }
@@ -136,15 +133,14 @@ vector<int> orderMoves(vector<u32> &moves, Game &game, const int depth, const u1
                 rating += CASTLE;
             }
         } else {
-            // Take phase into account?
-            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from).opening;
-            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
-            rating += toScore - fromScore;
+            S fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from);
+            S toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to);
 
-            rating += BASE_MOVE;
+            rating += BASE_MOVE + toScore.opening - fromScore.opening;
         }
         if (Move::isCheck(move)) {
-            if (safe || see > 0) { // safe check
+            if (safe || see > 0) {
+                // Safe and winning checks
                 rating += SAFE_CHECK;
             }
         }
@@ -173,13 +169,14 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
         int pieceCaptured = Move::pieceCaptured(moves[i]);
         int promotedTo = Move::promotedTo(moves[i]);
         if (moves[i] == bestMove) {
-            ratings.push_back(100000);
+            ratings.push_back(BEST_MOVE);
             seeValues.push_back(0);
             i++;
             continue;
         }
         int see = SEE::captureSee(game, moves[i]);
 
+        // Remove losing captures for Qsearch
         if (see < 0 && !promotedTo) {
             moves.erase(moves.begin() + i);
             s--;
@@ -189,13 +186,14 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
         }
 
         if (to == lastSquare) {
-            rating += 1000;
+            rating += LAST_SQUARE_CAPTURE;
         }
 
         if (pieceMoved == PAWN) {
             if (promotedTo == QUEEN) {
-                rating += 10000;
+                rating += PROMOTED_QUEEN;
             } else if (promotedTo != NO_PIECE) {
+                // Only queen promotions are considered in Qsearch
                 moves.erase(moves.begin() + i);
                 s--;
                 continue;
@@ -203,10 +201,9 @@ vector<int> orderCaptures(vector<u32> &moves, Game &game, const u16 &lastSquare,
         }
         if (pieceMoved == KING) {
         } else {
-            int fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from).opening;
-            int toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to).opening;
-            rating += toScore - fromScore;
-            rating += 50;
+            S fromScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, from);
+            S toScore = Lookup::pieceValue(game.whiteToMove ? pieceMoved : -pieceMoved, to);
+            rating += BASE_MOVE + toScore.opening - fromScore.opening;
         }
         ratings.push_back(rating);
         seeValues.push_back(see);

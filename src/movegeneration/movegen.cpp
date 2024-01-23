@@ -550,6 +550,7 @@ namespace Movegen {
     }
 }
 
+// Perft for testing move generation
 int perft(Game &game, int depth) {
     if (depth == 0) return 1;
     int count = 0;

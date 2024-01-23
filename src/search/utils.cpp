@@ -46,7 +46,8 @@ bool noNullMove(const Game &game) {
     return false;
 }
 
-bool noDelta(const Game &game) {
+// Used in Qsearch to determine wether to apply delta pruning
+bool isEndgame(const Game &game) {
     if (game.piecePhase <= 8) return true;
     int totalPiecesW = countSetBits(game.board.WKnight | game.board.WBishop | game.board.WRook | game.board.WQueen);
     if (totalPiecesW <= 2) return true;
@@ -55,6 +56,7 @@ bool noDelta(const Game &game) {
     return false;
 }
 
+// Assigns reduction to a move
 int reduce(Game &game, const u32 &move, const int &see, const int &depth, const int &position, const int &totalMoves) {
     if (position > 3 && position < 7 && depth >= 3) {
         if (Move::isQuiet(move)) return 1;
@@ -67,12 +69,14 @@ int reduce(Game &game, const u32 &move, const int &see, const int &depth, const 
     return 0;
 }
 
+// Assigns extension to a move
 int moveExtension(const u32 &move, const int &depth, const int &see) {
     if (depth == 1) {
-        if (Move::isCheck(move)) return 2;
+        if (Move::isCheck(move)) return 2; // Check extension (2 plies to find forced repetition draws)
         if (Move::isEvasion(move)) return 1;
     }
     if (depth <= 2) {
+        // Extension for pawns close to promotion
         if (Move::pieceMoved(move) == PAWN) {
             int rank = Move::to(move) / 8;
             if (rank == 1 || rank == 6) return 1;
@@ -81,6 +85,7 @@ int moveExtension(const u32 &move, const int &depth, const int &see) {
     return 0;
 }
 
+// Detects insufficient material
 bool insufficientMaterial(const Board &board) {
     if (board.WPawn || board.BPawn) return false;
     if (board.WRook || board.BRook) return false;
@@ -89,7 +94,7 @@ bool insufficientMaterial(const Board &board) {
     if (board.BKnight && board.BBishop) return false;
     int wBishops = countSetBits(board.WBishop);
     int bBishops = countSetBits(board.BBishop);
-    if (wBishops > 1 || bBishops > 1) return false; // Check if they are different color? very weird case -> requires promoting to bishop
+    if (wBishops > 1 || bBishops > 1) return false; // TODO Check if they are different color? very weird case -> implies promotion to bishop
     
     int wKnights = countSetBits(board.WKnight);
     int bKnights = countSetBits(board.BKnight);

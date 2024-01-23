@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++20 -O3 -finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
+CXXFLAGS = -std=c++20 -O3 #-finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
 
 # For building UCI version
 OUTPUT_DIR = bin

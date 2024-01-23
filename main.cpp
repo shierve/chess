@@ -120,9 +120,9 @@ void staticTest() {
 int main() {
     init(false);
 
-    evalTest();
+    // evalTest();
     // puzzleBenchmark();
-    // play();
+    play();
     // tst();
     // cout << "----------" << endl;
     // searchTest();

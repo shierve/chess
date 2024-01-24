@@ -41,21 +41,21 @@ struct EvalTrace {
 };
 
 void printCompare(EvalTrace w, EvalTrace b) {
-        cout << "Material:     " << w.material << " - " << b.material << " = " << w.material - b.material << endl;
-        cout << "Imbalance:    " << w.imbalance << " - " << b.imbalance << " = " << w.imbalance - b.imbalance << endl;
-        cout << "Pawns:        " << w.pawns << " - " << b.pawns << " = " << w.pawns - b.pawns << endl;
-        cout << "Knights:      " << w.knights << " - " << b.knights << " = " << w.knights - b.knights << endl;
-        cout << "Bishops:      " << w.bishops << " - " << b.bishops << " = " << w.bishops - b.bishops << endl;
-        cout << "Rooks:        " << w.rooks << " - " << b.rooks << " = " << w.rooks - b.rooks << endl;
-        cout << "Queens:       " << w.queens << " - " << b.queens << " = " << w.queens - b.queens << endl;
-        cout << "Mobility:     " << w.mobility << " - " << b.mobility << " = " << w.mobility - b.mobility << endl;
-        cout << "King:         " << w.king << " - " << b.king << " = " << w.king - b.king << endl;
-        cout << "King safety:  " << w.kingSafety << " - " << b.kingSafety << " = " << w.kingSafety - b.kingSafety << endl;
-        cout << "Threats:      " << w.threats << " - " << b.threats << " = " << w.threats - b.threats << endl;
-        cout << "Passed pawns: " << w.passedPawns << " - " << b.passedPawns << " = " << w.passedPawns - b.passedPawns << endl;
-        cout << "Space:        " << w.space << " - " << b.space << " = " << w.space - b.space << endl;
-        cout << "Winnable:     " << w.winnable << " - " << b.winnable << " = " << w.winnable - b.winnable << endl;
-    }
+    cout << "Material:     " << w.material << " - " << b.material << " = " << w.material - b.material << endl;
+    cout << "Imbalance:    " << w.imbalance << " - " << b.imbalance << " = " << w.imbalance - b.imbalance << endl;
+    cout << "Pawns:        " << w.pawns << " - " << b.pawns << " = " << w.pawns - b.pawns << endl;
+    cout << "Knights:      " << w.knights << " - " << b.knights << " = " << w.knights - b.knights << endl;
+    cout << "Bishops:      " << w.bishops << " - " << b.bishops << " = " << w.bishops - b.bishops << endl;
+    cout << "Rooks:        " << w.rooks << " - " << b.rooks << " = " << w.rooks - b.rooks << endl;
+    cout << "Queens:       " << w.queens << " - " << b.queens << " = " << w.queens - b.queens << endl;
+    cout << "Mobility:     " << w.mobility << " - " << b.mobility << " = " << w.mobility - b.mobility << endl;
+    cout << "King:         " << w.king << " - " << b.king << " = " << w.king - b.king << endl;
+    cout << "King safety:  " << w.kingSafety << " - " << b.kingSafety << " = " << w.kingSafety - b.kingSafety << endl;
+    cout << "Threats:      " << w.threats << " - " << b.threats << " = " << w.threats - b.threats << endl;
+    cout << "Passed pawns: " << w.passedPawns << " - " << b.passedPawns << " = " << w.passedPawns - b.passedPawns << endl;
+    cout << "Space:        " << w.space << " - " << b.space << " = " << w.space - b.space << endl;
+    cout << "Winnable:     " << w.winnable << " - " << b.winnable << " = " << w.winnable - b.winnable << endl;
+}
 
 EvalTrace whiteTrace;
 EvalTrace blackTrace;
@@ -72,7 +72,7 @@ struct EvaluationContext {
 
 template<bool isWhite>
 int winEval(const Board &board) {
-    // TODO: add more winning endgames
+    // TODO: add more winning endgames?
     if constexpr (isWhite) {
         if (board.BPawn) return 0;
         if (board.WQueen) return 1000;
@@ -86,31 +86,34 @@ int winEval(const Board &board) {
     }
 }
 
+// Weight of each piece attacking the king for reference into safetyTable
 const int kingAttackerWeights[7] = {0, 0, 2, 2, 3, 5, 0};
-const int kingAttackTable[9] = {0, 0, 50, 75, 88, 94, 97, 99, 99};
 
 // BONUS
 const S PASSED_PAWN_BONUS[8] = {S(0), S(3, 10), S(8, 25), S(15, 45), S(40, 70), S(90, 100), S(100, 130), S(0)};
-const S PASSED_STOP_CONTROL[8] = {S(0), S(5), S(5), S(10), S(20), S(50), S(300), S(0)};
+const S PASSED_ADVANCE[8] = {S(0), S(5), S(5), S(10), S(20), S(50), S(300), S(0)}; // Passed pawn can move forward with SEE > 0
+const S PASSED_STOP_CONTROL[8] = {S(0), S(5), S(5), S(10), S(20), S(45), S(100), S(0)}; // Passed pawn stop square is controlled
+const S ROOK_ON_SOPEN_FILE = S(5, 2); // Semi open file
+const S ROOK_ON_OPEN_FILE = S(10, 2); // Open file
+const S CONNECTED_ROOKS = S(10); // Rooks see each other
+const S ROOK_BEHIND_PASSED = S(10, 20); // Rook behind a passed pawn
+const S KING_PAWN_SHIELD = S(15, 3); // Pawn shield in front of king (for each pawn)
+const S DEFENDED_PAWN = S(5, 10); // Pawn defended by another pawn
+const S PAWN_DEFENDED_PIECE = S(5); // Piece defended by a pawn
+const S BISHOP_PAIR = S(10, 20);
+const S PAWN_ATTACKED_PIECES[9] = {S(10), S(50), S(100), S(120), S(200), S(300), S(500), S(500), S(500)}; // Pieces attacked by a pawn
+// Mobility scores
 const S KNIGHT_MOBILITY = S(2);
 const S BISHOP_MOBILITY = S(3, 2);
 const S QUEEN_MOBILITY = S(1);
 const S ROOK_MOBILITY_FILE = S(3, 2);
 const S ROOK_MOBILITY_RANK = S(2);
-const S ROOK_ON_SOPEN_FILE = S(5, 2);
-const S ROOK_ON_OPEN_FILE = S(10, 2);
-const S CONNECTED_ROOKS = S(10);
-const S ROOK_BEHIND_PASSED = S(10, 20);
-const S KING_PAWN_SHIELD = S(15, 3);
-const S DEFENDED_PAWN = S(5, 10);
-const S PAWN_DEFENDED_PIECE = S(5);
-const S BISHOP_PAIR = S(10, 20);
 
 // PENALTIES
-const S OPEN_FILES_AROUND_KING[] = {0, S(-20, -5), S(-45, -10), S(-100, -15)};
+const S OPEN_FILES_AROUND_KING[5] = {0, S(-20, -5), S(-45, -10), S(-100, -15), S(-100, -15)}; // The king file counts as 2
 const S ISOLATED_PAWN = S(-15, -10);
 const S DOUBLED_PAWN = S(-10, -30);
-const S KING_WEAK_SQUARE = S(-25, -15);
+const S KING_WEAK_SQUARE = S(-25, -15); // Weak square around king
 const S KNIGHT_PAIR = S(-10, -20);
 
 template <bool isWhite>
@@ -176,7 +179,7 @@ S evalRook(Board &board, const u16 &square, EvaluationContext &friendly, Evaluat
     // OPEN FILE BONUS
     bool isOnSemiOpenFile = (board.getFriendly<isWhite>(PAWN) & FILES[file]) == 0;
     if (isOnSemiOpenFile) {
-        bool isOnOpenFile = ((board.WPawn | board.BPawn) & FILES[file]) == 0;
+        bool isOnOpenFile = (board.getEnemy<isWhite>(PAWN) & FILES[file]) == 0;
         if (isOnOpenFile) score += ROOK_ON_OPEN_FILE;
         else score += ROOK_ON_SOPEN_FILE;
     }
@@ -219,6 +222,7 @@ S passedPawnEval(Game &game, const u16 &square) {
     int pawnRank = square / 8;
     int i = isWhite ? pawnRank : 7 - square / 8;
     S score = PASSED_PAWN_BONUS[i];
+    // Check for rook behind passed
     u64 defendingRooks = game.board.getFriendly<isWhite>(ROOK) & M42::rook_attacks(square, game.board.Occupied);
     while (defendingRooks) {
         int rookSquare = pop_LSB(defendingRooks);
@@ -229,31 +233,33 @@ S passedPawnEval(Game &game, const u16 &square) {
             if (rookRank > pawnRank) score += ROOK_BEHIND_PASSED;
         }
     }
+
+    // Check the control over the front squares and possibility to advance
     u64 frontSquares = Lookup::frontSquares<isWhite>(square);
     u16 stopSquare = isWhite ? square + 8 : square - 8;
     u64 teleStopSquares = frontSquares ^ SQUARE_BB[stopSquare];
-    // Check the control over the front squares
+    int stopRank = stopSquare / 8;
 
-
+    // TODO Bonus for defenders of pawn and stop square
 
     // SEE pawn advance if not stopped (if turn to move)
-    // if (!game.board.Occupied & SQUARE_BB[stopSquare]) {
-    //     int see = SEE::moveSee(game, Move::Move(square, stopSquare, PAWN, NO_PIECE, NO_PIECE, false, false, false));
-    //     if (see >= 0) {
-    //         score += (isWhite == game.whiteToMove) ? PASSED_STOP_CONTROL[i] : PASSED_STOP_CONTROL[i - 1];
-    //         if constexpr (LOG) {
-    //             cout << "   - STOP CONTROL: " << ((isWhite == game.whiteToMove) ? PASSED_STOP_CONTROL[i] : PASSED_STOP_CONTROL[i - 1]) << endl;
-    //         }
-    //     }
-    // }
-    // TODO: control of other front squares
-        // Control of stop square (crashes engine??)
-        // int see = SEE::squareSee(game, stopSquare);
-        // if (see < 0) {
-        //     score -= PASSED_STOP_CONTROL[i] / 2;
-        // }
-    // TODO: square rule if only enemy king defender
-    // TODO: Scale to enemy pieces
+    if (!game.board.Occupied & SQUARE_BB[stopSquare]) {
+        // Promotion not considered by see
+        auto advanceMove = Move::Move(square, stopSquare, PAWN, NO_PIECE, NO_PIECE, false, false, false);
+        bool safe = SEE::safeMove(game, advanceMove);
+        if (safe) {
+            score += (isWhite == game.whiteToMove) ? PASSED_ADVANCE[i] : PASSED_STOP_CONTROL[i];
+        }
+    } else {
+        // Control of stop square if stopped
+        bool controlled = SEE::squareControl(isWhite, game, stopSquare);
+        if (controlled) {
+            score += PASSED_STOP_CONTROL[i];
+        }
+    }
+        
+    // TODO square rule if only enemy king defender?
+    // TODO Scale to enemy pieces?
     if constexpr (TRACE) {
         auto trace = isWhite ? &whiteTrace : &blackTrace;
         trace->passedPawns += score;
@@ -343,6 +349,7 @@ int staticEvaluation(Game &g) {
     S whiteScore = S(0);
     S blackScore = S(0);
 
+    // Eval individual pieces (White)
     u64 wKnight = g.board.WKnight;
     if (countSetBits(wKnight) > 1) {
         whiteScore += KNIGHT_PAIR;
@@ -375,14 +382,14 @@ int staticEvaluation(Game &g) {
         int square = pop_LSB(wQueen);
         whiteScore += evalQueen<true>(g.board, square, white, black);
     }
-
+    // Win Eval
     if (whiteScore.opening < 200) {
         blackScore += winEval<false>(g.board);
         if constexpr (TRACE) {
             blackTrace.winnable += winEval<false>(g.board);
         }
     }
-
+    // Eval individual pieces (Black)
     u64 bKnight = g.board.BKnight;
     if (countSetBits(bKnight) > 1) {
         blackScore += KNIGHT_PAIR;
@@ -415,7 +422,7 @@ int staticEvaluation(Game &g) {
         int square = pop_LSB(bQueen);
         blackScore += evalQueen<false>(g.board, square, black, white);
     }
-
+    // Win Eval
     if (blackScore.opening < 200) {
         whiteScore += winEval<true>(g.board);
         if constexpr (TRACE) {
@@ -423,6 +430,7 @@ int staticEvaluation(Game &g) {
         }
     }
 
+    // Pieces attacked by King
     white.attacked[KING] = M42::king_attacks(white.kingSquare);
     white.doubleAttacked |= white.attacked[0] & white.attacked[KING];
     black.attacked[KING] = M42::king_attacks(black.kingSquare);
@@ -432,6 +440,13 @@ int staticEvaluation(Game &g) {
     u64 bPawn = g.board.BPawn;
     u64 pawns = wPawn | bPawn;
 
+    // Pieces attacked by pawns (Doesn't help?)
+    // auto piecesAttackedByWhitePawns = white.pawnsSee & (g.board.Black ^ bPawn);
+    // auto piecesAttackedByBlackPawns = black.pawnsSee & (g.board.White ^ wPawn);
+    // whiteScore += PAWN_ATTACKED_PIECES[countSetBits(piecesAttackedByWhitePawns)];
+    // blackScore += PAWN_ATTACKED_PIECES[countSetBits(piecesAttackedByBlackPawns)];
+
+    // Pawn eval
     while (wPawn) {
         int square = pop_LSB(wPawn);
         whiteScore += evalPawn<true>(g, square, white, black);
@@ -441,6 +456,7 @@ int staticEvaluation(Game &g) {
         blackScore += evalPawn<false>(g, square, black, white);
     }
 
+    // King safety
     whiteScore += evalKingSafety<true>(g.board, white, black);
     blackScore += evalKingSafety<false>(g.board, black, white);
 

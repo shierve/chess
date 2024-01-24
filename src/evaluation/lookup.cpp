@@ -359,7 +359,7 @@ namespace Lookup {
         if (file < 7) {
             if (!(friendlyPawns & FILES[file + 1])) open++;
         }
-        if (!(friendlyPawns & FILES[file])) open++;
+        if (!(friendlyPawns & FILES[file])) open += 2;
         return open;
     }
 

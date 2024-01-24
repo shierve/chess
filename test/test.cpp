@@ -9,18 +9,18 @@
 #include "../src/search/search.cpp"
 using namespace std;
 
+u64 movenumber(u16 from, u16 to, u16 promoted = 0) {
+    return (promoted << 12) | (from << 6) | to;
+}
+
 u64 movenumber(u32 move) {
-    return (Move::from(move) << 6) | Move::to(move);
+    return movenumber(Move::from(move), Move::to(move), Move::promotedTo(move));
 }
 
-u64 movenumber(u16 from, u16 to) {
-    return (from << 6) | to;
-}
-
-u64 movenumber(string from_s, string to_s) {
+u64 movenumber(string from_s, string to_s, u16 promoted = 0) {
     int from = fromAlgebraic(from_s);
     int to = fromAlgebraic(to_s);
-    return (from << 6) | to;
+    return movenumber(from, to, promoted);
 }
 
 vector<u64> getMoveNumbers(Game g, bool debug = false) {
@@ -136,6 +136,15 @@ void moveGenerationTests() {
     // En passant evasion
     moves = getMoveNumbers(Game::fromFEN("8/8/3p4/1Pp3kr/1K3R2/8/4P1P1/8 w - c6 0 3"));
     assert(moves.size() == 7);
+
+    // Evasion promotion
+    moves = getMoveNumbers(Game::fromFEN("r1bqkbnr/pppp1ppp/2n5/8/8/3B1N2/PPP2pPP/RNB1QK1R b kq - 0 7"));
+    assert(exists(moves, movenumber(13, 4, QUEEN)));
+    assert(!exists(moves, movenumber(13, 4)));
+
+    // Evasion pinned pawn
+    moves = getMoveNumbers(Game::fromFEN("k3r3/8/8/8/8/3n4/4P3/4K3 w - - 0 1"));
+    assert(!exists(moves, movenumber("e2", "d3")));
 }
 
 void moveApplicationTests() {
@@ -359,6 +368,12 @@ void seeTests() {
     move = game.getMoveFromString("f8f2");
     see = SEE::captureSee(game, move);
     assert(see == P_VAL - R_VAL);
+
+    // Promotion capture (counts as if it stays a pawn)
+    game = Game::fromFEN("k3n2r/3P4/8/8/8/8/8/1K2R3 w - - 0 1");
+    move = game.getMoveFromString("d7e8q");
+    see = SEE::captureSee(game, move);
+    assert(see == N_VAL);
 }
 
 int main() {

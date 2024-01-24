@@ -83,11 +83,11 @@ namespace Movegen {
         vector<u32> &allMoves, const Game &game, const u16 &from, u64 &moves,
         const bool &pinned, const u64 &pinMask, const u64 &enemyPinMask, const u64 &king,
         const u64 &enemybishops, const u64 &enemyrooks, const u64 &enemyqueens, const u64 &enemyking,
-        const u64 & fBishops, const u64 & fRooks, const u64 & fQueens
+        const u64 & fBishops, const u64 & fRooks, const u64 & fQueens, bool validate = true
     ) {
         while(moves) {
             int to = pop_LSB(moves);
-            bool valid = isValidMove(
+            bool valid = !validate || isValidMove(
                 from, to, game, pinned, pinMask,
                 king, enemybishops, enemyrooks, enemyqueens);
             if (valid) {
@@ -114,26 +114,18 @@ namespace Movegen {
         vector<u32> &allMoves, const Game &game, const u16 &from, u64 &moves,
         const bool &pinned, const u64 &pinMask, const u64 &enemyPinMask, const u64 &king,
         const u64 &enemybishops, const u64 &enemyrooks, const u64 &enemyqueens, const u64 &enemyking,
-        const u64 & fBishops, const u64 & fRooks, const u64 & fQueens
+        const u64 & fBishops, const u64 & fRooks, const u64 & fQueens, bool validate = true
     ) {
         while (moves) {
             int to = pop_LSB(moves);
             // check if valid move
             u64 base_mask = SQUARE_BB[from];
             u64 enemy_mask = ~(SQUARE_BB[to]);
-            bool valid = isValidCapture(
+            bool valid = !validate || isValidCapture(
                 from, to, game, pinned, pinMask,
                 king, enemybishops, enemyrooks, enemyqueens);
             if (valid) {
                 int pieceCaptured = abs(game.getPieceAt(to));
-                bool sc = false;
-                if (base_mask & enemyPinMask) {
-                    if (!(SQUARE_BB[to] & enemyPinMask)) {
-                        sc = true;
-                    } else {
-                        sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ base_mask, enemyking);
-                    }
-                }
                 if (to >= 56 || to <= 7) {
                     bool qc = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, QUEEN);
                     allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, QUEEN, false, qc, game.isCheck));
@@ -249,19 +241,9 @@ namespace Movegen {
             if (base_mask & pinMask) continue; // Pinned pieces can't save a check
             // 1. MOVES & CAPTURES
             u64 moves = pawnMoves(game.whiteToMove, from, ~game.board.Occupied) & checkMask;
-            while (moves) {
-                int to = pop_LSB(moves);
-                bool c = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, PAWN);
-                allMoves.push_back(Move::Move(from, to, PAWN, NO_PIECE, NO_PIECE, false, c, true));
-            }
+            addPawnMoves(allMoves, game, from, moves, false, pinMask, enemyPinMask, king, enemybishops, enemyrooks, enemyqueens, enemyking, fBishops, fRooks, fQueens, false);
             u64 captures = pawnCaptures(game.whiteToMove, from, enemy) & checkMask;
-            while (captures) {
-                int to = pop_LSB(captures);
-                if (!(SQUARE_BB[to] & checkMask)) continue;
-                int pieceCaptured = abs(game.getPieceAt(to));
-                bool c = deliversCheck(game, from, to, enemyPinMask, enemyking, fBishops, fRooks, fQueens, PAWN);
-                allMoves.push_back(Move::Move(from, to, PAWN, pieceCaptured, NO_PIECE, false, c, true));
-            }
+            addPawnCaptures(allMoves, game, from, captures, false, pinMask, enemyPinMask, king, enemybishops, enemyrooks, enemyqueens, enemyking, fBishops, fRooks, fQueens, false);
             // 2. EN PASSANT
             u64 enPassant = pawnEnPassant(game.whiteToMove, from, game.enPassantSquare);
             while (enPassant) {

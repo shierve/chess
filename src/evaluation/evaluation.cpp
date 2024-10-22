@@ -243,7 +243,7 @@ S passedPawnEval(Game &game, const u16 &square) {
     // TODO Bonus for defenders of pawn and stop square
 
     // SEE pawn advance if not stopped (if turn to move)
-    if (!game.board.Occupied & SQUARE_BB[stopSquare]) {
+    if (!(game.board.Occupied & SQUARE_BB[stopSquare])) {
         // Promotion not considered by see
         auto advanceMove = Move::Move(square, stopSquare, PAWN, NO_PIECE, NO_PIECE, false, false, false);
         bool safe = SEE::safeMove(game, advanceMove);

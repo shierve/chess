@@ -243,6 +243,7 @@ void puzzleBenchmark() {
     Evaluation eval = search.eval;
     auto moves = Transposition::bestMoves(game);
     assert(eval.score == whiteMateIn(4));
+    assert(moveString(eval.bestMove) == "f7e7");
     cout << "Puzzle Benchmark time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
@@ -302,8 +303,14 @@ void kaufman1Benchmark() {
             qNodes: 1585350
             Time: 4286ms
             NPS: 944231
+        Fixed Phase calc:
+            Score: 248
+            Best move: e4f6
+            Nodes: 1231185
+            qNodes: 613230
+            Time: 543ms
+            NPS: 2267376
     */
-
 }
 
 int main() {

@@ -31,6 +31,24 @@ void evalTest() {
     cout << "Execution time: " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms" << endl;
 }
 
+void evalTest2() {
+    Game game = Game::fromFEN("1r3rk1/p3q3/3p1p1p/5bp1/2BQP3/6B1/P1P3PP/R5K1 b - - 1 24");
+    // Game game = Game::fromFEN("1r3r2/p3q1k1/3p1pb1/6pp/2BQP3/2P3B1/P5PP/5RK1 w - - 0 27"); // -1
+    // Game game = Game::fromFEN("1r3r2/p3q1k1/3p1Rb1/6pp/2BQP3/2P3B1/P5PP/6K1 b - - 0 27");
+
+    printBoard(game);
+    printPosition(game);
+
+    SearchResult res;
+    cout << "Static eval: " << staticEvaluation(game) << endl;
+    Transposition::table.clear();
+    res = Search::searchDepth(game, 6);
+    // res = Search::searchDepth(game, 1);
+    auto moves = Transposition::bestMoves(game);
+    printEval(res.eval, moves);
+    
+}
+
 void puzzleBenchmark() {
     // Transposition::table.clear();
     // Solution: [M4] f7e7 e8d8 d4c6 d8c8 c6a7 c8d8 b7d7
@@ -79,7 +97,7 @@ void play() {
 }
 
 void searchTest() {
-    Game game = Game::fromFEN("5B2/6P1/1p6/8/1N6/kP6/2K5/8 w - - 0 1");
+    Game game = Game::fromFEN("r2q1r1k/pb3p1p/2n1p2Q/5p2/8/3B2N1/PP3PPP/R3R1K1 w - - 0 1");
     printBoard(game);
     printPosition(game);
 
@@ -112,7 +130,7 @@ void tst() {
 }
 
 void staticTest() {
-    Game game = Game::fromFEN("4r1k1/Q5pp/2pB4/1q6/p1b3PP/4p3/8/5RK1 b - - 1 37");
+    Game game = Game::fromFEN("1r3r2/p5k1/3p1qb1/6pp/2BQP3/2P3B1/P5PP/6K1 w - - 0 28");
     auto eval = staticEvaluation(game);
     cout << "Static eval: " << eval << endl;
 }
@@ -120,9 +138,10 @@ void staticTest() {
 int main() {
     init(false);
 
-    // evalTest();
+    evalTest();
+    // evalTest2();
     // puzzleBenchmark();
-    play();
+    // play();
     // tst();
     // cout << "----------" << endl;
     // searchTest();

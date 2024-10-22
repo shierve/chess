@@ -109,6 +109,8 @@ class EvalTable {
 struct TranspositionLookup {
     int score;
     u32 bestMove;
+
+    TranspositionLookup(const int &score, const u32 &bestMove) : score(score), bestMove(bestMove) {}
 };
 
 namespace Transposition {

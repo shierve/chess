@@ -188,14 +188,16 @@ class Game {
         }
 
         void subPhase(const int &capturedPiece) {
-            if (capturedPiece == PAWN) return;
-            piecePhase -= piecePhaseScore[capturedPiece];
+            int cPiece = abs(capturedPiece);
+            if (cPiece == PAWN) return;
+            piecePhase -= piecePhaseScore[cPiece];
             phase = (piecePhase * 256 + (totalPhase / 2)) / totalPhase;
         }
 
         void addPhase(const int &piece) {
-            if (piece == PAWN) return;
-            piecePhase += piecePhaseScore[piece];
+            int  p = abs(piece);
+            if (p == PAWN) return;
+            piecePhase += piecePhaseScore[p];
             phase = (piecePhase * 256 + (totalPhase / 2)) / totalPhase;
         }
 
@@ -610,14 +612,6 @@ class Game {
                 calcPhase();
             } else if (pCaptured != NO_PIECE) {
                 subPhase(pCaptured);
-            }
-            if (getFEN() == "r1bqkbnr/pppp1ppp/2n5/8/8/3B1N2/PPP3PP/RNB1pK1R w kq - 0 7") {
-                cout << "----------------------------" << endl;
-                cout << "from: " << from << endl;
-                cout << "to: " << to << endl;
-                cout << "pCap:" << pCaptured << endl;
-                cout << "pProm:" << pPromoted << endl;
-                cout << move << endl;
             }
             return unmakeInfo;
         }

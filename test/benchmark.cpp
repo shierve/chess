@@ -183,7 +183,7 @@ void updateProgressBar(int progress) {
     std::cout << "] " << std::setw(3) << progress << "%\r" << std::flush;
 }
 
-void testFile(string filename, int msPerLine = 1000, bool logAll = false) {
+pair<int, int> testFile(string filename, int msPerLine = 1000, bool logAll = false) {
     bool bar = !logAll; // progress bar
     cout << "Testing " << filename << endl;
     string path = __FILE__;
@@ -228,10 +228,14 @@ void testFile(string filename, int msPerLine = 1000, bool logAll = false) {
         if (bar) updateProgressBar((int)((float)total / testPositions.size() * 100));
     }
 
+    Transposition::table.clear();
+
     cout << endl;
     cout << "Correct: " << correct << endl;
     cout << "Total: " << total << endl;
-    cout << "Percentage: " << (float)correct / total * 100 << "%" << endl;
+    cout << "Percentage: " << ((float)correct / total) * 100. << "%" << endl;
+
+    return {correct, total};
 }
 
 void puzzleBenchmark() {
@@ -313,6 +317,21 @@ void kaufman1Benchmark() {
     */
 }
 
+void suitesBenchmark() {
+    /* SCORES:
+        v10: Correct: [400 / 570] 70.17%
+    */
+    auto r1 = testFile("test-suites/winatchess.epd", 2000);
+    auto r2 = testFile("test-suites/ERET.epd", 2000);
+    auto r3 = testFile("test-suites/sbd.epd", 2000);
+    auto r4 = testFile("test-suites/kaufman.epd", 2000);
+
+    int correct = r1.first + r2.first + r3.first + r4.first;
+    int total = r1.second + r2.second + r3.second + r4.second;
+
+    cout << "Correct: [" << correct << " / " << total << "] " << (correct / total)*100 << "%" << endl;
+}
+
 int main() {
     Masks::init();
     M42::init();
@@ -324,12 +343,9 @@ int main() {
     cout << "TT size: " << tt_Size / (1024*1024) << " MB" << endl;
     cout << "ET size: " << et_Size / (1024*1024) << " MB" << endl;
 
-    // testFile("test-suites/winatchess.epd", 2500);
-    // testFile("test-suites/ERET.epd", 2500, true);
-    // testFile("test-suites/sbd.epd", 1000, true);
-    // testFile("test-suites/kaufman.epd", 5000, true);
+    suitesBenchmark();
 
-    kaufman1Benchmark();
-    puzzleBenchmark();
-    puzzleBenchmark2();
+    // kaufman1Benchmark();
+    // puzzleBenchmark();
+    // puzzleBenchmark2();
 }

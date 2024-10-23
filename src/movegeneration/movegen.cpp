@@ -530,6 +530,18 @@ namespace Movegen {
         }
         return allMoves;
     }
+
+    // Returns all checks that are not captures
+    vector<u32> getChecks(const Game &game) {
+        vector<u32> allMoves = getMoves(game);
+        vector<u32> checks;
+        for (u32 move : allMoves) {
+            if (Move::isCheck(move) && !Move::pieceCaptured(move)) {
+                checks.push_back(move);
+            }
+        }
+        return checks;
+    }
 }
 
 // Perft for testing move generation

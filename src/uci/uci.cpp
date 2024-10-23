@@ -8,7 +8,7 @@
 using namespace std;
 
 const int MAX_TIME = 2500;
-const string NAME = "SCv8-2500ms";
+const string NAME = "SCv10";
 
 namespace UCI {
     vector<string> readCommand() {
@@ -119,15 +119,15 @@ namespace UCI {
             if (!white) {
                 matemoves *= -1;
             }
-            cout << "info depth " << eval.depth << " score mate " << CHECKMATE_THRESHOLD - eval.eval.score << endl;
+            cout << "info depth " << eval.depth << " score mate " << matemoves << endl;
         } else if (eval.eval.score < -CHECKMATE_THRESHOLD) {
             int matemoves = abs(CHECKMATE - eval.eval.score);
             if (white) {
                 matemoves *= -1;
             }
-            cout << "info depth " << eval.depth << " score mate " << -CHECKMATE_THRESHOLD - eval.eval.score << endl;
+            cout << "info depth " << eval.depth << " score mate " << matemoves << endl;
         } else {
-            cout << "info depth " << eval.depth << " score cp " << eval.eval.score << endl;
+            cout << "info depth " << eval.depth << " score cp " << (white ? (eval.eval.score) : (-eval.eval.score)) << endl;
         }
     }
 
@@ -166,7 +166,9 @@ namespace UCI {
         } else if (t.depth != -1) {
             bool valid = false;
             SearchResult eval = SearchResult();
-            while (!valid) {
+            int tries = 0;
+            while (!valid && tries < 2) {
+                tries++;
                 eval = Search::searchDepth(game, t.depth);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
@@ -185,9 +187,11 @@ namespace UCI {
         } else if (t.movetime != -1) {
             bool valid = false;
             SearchResult eval = SearchResult();
-            while (!valid) {
-                eval = Search::search(game, 2000);
-                // eval = Search::search(game, movetime);
+            int tries = 0;
+            while (!valid && tries < 2) {
+                tries ++;
+                // eval = Search::search(game, 2000);
+                eval = Search::search(game, t.movetime);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {
                     valid = true;
@@ -202,7 +206,9 @@ namespace UCI {
             bool valid = false;
             SearchResult eval = SearchResult();
             int time = chooseSearchTime(game, t, MAX_TIME);
-            while (!valid) {
+            int tries = 0;
+            while (!valid && tries < 2) {
+                tries++;
                 eval = Search::search(game, time);
                 auto moves = Movegen::getMoves(game);
                 if (find(moves.begin(), moves.end(), eval.eval.bestMove) != moves.end()) {

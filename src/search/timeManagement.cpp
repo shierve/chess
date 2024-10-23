@@ -58,7 +58,7 @@ int chooseSearchTime(const Game &g, const TimeControl &t, const int &maxTime, co
     int timeRemaining = g.whiteToMove ? t.wtime : t.btime;
     int increment = g.whiteToMove ? t.winc : t.binc;
 
-    int thinkTime = timeRemaining / 40;
+    int thinkTime = timeRemaining / 25;
 
     if (timeRemaining > (increment * 2)) {
         thinkTime += ceil(increment * 0.7);

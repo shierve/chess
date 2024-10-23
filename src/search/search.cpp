@@ -100,6 +100,18 @@ namespace Search {
         } else {
             seeValues = orderCaptures(moves, game, Move::to(lastMove), bestMove);
         }
+        // Check for immediate checkmates
+        if (!game.isCheck && depth == 0) {
+            auto checks = Movegen::getChecks(game);
+            for (auto check : checks) {
+                auto unmakeInfo = game.makeMove(check);
+                if (Movegen::getMoves(game).empty()) {
+                    game.unmakeMove(check, unmakeInfo);
+                    return CHECKMATE;
+                }
+                game.unmakeMove(check, unmakeInfo);
+            }
+        }
         // Checkmate / Draw
         if (moves.empty()) {
             if (game.isCheck) {

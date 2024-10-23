@@ -84,6 +84,7 @@ void puzzleBenchmark() {
     // Better movegen: 20ms
     // Order nonseen checks high: 4ms
     // Check extension on evasion + check: 0ms
+    // V10: 3ms
 }
 
 void play() {
@@ -138,9 +139,9 @@ void staticTest() {
 int main() {
     init(false);
 
-    evalTest();
+    // evalTest();
     // evalTest2();
-    // puzzleBenchmark();
+    puzzleBenchmark();
     // play();
     // tst();
     // cout << "----------" << endl;

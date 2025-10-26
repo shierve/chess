@@ -108,12 +108,7 @@ inline u64 set_bit_pure(u64 b, int i) {
     return b | SQUARE_BB[i];
 }
 inline int countSetBits(u64 n) {
-    int count = 0;
-    while (n) {
-        n &= (n - 1);
-        count++;
-    }
-    return count;
+    return __builtin_popcountll(n);
 }
 
 string toAlgebraic(const u16 &square) {

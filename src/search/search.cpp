@@ -25,7 +25,7 @@ const int Q_MAX_DEPTH = -7; // Maximum quiescence depth
 const int MAX_EXTENSION = 8; // Maximum extension
 const int NULL_MOVE_R = 2; // Moves to reduce when doing null move pruning
 const int FUTILITY_MARGIN = 110; // Margin for futility pruning (d=1)
-const int EXT_FUTILITY_MARGIN = 410; // Margin for extended futility pruning (d=2)
+const int EXT_FUTILITY_MARGIN = 510; // Margin for extended futility pruning (d=2)
 const int DELTA_MARGIN = 50; // Margin for delta pruning
 
 namespace Search {

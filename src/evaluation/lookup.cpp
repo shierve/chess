@@ -83,8 +83,8 @@ const S KING_VALUE = S(10000); // High king value used to avoid capturing a king
 // Piece values and tables
 const S basePieceValue[7] = {0, PAWN_VALUE, KNIGHT_VALUE, BISHOP_VALUE, ROOK_VALUE, QUEEN_VALUE, KING_VALUE};
 
-// The following works because the table is symmetric
-// To access for white: pawnTable[63-square]
+// Tables are written from black's side, indexed by square
+// To access for white, mirror the rank: pawnTable[square ^ 56]
 // To access for black: pawnTable[square]
 const int pawnTable[64] = {
     0,  0,  0,  0,  0,  0,  0,  0,
@@ -273,8 +273,8 @@ namespace Masks {
 namespace Lookup {
     S whitePawnValue(const int &square) {
         return basePieceValue[PAWN] + S(
-            pawnTable[63 - square],
-            pawnTableEndgame[63 - square]
+            pawnTable[square ^ 56],
+            pawnTableEndgame[square ^ 56]
         );
     }
     S blackPawnValue(const int &square) {
@@ -283,18 +283,18 @@ namespace Lookup {
             pawnTableEndgame[square]
         );
     }
-    S whiteKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[63 - square]; }
+    S whiteKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[square ^ 56]; }
     S blackKnightValue(const int &square) { return basePieceValue[KNIGHT] + knightTable[square]; }
-    S whiteBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[63 - square]; }
+    S whiteBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[square ^ 56]; }
     S blackBishopValue(const int &square) { return basePieceValue[BISHOP] + bishopTable[square]; }
-    S whiteRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[63 - square]; }
+    S whiteRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[square ^ 56]; }
     S blackRookValue(const int &square) { return basePieceValue[ROOK] + rookTable[square]; }
-    S whiteQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[63 - square]; }
+    S whiteQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[square ^ 56]; }
     S blackQueenValue(const int &square) { return basePieceValue[QUEEN] + queenTable[square]; }
     S whiteKingValue(const int &square) {
         return S(
-            kingTable[63 - square],
-            kingTableEndgame[63 - square]
+            kingTable[square ^ 56],
+            kingTableEndgame[square ^ 56]
         );
     }
     S blackKingValue(const int &square) {

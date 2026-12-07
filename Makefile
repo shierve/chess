@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++20 -O3 #-finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
+CXXFLAGS = -std=c++20 -pthread -O3 #-finline-functions -fstrict-aliasing -ftree-vectorize -funroll-loops
 
 # For building UCI version
 OUTPUT_DIR = bin
@@ -27,6 +27,11 @@ all: uci test benchmark main
 test: $(TEST_DIR)/$(TEST_NAME)
 	./$<
 
+# Tests under AddressSanitizer/UBSan: catches out-of-bounds reads that pass silently otherwise
+test-asan: $(TEST_SRC) $(SOURCES)
+	$(CXX) -std=c++20 -pthread -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer $< -o $(TEST_DIR)/$(TEST_NAME)-asan
+	./$(TEST_DIR)/$(TEST_NAME)-asan
+
 benchmark: $(BENCHMARK_DIR)/$(BENCHMARK_NAME)
 	./$<
 
@@ -47,4 +52,4 @@ $(OUTPUT_DIR)/$(NAME): $(UCI_SRC) $(SOURCES)
 $(MAIN_NAME): $(MAIN_SRC) $(SOURCES)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
-.PHONY: all test benchmark uci main
+.PHONY: all test test-asan benchmark uci main

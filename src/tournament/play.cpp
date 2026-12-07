@@ -51,24 +51,19 @@ bool insufficientMaterial(bool white, const Board &board) {
 }
 
 int getResult(const Game &g, const TimeControl &t) {
-    if (isThreefoldRepetition(g)) {
-        return DRAW;
+    // Losing on time: a draw if the opponent can't possibly mate
+    if (t.btimeout) {
+        return insufficientMaterial(true, g.board) ? DRAW : CHECKMATE;
+    } else if (t.wtimeout) {
+        return insufficientMaterial(false, g.board) ? DRAW : -CHECKMATE;
     }
+    // Checkmate takes precedence over the 50-move rule
     auto moves = Movegen::getMoves(g);
-    assert(moves.size() == 0);
-    if (g.isCheck) {
-        if (g.halfMoveClock < 100 && !insufficientMaterial(g.board)) return g.whiteToMove ? -CHECKMATE : CHECKMATE;
-        else return DRAW;
-    } else {
-        if (t.btimeout) {
-            bool insufficientM = insufficientMaterial(true, g.board);
-            return insufficientM ? DRAW : CHECKMATE;
-        } else if (t.wtimeout) {
-            bool insufficientM = insufficientMaterial(false, g.board);
-            return insufficientM ? DRAW : -CHECKMATE;
-        }
-        return DRAW;
+    if (moves.empty() && g.isCheck) {
+        return g.whiteToMove ? -CHECKMATE : CHECKMATE;
     }
+    // Stalemate, repetition, 50-move rule or insufficient material
+    return DRAW;
 }
 
 void savePgn(const string &pgn) {

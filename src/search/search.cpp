@@ -1,6 +1,7 @@
 #pragma once
 #include <chrono>
 #include <array>
+#include <atomic>
 #include "../evaluation/evaluation.cpp"
 #include "../evaluation/moveordering.cpp"
 #include "../utils/utils.cpp"
@@ -37,10 +38,15 @@ namespace Search {
     int qnodesVisited = 0;
     int timerQueries = 0;
     bool timedOver = false;
+    atomic<bool> stopRequested = false; // Set by the UCI thread on "stop"
 
     bool timeOver() {
         // Only queries the clock every 1000 calls to save time
         if (timedOver) return true;
+        if (stopRequested.load(memory_order_relaxed)) {
+            timedOver = true;
+            return true;
+        }
         if (timerQueries++ < 1000 || timer_ms == 0) {
             return false;
         }
@@ -165,9 +171,10 @@ namespace Search {
         // Check transposition table
         // If it contains a score, return it
         // Otherwise we use the best move for move ordering
+        // (not at the root, which has to search to set bestRootMove)
         u32 bestMove = NO_MOVE;
         auto transpositionLookup = Transposition::lookup(game.zobristHash, depth, alpha, beta);
-        if (transpositionLookup.score != NO_EVAL) {
+        if (!IsRoot && transpositionLookup.score != NO_EVAL) {
             return Evaluation(transpositionLookup.score, transpositionLookup.bestMove);
         }
         if (transpositionLookup.bestMove != NO_MOVE) {
@@ -241,6 +248,7 @@ namespace Search {
         u16 lastSquare = lastMove == NO_MOVE ? NO_SQUARE : Move::to(lastMove);
         auto see = orderMoves(moves, game, depth, lastSquare, bestMove);
         Evaluation bestEval = Evaluation(-INF, NO_MOVE);
+        const int origAlpha = alpha;
         int i = 0;
         for (const auto &move : moves) {
             i++;
@@ -293,8 +301,10 @@ namespace Search {
             }
         }
         // Update transposition table
-        if (bestEval.score != -INF) {
-            if (bestEval.score < beta && bestEval.score > alpha) {
+        // alpha was raised in the loop, so bounds are classified against the original window.
+        // A search cut short by the timer is incomplete, so it isn't stored.
+        if (bestEval.score != -INF && !timedOver) {
+            if (bestEval.score < beta && bestEval.score > origAlpha) {
                 Transposition::table.updateEntry(game.zobristHash, bestEval.score, depth, bestEval.bestMove, true);
             } else if (alpha >= beta) {
                 Transposition::table.updateEntry(game.zobristHash, beta, depth, bestEval.bestMove, false);
@@ -307,7 +317,7 @@ namespace Search {
 
     // Entry point for searchEval
     Evaluation searchEval(Game &game, int depth, int alpha = -INF, int beta = INF) {
-        for (int i = 0; i < MAX_DEPTH; i++) {
+        for (int i = 0; i <= MAX_DEPTH; i++) {
             killerMoves[i][0] = 0;
             killerMoves[i][1] = 0;
         }
@@ -343,42 +353,11 @@ namespace Search {
         return eval;
     }
 
-    // Searches up to depth and returns the Search Result (No time limit)
-    // Aspiration windows
-    SearchResult searchDepth(Game &game, int depth) {
-        startTime = chrono::high_resolution_clock::now();
-        timer_ms = 0;
-        bestRootEval = NO_EVAL;
-        bestRootMove = NO_MOVE;
-        clearHistory();
-
-        // Iterative deepening
-        Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
-        for (int d = 1; d <= depth; d++) {
-            int alpha = (d > 2) ? eval.score - 50 : -INF;
-            int beta = (d > 2) ? eval.score + 50 : INF;
-            bool found = false;
-
-            // Aspiration windows (Direct research for now -> Could experiment with more levels)
-            for (int i = 0; i <= 1 && !found; i++) {
-                if (i == 1) {
-                    alpha = -INF;
-                    beta = INF;
-                }
-
-                eval = searchEval(game, d, alpha, beta);
-                if (eval.score < beta && eval.score > alpha) {
-                    found = true;
-                }
-            }
-        }
-        int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
-
-        return SearchResult(eval, depth, nodesVisited + qnodesVisited, qnodesVisited, time);
-    }
-
-    // Searches for a given time and returns the Search Result
-    SearchResult search(Game &game, int time_ms) {
+    // Searches for a given time (0 = no limit) or up to maxDepth, whichever comes first.
+    // Also stops on a UCI "stop". Always returns a legal move if there is one.
+    // The score is from the side to move's point of view.
+    SearchResult search(Game &game, int time_ms, int maxDepth = MAX_DEPTH) {
+        maxDepth = min(maxDepth, MAX_DEPTH);
         startTime = chrono::high_resolution_clock::now();
         timer_ms = time_ms;
         timerQueries = 0;
@@ -389,8 +368,18 @@ namespace Search {
         bestRootMove = NO_MOVE;
         clearHistory();
 
+        // No legal moves, or only one: nothing to search
+        auto legalMoves = Movegen::getMoves(game);
+        if (legalMoves.size() <= 1) {
+            int score = legalMoves.empty() ? (game.isCheck ? -CHECKMATE : DRAW) : staticEvaluation(game);
+            u32 move = legalMoves.empty() ? NO_MOVE : legalMoves[0];
+            int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
+            return SearchResult(Evaluation(score, move), 0, 0, 0, time);
+        }
+
         // Iterative deepening
         int depth = 1;
+        bool timedOut = false;
         Evaluation eval = Evaluation(NO_EVAL, NO_MOVE);
         while (true) {
             int alpha = (depth > 2) ? eval.score - 50 : -INF;
@@ -413,15 +402,22 @@ namespace Search {
                 }
             }
             if (timeOver()) {
+                timedOut = true;
                 break;
             }
 
-            if (eval.score > CHECKMATE_THRESHOLD || eval.score < -CHECKMATE_THRESHOLD || depth >= MAX_DEPTH) {
-                bestRootEval = eval.score;
-                bestRootMove = eval.bestMove;
+            // bestRootEval and bestRootMove already hold this iteration's result
+            if (eval.score > CHECKMATE_THRESHOLD || eval.score < -CHECKMATE_THRESHOLD || depth >= maxDepth) {
                 break;
             }
             depth++;
+        }
+        if (timedOut && depth > 1) depth--; // Report the last completed depth
+
+        // If the timer fired before any root move finished, still play a legal move
+        if (find(legalMoves.begin(), legalMoves.end(), bestRootMove) == legalMoves.end()) {
+            bestRootMove = legalMoves[0];
+            bestRootEval = staticEvaluation(game);
         }
 
         Evaluation bestEval = Evaluation(bestRootEval, bestRootMove);
@@ -435,5 +431,10 @@ namespace Search {
         int time = chrono::duration_cast<chrono::milliseconds>(chrono::high_resolution_clock::now() - startTime).count();
 
         return SearchResult(bestEval, depth, nodesVisited + qnodesVisited, qnodesVisited, time);
+    }
+
+    // Searches up to depth and returns the Search Result (No time limit)
+    SearchResult searchDepth(Game &game, int depth) {
+        return search(game, 0, depth);
     }
 }

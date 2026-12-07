@@ -4,3 +4,7 @@ test/test
 *.exe
 **/*.exe
 bin/
+test/test-asan
+test/benchmark
+*.dSYM/
+.DS_Store

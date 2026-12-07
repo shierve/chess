@@ -6,12 +6,16 @@
 #include "lookup.cpp"
 
 const int MAX_DEPTH = 64;
-u32 killerMoves[MAX_DEPTH][2] = {0}; // [depth][move1, move2]
+u32 killerMoves[MAX_DEPTH + 1][2] = {0}; // [depth][move1, move2], depth goes up to MAX_DEPTH
 int history[2][7][64] = {0}; // [color][piece][square]
 
 void killerMove(const u32 &move, const int &depth, const int &color) {
     if (Move::pieceCaptured(move)) return;
-    killerMoves[depth][get_bit(move, 12) ? 1 : 0] = move;
+    // Keep the two most recent killers
+    if (killerMoves[depth][0] != move) {
+        killerMoves[depth][1] = killerMoves[depth][0];
+        killerMoves[depth][0] = move;
+    }
     history[color][Move::pieceMoved(move)][Move::to(move)] += depth * depth;
 }
 

@@ -350,8 +350,9 @@ namespace Movegen {
                 int squareCaptured = game.enPassantSquare + (game.whiteToMove ? -8 : 8);
                 // check if valid move
                 u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
-                bool isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
+                // the capturing pawn lands on `to`, which can still block a slider
                 set_bit(occ_mask, to);
+                bool isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 if (!isCheck) {
                     bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
                     bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;
@@ -481,8 +482,9 @@ namespace Movegen {
                 int squareCaptured = game.enPassantSquare + (game.whiteToMove ? -8 : 8);
                 // check if valid move
                 u64 occ_mask = set_bit_pure(base_mask, squareCaptured);
-                bool isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
+                // the capturing pawn lands on `to`, which can still block a slider
                 set_bit(occ_mask, to);
+                bool isCheck = isInSliderCheck(enemybishops, enemyrooks, enemyqueens, game.board.Occupied ^ occ_mask, king);
                 if (!isCheck) {
                     bool sc = isInSliderCheck(fBishops, fRooks, fQueens, game.board.Occupied ^ occ_mask, enemyking);
                     bool c = pawnSees(game.whiteToMove, SQUARE_BB[to]) & enemyking;

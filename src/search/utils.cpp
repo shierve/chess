@@ -6,7 +6,8 @@ bool isRepetition(const Game &g) {
     if (g.history.size() >= 2) {
         int repetitions = 0;
         int size = g.history.size();
-        for (int i = 2; i <= g.halfMoveClock; i+=2) {
+        // the halfmove clock can exceed the history when the game started from a FEN
+        for (int i = 2; i <= g.halfMoveClock && i <= size; i+=2) {
             if (g.history[size - i] == g.zobristHash) {
                 return true;
             }
@@ -20,7 +21,7 @@ bool isThreefoldRepetition(const Game &g) {
     if (g.history.size() >= 2) {
         int repetitions = 0;
         int size = g.history.size();
-        for (int i = 2; i <= g.halfMoveClock; i+=2) {
+        for (int i = 2; i <= g.halfMoveClock && i <= size; i+=2) {
             if (g.history[size - i] == g.zobristHash) {
                 repetitions++;
             }

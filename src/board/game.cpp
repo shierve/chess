@@ -204,12 +204,11 @@ class Game {
         // From FEN string
         static Game fromFEN(string fen) {
             // Pieces
-            int i = -1;
+            int i = 0;
             int square = 0;
             int rank = 7;
             u64 WPawn = 0, WRook = 0, WKnight = 0, WBishop = 0, WQueen = 0, WKing = 0, BPawn = 0, BRook = 0, BKnight = 0, BBishop = 0, BQueen = 0, BKing = 0;
-            while (fen[i] != ' ') {
-                i++;
+            while (true) {
                 while (fen[i] != '/' && fen[i] != ' ') {
                     if (fen[i] >= '0' && fen[i] <= '8') {
                         square += fen[i] - '0';
@@ -221,6 +220,8 @@ class Game {
                 }
                 square = 0;
                 rank--;
+                if (fen[i] == ' ') break;
+                i++;
             }
             // Turn
             bool whiteToMove = fen[++i] == 'w';
@@ -435,7 +436,7 @@ class Game {
                 zobristHash ^= Zobrist::getWhitePieceHash(piecePromoted, to);
             } else {
                 zobristHash ^= Zobrist::getBlackPieceHash(PAWN, from);
-                zobristHash ^= Zobrist::getBlackPieceHash(pieceMoved, to);
+                zobristHash ^= Zobrist::getBlackPieceHash(piecePromoted, to);
             }
             if (pieceCaptured) {
                 board.getBitBoard(pieceCaptured) ^= SQUARE_BB[to];

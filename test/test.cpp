@@ -3,10 +3,12 @@
 #include <vector>
 #include <chrono>
 #include <algorithm>
+#include <map>
 #include "../src/movegeneration/movegen.cpp"
 #include "../src/board/board.cpp"
 #include "../src/evaluation/evaluation.cpp"
 #include "../src/search/search.cpp"
+#include "../src/uci/uci.cpp"
 using namespace std;
 
 u64 movenumber(u16 from, u16 to, u16 promoted = 0) {
@@ -223,6 +225,20 @@ void perftTests() {
 
     game = Game::fromFEN("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
     assert(perft(game, 5) == 674624);
+
+    // Position 4 and its colour mirror
+    game = Game::fromFEN("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
+    assert(perft(game, 4) == 422333);
+    game = Game::fromFEN("r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1");
+    assert(perft(game, 4) == 422333);
+
+    // Position 5
+    game = Game::fromFEN("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
+    assert(perft(game, 4) == 2103487);
+
+    // Position 6
+    game = Game::fromFEN("r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10");
+    assert(perft(game, 4) == 3894594);
 }
 
 void zobristTests() {
@@ -376,6 +392,226 @@ void seeTests() {
     assert(see == N_VAL);
 }
 
+// Flips the board vertically and swaps colours, so the result is the same position for the other side
+string mirrorFEN(const string &fen) {
+    vector<string> fields;
+    string field = "";
+    for (char c : fen) {
+        if (c == ' ') {
+            fields.push_back(field);
+            field = "";
+        } else {
+            field += c;
+        }
+    }
+    fields.push_back(field);
+
+    vector<string> ranks;
+    string rank = "";
+    for (char c : fields[0]) {
+        if (c == '/') {
+            ranks.push_back(rank);
+            rank = "";
+        } else {
+            rank += isalpha(c) ? (isupper(c) ? tolower(c) : toupper(c)) : c;
+        }
+    }
+    ranks.push_back(rank);
+    string board = "";
+    for (int i = ranks.size() - 1; i >= 0; i--) {
+        board += ranks[i];
+        if (i > 0) board += '/';
+    }
+
+    string castling = "";
+    for (char c : string("KQkq")) {
+        char swapped = isupper(c) ? tolower(c) : toupper(c);
+        if (fields[2].find(swapped) != string::npos) castling += c;
+    }
+    if (castling == "") castling = "-";
+
+    string enPassant = fields[3];
+    if (enPassant != "-") enPassant[1] = '1' + ('8' - enPassant[1]);
+
+    return board + " " + (fields[1] == "w" ? "b" : "w") + " " + castling + " " + enPassant + " " + fields[4] + " " + fields[5];
+}
+
+u32 findMove(Game &game, const string &move) {
+    for (u32 m : Movegen::getMoves(game)) {
+        if (moveString(m) == move) return m;
+    }
+    return NO_MOVE;
+}
+
+// Bugs that perft on the standard positions does not reach
+void regressionTests() {
+    // En passant along a pin: the pawn stays on the b8-h2 diagonal
+    Game game = Game::fromFEN("1b3k2/8/8/3pP3/8/6K1/8/8 w - d6 0 2");
+    assert(findMove(game, "e5d6") != NO_MOVE);
+
+    // En passant where the capturing pawn keeps blocking the d-file
+    game = Game::fromFEN("3r1k2/8/8/3pP3/8/8/8/3K4 w - d6 0 2");
+    assert(findMove(game, "e5d6") != NO_MOVE);
+
+    // Promoting while in check: bxa8 with every piece, plus two king moves
+    game = Game::fromFEN("r6k/1P6/8/8/8/8/8/K7 w - - 0 1");
+    assert(Movegen::getMoves(game).size() == 6);
+
+    // Black promotions hash the promoted piece
+    game = Game::fromFEN("8/8/8/8/8/7k/p7/7K b - - 0 1");
+    Game knight = game;
+    game.makeMove(findMove(game, "a2a1q"));
+    knight.makeMove(findMove(knight, "a2a1n"));
+    assert(game.zobristHash != knight.zobristHash);
+    assert(game.zobristHash == Game::fromFEN(game.getFEN()).zobristHash);
+
+    // SEE on an en passant capture leaves the board as it was
+    game = Game::fromFEN("5k2/8/8/3pP3/8/8/8/K7 w - d6 0 2");
+    SEE::captureSee(game, findMove(game, "e5d6"));
+    assert(game.getFEN() == "5k2/8/8/3pP3/8/8/8/K7 w - d6 0 2");
+
+    // Checks are never quiet, for either colour
+    game = Game::fromFEN("7k/8/8/8/8/8/R7/K7 w - - 0 1");
+    assert(!Move::isQuiet(findMove(game, "a2a8")));
+    game = Game::fromFEN("k7/r7/8/8/8/8/8/7K b - - 0 1");
+    assert(!Move::isQuiet(findMove(game, "a7a1")));
+
+    // A halfmove clock larger than the game history
+    game = Game::fromFEN("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 40 60");
+    game.makeMove(findMove(game, "a1a2"));
+    game.makeMove(findMove(game, "a8a7"));
+    assert(!isRepetition(game));
+    assert(!isThreefoldRepetition(game));
+
+    // UCI mate scores count moves, not plies
+    assert(UCI::scoreString(whiteMateIn(1)) == "mate 1");
+    assert(UCI::scoreString(whiteMateIn(4)) == "mate 4");
+    assert(UCI::scoreString(-CHECKMATE) == "mate 0");
+    assert(UCI::scoreString(-CHECKMATE + 2) == "mate -1");
+    assert(UCI::scoreString(-CHECKMATE + 8) == "mate -4");
+    assert(UCI::scoreString(35) == "cp 35");
+}
+
+map<string, int> violations;
+
+// Walks the tree checking incremental state against state rebuilt from scratch
+void checkInvariants(Game &game, int depth) {
+    if (game.zobristHash != Game::fromFEN(game.getFEN()).zobristHash) violations["incremental hash differs from FEN hash"]++;
+    if (game.isCheck != game.isInCheckForce()) violations["isCheck flag wrong"]++;
+    for (int square = 0; square < 64; square++) {
+        if (game.board.pieces[square] != game.board.getPieceAtBB(square)) {
+            violations["piece array differs from bitboards"]++;
+            break;
+        }
+    }
+    if (depth == 0) return;
+
+    auto moves = Movegen::getMoves(game);
+    if (!game.isCheck) {
+        for (u32 capture : Movegen::getCaptures(game)) {
+            if (find(moves.begin(), moves.end(), capture) == moves.end()) violations["capture missing from move list"]++;
+        }
+    }
+    for (u32 move : moves) {
+        string fen = game.getFEN();
+        u64 hash = game.zobristHash;
+        auto ui = game.makeMove(move);
+        if (Move::isCheck(move) != game.isInCheckForce()) violations["move check flag wrong"]++;
+        checkInvariants(game, depth - 1);
+        game.unmakeMove(move, ui);
+        if (game.getFEN() != fen || game.zobristHash != hash) violations["unmakeMove does not restore"]++;
+    }
+}
+
+void invariantTests() {
+    vector<string> fens = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
+    };
+    for (string fen : fens) {
+        for (string f : {fen, mirrorFEN(fen)}) {
+            Game game = Game::fromFEN(f);
+            checkInvariants(game, 3);
+        }
+    }
+    for (auto &[name, count] : violations) {
+        cout << "Invariant violated: " << name << " (" << count << " times)" << endl;
+    }
+    assert(violations.empty());
+}
+
+// The evaluation must not depend on which colour has the position
+void evalSymmetryTests() {
+    vector<string> fens = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "r1b1k1nr/pppp1ppp/3bpn2/1B6/4P2q/P1NP3N/1PP2PPP/R1BQ1RK1 b kq - 2 8",
+        "2r2rk1/pp3p2/1q2p1p1/3pP1Np/6n1/2BQ4/PPP2P2/3R1RK1 w - - 0 23",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+        "6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1",
+    };
+    for (string fen : fens) {
+        Game game = Game::fromFEN(fen);
+        Game mirrored = Game::fromFEN(mirrorFEN(fen));
+        int eval = staticEvaluation(game);
+        int mirroredEval = staticEvaluation(mirrored);
+        if (eval != mirroredEval) {
+            cout << "Asymmetric eval: " << fen << " " << eval << " vs " << mirroredEval << endl;
+        }
+        assert(eval == mirroredEval);
+    }
+}
+
+// The engine must find the same mate for either colour, in comparable time
+void mirroredSearchTests() {
+    string fen = "4k2r/1R3R2/p3p1pp/4b3/1BnNr3/8/P1P5/5K2 w - - 1 1";
+    vector<pair<string, string>> sides = {{fen, "f7e7"}, {mirrorFEN(fen), "f2e2"}};
+    for (auto &[f, expected] : sides) {
+        Transposition::table.clear();
+        Game game = Game::fromFEN(f);
+        auto result = Search::search(game, 10000);
+        assert(result.eval.score == whiteMateIn(4)); // side to move mates in 4
+        assert(moveString(result.eval.bestMove) == expected);
+        cout << "Mate in 4 as " << (game.whiteToMove ? "white" : "black") << ": " << result.time << "ms" << endl;
+    }
+}
+
+// Search must return a legal move whenever one exists, even in drawn positions
+void searchAlwaysMovesTests() {
+    vector<string> fens = {
+        "8/8/4k3/4n3/8/4B3/4K3/8 w - - 0 1",   // KB vs KN
+        "8/8/4k3/8/8/2N1N3/4K3/8 w - - 0 1",   // KNN vs K
+        "8/8/4k3/8/8/4K3/8/8 w - - 0 1",       // KK
+        "8/8/4k3/8/8/4K2R/8/8 w - - 100 80",   // 50-move clock reached
+        "7k/8/8/8/8/8/r7/K1r5 w - - 0 1",      // a single legal move
+    };
+    for (string fen : fens) {
+        Transposition::table.clear();
+        Game game = Game::fromFEN(fen);
+        auto moves = Movegen::getMoves(game);
+        auto result = Search::search(game, 100);
+        assert(find(moves.begin(), moves.end(), result.eval.bestMove) != moves.end());
+        assert(result.eval.score > -CHECKMATE_THRESHOLD && result.eval.score < CHECKMATE_THRESHOLD);
+    }
+    // With a tiny budget the timer can fire before any root move finishes
+    Game game = Game::fromFEN("2Q5/6RP/8/k3B3/4P3/5P1K/p7/8 w - - 1 57");
+    auto moves = Movegen::getMoves(game);
+    assert(find(moves.begin(), moves.end(), Search::search(game, 1).eval.bestMove) != moves.end());
+
+    // No legal moves: checkmate and stalemate
+    Game mated = Game::fromFEN("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+    auto result = Search::search(mated, 100);
+    assert(result.eval.bestMove == NO_MOVE && result.eval.score == -CHECKMATE);
+    Game stalemate = Game::fromFEN("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+    result = Search::search(stalemate, 100);
+    assert(result.eval.bestMove == NO_MOVE && result.eval.score == DRAW);
+}
+
 int main() {
     Masks::init();
     M42::init();
@@ -390,6 +626,11 @@ int main() {
     perftTests();
     seeTests();
     zobristTests();
+    regressionTests();
+    invariantTests();
+    evalSymmetryTests();
+    mirroredSearchTests();
+    searchAlwaysMovesTests();
     auto stop = chrono::high_resolution_clock::now();
     cout << "All tests passed in " << chrono::duration_cast<chrono::milliseconds>(stop - start).count() << "ms!" << endl;
 }
